@@ -1,0 +1,215 @@
+PS C:\Users\hp\Desktop\KrisYantra> python model_training.py
+C:\Python312\python.exe: can't open file 'C:\\Users\\hp\\Desktop\\KrisYantra\\model_training.py': [Errno 2] No such file or directory
+PS C:\Users\hp\Desktop\KrisYantra> cd ai_service
+PS C:\Users\hp\Desktop\KrisYantra\ai_service> python model_training.py
+2026-02-28 13:22:11.381629: I tensorflow/core/util/port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+
+Training Crop Recommendation Model...
+Crop Accuracy: 0.9955
+
+Training Fertilizer Prediction Model...
+Fertilizer Accuracy: 0.9962
+
+Training Yield Prediction Model...
+  > Yield R2 Score (Log-Scale): 0.9726
+  > Yield MAE (Log-Scale):      0.3177
+
+[TRANSFER LEARNING] Training Plant Disease Model (MobileNetV2 Base)...
+Found 17382 images belonging to 18 classes.
+Found 4337 images belonging to 18 classes.
+2026-02-28 13:23:48.699790: I tensorflow/core/platform/cpu_feature_guard.cc:210] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: SSE3 SSE4.1 SSE4.2 AVX AVX2 AVX512F AVX512_VNNI FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+Stage 1: Training the Head...
+C:\Users\hp\AppData\Roaming\Python\Python312\site-packages\keras\src\trainers\data_adapters\py_dataset_adapter.py:121: UserWarning: Your `PyDataset` class should call `super().__init__(**kwargs)` in its constructor. `**kwargs` can include `workers`, `use_multiprocessing`, `max_queue_size`. Do not pass these arguments to `fit()`, as they will be ignored.
+  self._warn_if_super_not_called()
+Epoch 1/10
+544/544 ━━━━━━━━━━━━━━━━━━━━ 1174s 2s/step - accuracy: 0.8210 - loss: 0.5152 - val_accuracy: 0.8252 - val_loss: 0.5810 - learning_rate: 0.0010
+Epoch 2/10
+544/544 ━━━━━━━━━━━━━━━━━━━━ 1044s 2s/step - accuracy: 0.8996 - loss: 0.2760 - val_accuracy: 0.8808 - val_loss: 0.4194 - learning_rate: 0.0010
+Epoch 3/10
+544/544 ━━━━━━━━━━━━━━━━━━━━ 1034s 2s/step - accuracy: 0.9114 - loss: 0.2390 - val_accuracy: 0.8736 - val_loss: 0.4248 - learning_rate: 0.0010
+Epoch 4/10
+544/544 ━━━━━━━━━━━━━━━━━━━━ 1037s 2s/step - accuracy: 0.9174 - loss: 0.2262 - val_accuracy: 0.9092 - val_loss: 0.3269 - learning_rate: 0.0010
+Epoch 5/10
+544/544 ━━━━━━━━━━━━━━━━━━━━ 935s 2s/step - accuracy: 0.9237 - loss: 0.2020 - val_accuracy: 0.9020 - val_loss: 0.3530 - learning_rate: 0.0010
+Epoch 6/10
+544/544 ━━━━━━━━━━━━━━━━━━━━ 808s 1s/step - accuracy: 0.9264 - loss: 0.2004 - val_accuracy: 0.9032 - val_loss: 0.3262 - learning_rate: 0.0010
+Epoch 7/10
+544/544 ━━━━━━━━━━━━━━━━━━━━ 750s 1s/step - accuracy: 0.9284 - loss: 0.1907 - val_accuracy: 0.9041 - val_loss: 0.3536 - learning_rate: 0.0010
+Epoch 8/10
+544/544 ━━━━━━━━━━━━━━━━━━━━ 617s 1s/step - accuracy: 0.9334 - loss: 0.1854 - val_accuracy: 0.9149 - val_loss: 0.3446 - learning_rate: 0.0010
+544/544 ━━━━━━━━━━━━━━━━━━━━ 644s 1s/step - accuracy: 0.9397 - loss: 0.1703 - val_accuracy: 0.8972 - val_loss: 0.4099 - learning_rate: 0.0010
+
+Stage 2: Fine-Tuning (Unfreezing last 30 layers)...
+Starting Final Fine-Tuning stage...
+Epoch 1/15
+544/544 ━━━━━━━━━━━━━━━━━━━━ 867s 2s/step - accuracy: 0.8600 - loss: 0.4238 - val_accuracy: 0.9278 - val_loss: 0.2978 - learning_rate: 1.0000e-05
+Epoch 2/15
+544/544 ━━━━━━━━━━━━━━━━━━━━ 939s 2s/step - accuracy: 0.9168 - loss: 0.2372 - val_accuracy: 0.9318 - val_loss: 0.2783 - learning_rate: 1.0000e-05
+Epoch 3/15
+544/544 ━━━━━━━━━━━━━━━━━━━━ 861s 2s/step - accuracy: 0.9336 - loss: 0.1898 - val_accuracy: 0.9345 - val_loss: 0.2717 - learning_rate: 1.0000e-05
+Epoch 4/15
+544/544 ━━━━━━━━━━━━━━━━━━━━ 795s 1s/step - accuracy: 0.9388 - loss: 0.1715 - val_accuracy: 0.9375 - val_loss: 0.2603 - learning_rate: 1.0000e-05
+Epoch 5/15
+544/544 ━━━━━━━━━━━━━━━━━━━━ 748s 1s/step - accuracy: 0.9434 - loss: 0.1568 - val_accuracy: 0.9320 - val_loss: 0.2718 - learning_rate: 1.0000e-05
+Epoch 6/15
+544/544 ━━━━━━━━━━━━━━━━━━━━ 717s 1s/step - accuracy: 0.9525 - loss: 0.1337 - val_accuracy: 0.9352 - val_loss: 0.2549 - learning_rate: 1.0000e-05
+Epoch 7/15
+544/544 ━━━━━━━━━━━━━━━━━━━━ 655s 1s/step - accuracy: 0.9567 - loss: 0.1180 - val_accuracy: 0.9350 - val_loss: 0.2640 - learning_rate: 1.0000e-05
+Epoch 8/15
+544/544 ━━━━━━━━━━━━━━━━━━━━ 898s 2s/step - accuracy: 0.9583 - loss: 0.1192 - val_accuracy: 0.9407 - val_loss: 0.2497 - learning_rate: 1.0000e-05
+Epoch 9/15
+544/544 ━━━━━━━━━━━━━━━━━━━━ 1041s 2s/step - accuracy: 0.9604 - loss: 0.1119 - val_accuracy: 0.9440 - val_loss: 0.2472 - learning_rate: 1.0000e-05
+Epoch 10/15
+544/544 ━━━━━━━━━━━━━━━━━━━━ 935s 2s/step - accuracy: 0.9644 - loss: 0.1011 - val_accuracy: 0.9447 - val_loss: 0.2466 - learning_rate: 1.0000e-05
+Epoch 11/15
+544/544 ━━━━━━━━━━━━━━━━━━━━ 779s 1s/step - accuracy: 0.9660 - loss: 0.0928 - val_accuracy: 0.9424 - val_loss: 0.2387 - learning_rate: 1.0000e-05
+Epoch 12/15
+544/544 ━━━━━━━━━━━━━━━━━━━━ 950s 2s/step - accuracy: 0.9659 - loss: 0.0921 - val_accuracy: 0.9474 - val_loss: 0.2429 - learning_rate: 1.0000e-05
+Epoch 13/15
+544/544 ━━━━━━━━━━━━━━━━━━━━ 808s 1s/step - accuracy: 0.9703 - loss: 0.0855 - val_accuracy: 0.9426 - val_loss: 0.2432 - learning_rate: 1.0000e-05
+Epoch 14/15
+544/544 ━━━━━━━━━━━━━━━━━━━━ 634s 1s/step - accuracy: 0.9721 - loss: 0.0797 - val_accuracy: 0.9444 - val_loss: 0.2452 - learning_rate: 1.0000e-05
+Epoch 15/15
+544/544 ━━━━━━━━━━━━━━━━━━━━ 678s 1s/step - accuracy: 0.9738 - loss: 0.0750 - val_accuracy: 0.9449 - val_loss: 0.2361 - learning_rate: 2.0000e-06
+Saved ultimate fine-tuned plant_disease_model.keras
+PS C:\Users\hp\Desktop\KrisYantra\ai_service> python evaluate_models.py
+2026-02-28 19:54:59.449303: I tensorflow/core/util/port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+  > Accuracy:         0.9955
+  > Precision (W):    0.9957
+  > Recall (W):       0.9955
+  > F1-Score (W):     0.9955
+  > F1-Score (Macro): 0.9955 (Better for minority classes)
+
+  > Detailed Classification Report (Crop):
+              precision    recall  f1-score   support
+
+       apple       1.00      1.00      1.00        20
+      banana       1.00      1.00      1.00        20
+   blackgram       1.00      0.95      0.97        20
+    chickpea       1.00      1.00      1.00        20
+     coconut       1.00      1.00      1.00        20
+      coffee       1.00      1.00      1.00        20
+      cotton       1.00      1.00      1.00        20
+      grapes       1.00      1.00      1.00        20
+        jute       0.95      1.00      0.98        20
+ kidneybeans       1.00      1.00      1.00        20
+      lentil       1.00      1.00      1.00        20
+       maize       0.95      1.00      0.98        20
+       mango       1.00      1.00      1.00        20
+   mothbeans       1.00      1.00      1.00        20
+    mungbean       1.00      1.00      1.00        20
+   muskmelon       1.00      1.00      1.00        20
+      orange       1.00      1.00      1.00        20
+      papaya       1.00      1.00      1.00        20
+  pigeonpeas       1.00      1.00      1.00        20
+ pomegranate       1.00      1.00      1.00        20
+        rice       1.00      0.95      0.97        20
+  watermelon       1.00      1.00      1.00        20
+
+    accuracy                           1.00       440
+   macro avg       1.00      1.00      1.00       440
+weighted avg       1.00      1.00      1.00       440
+
+  > Running 5-Fold Cross Validation...
+  > Mean CV Accuracy: 0.9941 (+/- 0.0055)
+Saved crop evaluation plots and report to C:\Users\hp\Desktop\KrisYantra\ai_service\plots
+  > Accuracy:         0.9962
+  > Precision (W):    0.9962
+  > Recall (W):       0.9962
+  > F1-Score (W):     0.9962
+  > F1-Score (Macro): 0.9959
+
+  > Detailed Classification Report (Fertilizer):
+                                 precision    recall  f1-score   support
+
+       Bio-Pesticide (Neem Oil)       1.00      1.00      1.00       405
+         Biological Insecticide       1.00      0.97      0.98        97
+               Copper Fungicide       0.99      0.99      0.99       425
+    Foliar Fungicide (Mancozeb)       0.99      1.00      1.00       718
+       Fungicide (Azoxystrobin)       1.00      0.99      1.00       159
+            Spinosad Bait Spray       1.00      1.00      1.00        58
+             Systemic Fungicide       1.00      0.99      1.00       169
+Systemic Fungicide (Tridemorph)       1.00      1.00      1.00        63
+
+                       accuracy                           1.00      2094
+                      macro avg       1.00      0.99      1.00      2094
+                   weighted avg       1.00      1.00      1.00      2094
+
+  > Running 5-Fold Cross Validation...
+  > Mean CV Accuracy: 0.9894
+Saved fertilizer evaluation plots to C:\Users\hp\Desktop\KrisYantra\ai_service\plots
+  > Mean Squared Error (Log): 0.2834
+  > Root MSE (Log):           0.5324
+  > Mean Absolute Error (Log):0.3177
+  > R2 Score (Log-Scale):     0.9726
+Saved yield evaluation plots to C:\Users\hp\Desktop\KrisYantra\ai_service\plots
+
+Evaluating Plant Disease Detection Model...
+2026-02-28 19:56:05.342281: I tensorflow/core/platform/cpu_feature_guard.cc:210] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: SSE3 SSE4.1 SSE4.2 AVX AVX2 AVX512F AVX512_VNNI FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+Found 4337 images belonging to 18 classes.
+Running predictions on validation set...
+C:\Users\hp\AppData\Roaming\Python\Python312\site-packages\keras\src\trainers\data_adapters\py_dataset_adapter.py:121: UserWarning: Your `PyDataset` class should call `super().__init__(**kwargs)` in its constructor. `**kwargs` can include `workers`, `use_multiprocessing`, `max_queue_size`. Do not pass these arguments to `fit()`, as they will be ignored.
+  self._warn_if_super_not_called()
+136/136 ━━━━━━━━━━━━━━━━━━━━ 115s 834ms/step
+  > Accuracy:         0.9449
+  > Precision (W):    0.9503
+  > Recall (W):       0.9449
+  > F1-Score (W):     0.9434
+  > F1-Score (Macro): 0.9409
+
+  > Detailed Classification Report (Disease):
+                            precision    recall  f1-score   support
+
+          Corn_Leaf_Blight       0.93      0.83      0.87       229
+        Corn___Common_Rust       1.00      1.00      1.00       238
+     Corn___Gray_Leaf_Spot       0.87      0.95      0.91       217
+            Corn___Healthy       1.00      0.98      0.99       232
+     Potato___Early_Blight       1.00      0.98      0.99       200
+          Potato___Healthy       0.99      0.71      0.83       182
+      Potato___Late_Blight       0.78      1.00      0.88       200
+     Rice_Bacterial_blight       0.99      0.97      0.98       328
+         Rice___Brown_Spot       0.99      0.99      0.99       236
+            Rice___Healthy       1.00      0.99      1.00       297
+         Rice___Neck_Blast       1.00      0.97      0.99       200
+Sugarcane_Bacterial Blight       0.98      0.95      0.97       319
+         Sugarcane_Healthy       0.98      0.67      0.80       247
+         Sugarcane_Red Rot       0.91      0.98      0.95       314
+            Sugarcane_Rust       0.87      0.99      0.93       311
+        Wheat___Brown_Rust       0.85      0.99      0.91       180
+           Wheat___Healthy       0.96      1.00      0.98       223
+       Wheat___Yellow_Rust       0.99      1.00      0.99       184
+
+                  accuracy                           0.94      4337
+                 macro avg       0.95      0.94      0.94      4337
+              weighted avg       0.95      0.94      0.94      4337
+
+Saved disease evaluation plots and report to C:\Users\hp\Desktop\KrisYantra\ai_service\plots
+
+All evaluations complete. Check C:\Users\hp\Desktop\KrisYantra\ai_service\plots for results.
+PS C:\Users\hp\Desktop\KrisYantra\ai_service> 
+PS C:\Users\hp\Desktop\KrisYantra\ai_service> 
+PS C:\Users\hp\Desktop\KrisYantra\ai_service> 
+PS C:\Users\hp\Desktop\KrisYantra\ai_service> 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

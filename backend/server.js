@@ -1,0 +1,135 @@
+import express from 'express';
+import mongoose from 'mongoose';
+import cors from 'cors';
+import helmet from 'helmet';
+import dotenv from 'dotenv';
+import cluster from 'cluster';
+import os from 'os';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import mongoSanitize from 'mongo-sanitize';
+import xss from 'xss-clean';
+import hpp from 'hpp';
+import rateLimit from 'express-rate-limit';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Routes Imports
+import authRoutes from './routes/authRoutes.js';
+import agronomistRoutes from './routes/agronomistRoutes.js';
+import soilRoutes from './routes/soilRoutes.js';
+import yieldRoutes from './routes/yieldRoutes.js';
+import weatherRoutes from './routes/weatherRoutes.js';
+import aiRoutes from './routes/aiRoutes.js';
+import marketRoutes from './routes/marketRoutes.js';
+import expertRoutes from './routes/expertRoutes.js';
+import adminRoutes from './routes/adminRoutes.js';
+import supportRoutes from './routes/supportRoutes.js';
+import chatRoutes from './routes/chatRoutes.js';
+import queryRoutes from './routes/queryRoutes.js';
+import verifiedQueryRoutes from './routes/verifiedQueryRoutes.js';
+import settingsRoutes from './routes/settingsRoutes.js';
+import imdRoutes from './routes/imdRoutes.js';
+import plotRoutes from './routes/plotRoutes.js';
+import { seedDiseaseCures } from './utils/seedCures.js';
+
+dotenv.config();
+
+
+const totalCPUs = os.cpus().length;
+
+if (cluster.isPrimary) {
+  console.log(`🚀 Primary Process ${process.pid} is running`);
+  console.log(`🔥 Forking ${totalCPUs} workers for Load Balancing...`);
+
+  // Fork workers
+  for (let i = 0; i < totalCPUs; i++) {
+    cluster.fork();
+  }
+
+  // Handle worker exit (Restart for high availability)
+  cluster.on('exit', (worker, code, signal) => {
+    console.warn(`❌ Worker ${worker.process.pid} died. Restarting...`);
+    cluster.fork();
+  });
+
+} else {
+  // WORKER PROCESS
+  const app = express();
+  const PORT = process.env.PORT || 5000;
+  const FRONTEND_URI = process.env.FRONTEND_URI || 'http://localhost:5173';
+
+  // Middleware
+  app.use(helmet({
+    crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
+    crossOriginResourcePolicy: { policy: "cross-origin" }
+  }));
+  app.use(cors({
+    origin: true, // Allow all origins for development
+    credentials: true
+  }));
+  app.use(express.json());
+
+  // Data Sanitization against NoSQL Injection
+  app.use((req, res, next) => {
+    if (req.body) req.body = mongoSanitize(req.body);
+    if (req.query) req.query = mongoSanitize(req.query);
+    if (req.params) req.params = mongoSanitize(req.params);
+    next();
+  });
+
+  // Data Sanitization against XSS
+  app.use(xss());
+
+  // Prevent HTTP Parameter Pollution
+  app.use(hpp());
+
+  // Rate Limiting
+  const limiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: 100, // Limit each IP to 100 requests per window
+    message: 'Too many requests from this IP, please try again after 15 minutes'
+  });
+  app.use('/api', limiter);
+
+  // Database Connection (Each worker has its own connection pool)
+  mongoose
+    .connect(process.env.MONGO_URI || 'mongodb://localhost:27017/crop_recommendation_db')
+    .then(async () => {
+      console.log(`✅ Worker ${process.pid} connected to MongoDB`);
+      // Initial Seeding for Admin Management of Cures
+      await seedDiseaseCures();
+    })
+    .catch((err) => console.error(`❌ Worker ${process.pid} MongoDB connection error:`, err));
+
+  // Serve static uploads
+  app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
+  // Use Routes
+  app.use('/api/auth', authRoutes);
+  app.use('/api/agronomist', agronomistRoutes);
+  app.use('/api/soil', soilRoutes);
+  app.use('/api/yield', yieldRoutes);
+  app.use('/api/weather', weatherRoutes);
+  app.use('/api/ai', aiRoutes);
+  app.use('/api/market', marketRoutes);
+  app.use('/api/expert', expertRoutes);
+  app.use('/api/admin', adminRoutes);
+  app.use('/api/support', supportRoutes);
+  app.use('/api/chat', chatRoutes);
+  app.use('/api/verified-queries', verifiedQueryRoutes);
+  app.use('/api/queries', queryRoutes);
+  app.use('/api/settings', settingsRoutes);
+  app.use('/api/imd', imdRoutes);
+  app.use('/api/plots', plotRoutes);
+
+  app.get('/', (req, res) => {
+    res.send(`API is running on Worker ${process.pid}`);
+  });
+
+  // Start Server
+  app.listen(PORT, () => {
+    console.log(`🚀 Worker ${process.pid} started on port ${PORT}`);
+  });
+}

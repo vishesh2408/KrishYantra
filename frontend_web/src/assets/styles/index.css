@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+/* 
+ * Tailwind v4 class-based dark mode. When ThemeContext.jsx adds 
+ * class="dark" to <html>, all dark: utility classes activate.
+ */
+@variant dark (&:where(.dark, .dark *));
+
+body {
+    font-family: 'Inter', sans-serif;
+}
+

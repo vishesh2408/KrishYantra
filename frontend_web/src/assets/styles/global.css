@@ -1,0 +1,267 @@
+/* App-specific styles */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 6rem 2rem;
+  background: radial-gradient(circle at top center, #1e293b 0%, #0f172a 60%);
+}
+
+.hero-content {
+  max-width: 800px;
+  animation: fadeIn 1s ease-out;
+}
+
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 2rem;
+  padding: 4rem 2rem;
+  max-width: 1200px;
+  width: 100%;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.logo-spin {
+  height: 6rem;
+  margin-bottom: 2rem;
+  will-change: filter;
+  transition: filter 300ms;
+}
+.logo-spin:hover {
+  filter: drop-shadow(0 0 2em #646cffaa);
+}
+
+
+/* ═══════════════════════════════════════════════════════════
+   🌓 GLOBAL DARK MODE — KrisYantra
+   
+   Tailwind v4 inlines oklch() values at build time via the 
+   Vite plugin, so CSS variable overrides have NO effect.
+   
+   Instead we use DIRECT property overrides on html.dark
+   to force all backgrounds, text, borders, and inputs dark.
+   
+   This file loads AFTER Tailwind (via App.jsx) giving it
+   highest cascade priority.
+   ═══════════════════════════════════════════════════════════ */
+
+/* ── 1. Foundation: body, root containers ── */
+html.dark,
+html.dark body {
+  background-color: #0f172a !important;
+  color: #e2e8f0 !important;
+}
+
+html.dark #root > div {
+  background-color: #0f172a !important;
+}
+
+/* ── 2. White backgrounds → dark slate ── */
+html.dark [class*="bg-white"],
+html.dark [class*="bg-slate-50"],
+html.dark [class*="bg-gray-50"] {
+  background-color: #1e293b !important;
+}
+
+html.dark [class*="bg-slate-100"],
+html.dark [class*="bg-gray-100"] {
+  background-color: #334155 !important;
+}
+
+html.dark [class*="bg-slate-200"],
+html.dark [class*="bg-gray-200"] {
+  background-color: #475569 !important;
+}
+
+/* ── 2b. Hardcoded hex backgrounds (arbitrary Tailwind values) ── */
+html.dark [class*="bg-[#F8FAFC]"],
+html.dark [class*="bg-[#f8fafc]"],
+html.dark [class*="bg-[#FDFDFD]"],
+html.dark [class*="bg-[#fdfdfd]"],
+html.dark [class*="bg-[#FFFFFF]"],
+html.dark [class*="bg-[#ffffff]"],
+html.dark [class*="bg-[#fafafa]"],
+html.dark [class*="bg-[#f9fafb]"],
+html.dark [class*="bg-[#f1f5f9]"] {
+  background-color: #0f172a !important;
+}
+
+/* ── 3. Translucent / glassmorphism whites ── */
+html.dark [class*="bg-white\\/"] {
+  background-color: rgba(30, 41, 59, 0.85) !important;
+}
+
+html.dark [class*="bg-white/80"],
+html.dark [class*="bg-white/70"],
+html.dark [class*="bg-white/60"],
+html.dark [class*="bg-white/50"] {
+  background-color: rgba(30, 41, 59, 0.85) !important;
+}
+
+/* ── 3b. Translucent emerald/green backgrounds ── */
+/* Only match classes starting with bg-emerald-50 (not hover:bg-emerald-50) */
+html.dark [class~="bg-emerald-50/50"],
+html.dark [class~="bg-emerald-100/50"],
+html.dark [class~="bg-green-50/50"] {
+  background-color: rgba(6, 78, 59, 0.5) !important;
+}
+
+html.dark [class~="bg-emerald-50"],
+html.dark [class~="bg-green-50"] {
+  background-color: #064e3b !important;
+}
+
+html.dark [class~="bg-red-50"] {
+  background-color: #450a0a !important;
+}
+
+/* ── 4. Dark text → light text ── */
+html.dark [class*="text-slate-900"],
+html.dark [class*="text-gray-900"] {
+  color: #ffffff !important;
+}
+
+html.dark [class*="text-slate-800"],
+html.dark [class*="text-gray-800"] {
+  color: #f8fafc !important;
+}
+
+html.dark [class*="text-slate-700"],
+html.dark [class*="text-gray-700"] {
+  color: #f1f5f9 !important;
+}
+
+html.dark [class*="text-slate-600"],
+html.dark [class*="text-gray-600"] {
+  color: #e2e8f0 !important;
+}
+
+html.dark [class*="text-slate-500"],
+html.dark [class*="text-gray-500"] {
+  color: #cbd5e1 !important;
+}
+
+/* ── 5. Borders ── */
+html.dark [class*="border-slate-100"],
+html.dark [class*="border-white"],
+html.dark [class*="border-slate-200"],
+html.dark [class*="border-gray-100"],
+html.dark [class*="border-gray-200"] {
+  border-color: #334155 !important;
+}
+
+html.dark [class*="border-slate-50"],
+html.dark [class*="border-gray-50"] {
+  border-color: #1e293b !important;
+}
+
+/* ── 6. Form inputs, selects, textareas ── */
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: #1e293b !important;
+  color: #e2e8f0 !important;
+  border-color: #475569 !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #64748b !important;
+}
+
+/* ── 7. Cards & containers using emerald-50/green-50 gradients ── */
+html.dark [class*="from-emerald-50"],
+html.dark [class*="from-emerald-100"],
+html.dark [class*="from-green-50"] {
+  --tw-gradient-from: #064e3b !important;
+}
+
+html.dark [class*="to-green-50"],
+html.dark [class*="to-emerald-50"] {
+  --tw-gradient-to: #022c22 !important;
+}
+
+html.dark [class*="from-blue-50"],
+html.dark [class*="from-cyan-50"] {
+  --tw-gradient-from: #0c4a6e !important;
+}
+
+html.dark [class*="to-cyan-50"] {
+  --tw-gradient-to: #083344 !important;
+}
+
+html.dark [class*="from-amber-50"],
+html.dark [class*="from-orange-50"] {
+  --tw-gradient-from: #451a03 !important;
+}
+
+html.dark [class*="to-orange-50"] {
+  --tw-gradient-to: #431407 !important;
+}
+
+/* ── 8. Shadows: suppress light-mode colored shadows ── */
+html.dark [class*="shadow-emerald"],
+html.dark [class*="shadow-green"] {
+  --tw-shadow-color: rgba(16, 185, 129, 0.15) !important;
+}
+
+html.dark [class*="shadow-xl"],
+html.dark [class*="shadow-2xl"] {
+  --tw-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.3), 0 8px 10px -6px rgb(0 0 0 / 0.3) !important;
+}
+
+/* ── 9. Hover states for white backgrounds ── */
+html.dark [class*="hover\\:bg-slate-50"]:hover,
+html.dark [class*="hover\\:bg-white"]:hover,
+html.dark [class*="hover\\:bg-gray-50"]:hover {
+  background-color: #334155 !important;
+}
+
+html.dark [class*="hover\\:bg-slate-100"]:hover,
+html.dark [class*="hover\\:bg-emerald-50"]:hover {
+  background-color: #475569 !important;
+}
+
+/* ── 10. Selection colors ── */
+html.dark [class*="selection\\:bg-emerald"] ::selection,
+html.dark ::selection {
+  background-color: #064e3b !important;
+  color: #ffffff !important;
+}
+
+/* ── 11. Footer specific ── */
+html.dark footer {
+  background-color: #0f172a !important;
+  border-color: #1e293b !important;
+}
+
+/* ── 12. Scrollbar styling for dark mode ── */
+html.dark ::-webkit-scrollbar {
+  width: 8px;
+}
+html.dark ::-webkit-scrollbar-track {
+  background: #0f172a;
+}
+html.dark ::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 4px;
+}
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
+/* ── 13. Smooth transition when toggling ── */
+html body,
+html #root > div,
+html [class*="bg-white"],
+html [class*="bg-slate-50"] {
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+}
