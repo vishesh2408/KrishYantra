@@ -1,7 +1,8 @@
+import React, { createContext, useState, useEffect } from 'react';
 import authService from '../services/authService';
 import { useToast } from '../../../context/ToastContext';
 
-const AuthContext = createContext();
+export const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
