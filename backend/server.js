@@ -8,8 +8,8 @@ import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import mongoSanitize from 'mongo-sanitize';
-import xss from 'xss-clean';
-import hpp from 'hpp';
+// xss-clean and hpp are NOT compatible with Express 5 (they reassign req.query which is read-only)
+// Using inline sanitization for req.body instead
 import rateLimit from 'express-rate-limit';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -73,17 +73,50 @@ if (cluster.isPrimary) {
 
   // Data Sanitization against NoSQL Injection
   app.use((req, res, next) => {
-    if (req.body) req.body = mongoSanitize(req.body);
-    if (req.query) req.query = mongoSanitize(req.query);
-    if (req.params) req.params = mongoSanitize(req.params);
+    try {
+      if (req.body && typeof req.body === 'object') {
+        try {
+          req.body = mongoSanitize(req.body);
+        } catch (e) {
+          // If reassignment fails, try to mutate the existing object
+          const sanitized = mongoSanitize(req.body);
+          Object.keys(req.body).forEach(key => {
+            if (!(key in sanitized)) delete req.body[key];
+          });
+          Object.assign(req.body, sanitized);
+        }
+      }
+      
+      // Sanitizing query/params if they are writable
+      if (req.query && typeof req.query === 'object') {
+        try { req.query = mongoSanitize(req.query); } catch (e) { /* Read-only getter */ }
+      }
+      if (req.params && typeof req.params === 'object') {
+        try { req.params = mongoSanitize(req.params); } catch (e) { /* Read-only getter */ }
+      }
+    } catch (err) {
+      console.warn('Sanitization skipped for this request:', err.message);
+    }
     next();
   });
 
-  // Data Sanitization against XSS
-  app.use(xss());
-
-  // Prevent HTTP Parameter Pollution
-  app.use(hpp());
+  // Data Sanitization against XSS (inline, Express 5 compatible)
+  // Only sanitize req.body since req.query/params are read-only getters in Express 5
+  app.use((req, res, next) => {
+    if (req.body && typeof req.body === 'object') {
+      const sanitize = (obj) => {
+        for (const key in obj) {
+          if (typeof obj[key] === 'string') {
+            obj[key] = obj[key].replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');
+          } else if (typeof obj[key] === 'object' && obj[key] !== null) {
+            sanitize(obj[key]);
+          }
+        }
+      };
+      sanitize(req.body);
+    }
+    next();
+  });
 
   // Rate Limiting
   const limiter = rateLimit({

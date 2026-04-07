@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { motion } from 'framer-motion';
 import { TrendingUp, ArrowUpRight, ArrowDownRight, Search, Filter } from 'lucide-react';
@@ -27,6 +27,23 @@ ChartJS.register(
     Tooltip,
     Legend
 );
+
+const options = {
+    responsive: true,
+    plugins: {
+        legend: {
+            position: 'top',
+        },
+        title: {
+            display: false,
+        },
+    },
+    scales: {
+        y: {
+            beginAtZero: false,
+        }
+    }
+};
 
 const MarketInsights = () => {
     const [searchQuery, setSearchQuery] = useState('');

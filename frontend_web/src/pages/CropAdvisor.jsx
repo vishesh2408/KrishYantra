@@ -8,6 +8,7 @@ import Button from '../components/common/Button';
 import useAuth from '../features/auth/hooks/useAuth';
 import { usePlotContext } from '../context/PlotContext';
 import PlotSelector from '../components/common/PlotSelector';
+import Input from '../components/common/Input';
 
 const CropAdvisor = () => {
     const { token } = useAuth();

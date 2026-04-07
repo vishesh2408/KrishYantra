@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback, useContext } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useLanguage } from '../context/LanguageContext';
-import AuthContext from '../features/auth/context/AuthContext';
+import { AuthContext } from '../features/auth/context/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../services/apiClient';
 import {
@@ -519,7 +519,7 @@ export default function Analytics() {
         } finally {
             setLoading(false);
         }
-    }, [location, token, headers]);
+    }, [location, token]);
 
     useEffect(() => {
         if (navigator.geolocation) {

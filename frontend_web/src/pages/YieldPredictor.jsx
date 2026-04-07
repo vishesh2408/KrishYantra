@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { TrendingUp, Scale, CloudRain, Thermometer, Bug, Sprout, CheckCircle2, MapPin, Calendar, Sun, Download } from 'lucide-react';
 import { usePdf } from '../context/PdfContext';

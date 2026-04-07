@@ -1,6 +1,16 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MessageSquare, X, Send, Bot, User, Minimize2, Sparkles, TrendingUp } from 'lucide-react';
+import { 
+    MessageSquare, 
+    X, 
+    Send, 
+    Bot, 
+    User, 
+    Minimize2, 
+    Sparkles, 
+    TrendingUp,
+    CheckCircle 
+} from 'lucide-react';
 import axios from 'axios';
 import useAuth from '../../features/auth/hooks/useAuth';
 
@@ -48,9 +58,6 @@ const ChatAssistant = () => {
         }
     }, [API_URL]);
 
-    // Only show for logged in users
-    if (!user) return null;
-
     const handleSend = useCallback(async (textToSend = input) => {
         const messageText = typeof textToSend === 'string' ? textToSend : input;
         if (!messageText.trim()) return;
@@ -85,6 +92,9 @@ const ChatAssistant = () => {
     const handleKeyPress = (e) => {
         if (e.key === 'Enter') handleSend();
     };
+
+    // Only show for logged in users (must be AFTER all hooks)
+    if (!user) return null;
 
     return (
         <>
@@ -230,7 +240,6 @@ const ChatAssistant = () => {
     );
 };
 
-// CheckCircle is needed for the verified badge
-import { CheckCircle } from 'lucide-react';
+
 
 export default ChatAssistant;

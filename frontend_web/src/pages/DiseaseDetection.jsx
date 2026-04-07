@@ -1,3 +1,15 @@
+import React, { useState, useCallback } from 'react';
+import { Helmet } from 'react-helmet-async';
+import { motion } from 'framer-motion';
+import { 
+    Camera, 
+    Upload, 
+    Microscope, 
+    AlertTriangle, 
+    CheckCircle, 
+    Download, 
+    X 
+} from 'lucide-react';
 import { usePdf } from '../context/PdfContext';
 import { aiService } from '../features/ai/services/aiService';
 import { useToast } from '../context/ToastContext';
