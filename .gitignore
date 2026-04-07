@@ -25,3 +25,12 @@ Thumbs.db
 
 # OS specific files
 ai_service/
+
+# Project Report and Analysis
+PROJECT_REPORT.txt
+eval.txt
+gap.txt
+patent_analysis.md
+patent_format.txt
+presentation.txt
+test_backend.js
