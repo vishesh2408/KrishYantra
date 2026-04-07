@@ -37,7 +37,8 @@ import { seedDiseaseCures } from './utils/seedCures.js';
 dotenv.config();
 
 
-const totalCPUs = os.cpus().length;
+// Use WEB_CONCURRENCY (set by Render) or fallback to CPU count for local dev
+const totalCPUs = parseInt(process.env.WEB_CONCURRENCY) || os.cpus().length;
 
 if (cluster.isPrimary) {
   console.log(`🚀 Primary Process ${process.pid} is running`);

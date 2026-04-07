@@ -12,7 +12,7 @@ const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1/models/gemi
 let redisClient;
 (async () => {
     try {
-        redisClient = createClient();
+        redisClient = createClient({ url: process.env.REDIS_URL || 'redis://localhost:6379' });
         redisClient.on('error', (err) => console.error('Redis Client Error: Redis might not be running.')); 
         await redisClient.connect();
         console.log('Redis Connected for Chatbot Cache');
