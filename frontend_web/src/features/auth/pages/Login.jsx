@@ -7,12 +7,14 @@ import Button from '../../../components/common/Button';
 import Input from '../../../components/common/Input';
 import { Leaf, Lock, Mail, ShieldCheck, User, ArrowRight } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useToast } from '../../../context/ToastContext';
 
 const Login = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const { login, loginWithGoogle, error, user } = useAuth();
     const navigate = useNavigate();
+    const { showToast } = useToast();
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const [roleSelection, setRoleSelection] = useState(null);
@@ -229,6 +231,22 @@ const Login = () => {
                             />
                         </div>
                     </form>
+
+                    <div className="mt-8 pt-6 border-t border-slate-100">
+                         <div className="flex flex-col items-center gap-2">
+                             <p className="text-xs text-slate-400 font-medium">App reviewer or curious user?</p>
+                             <button 
+                                onClick={() => {
+                                    setEmail('tester@krishyantra.ai');
+                                    setPassword('Tester@123');
+                                    showToast('Demo credentials auto-filled!', 'info');
+                                }}
+                                className="text-sm font-bold text-emerald-600 hover:text-emerald-700 bg-emerald-50 px-4 py-2 rounded-xl transition-all border border-emerald-100 animate-pulse"
+                             >
+                                🧪 Switch to Demo Mode
+                             </button>
+                         </div>
+                    </div>
                 </div>
             </div>
         </div>

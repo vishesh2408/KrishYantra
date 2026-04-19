@@ -26,6 +26,11 @@ const Settings = lazy(() => import('../pages/Settings'));
 const Analytics = lazy(() => import('../pages/Analytics'));
 const AiToolsPage = lazy(() => import('../features/ai/pages/AiToolsPage'));
 const MyPlots = lazy(() => import('../pages/MyPlots'));
+const PrivacyPolicy = lazy(() => import('../pages/legal/PrivacyPolicy'));
+const DataSafety = lazy(() => import('../pages/legal/DataSafety'));
+const TermsOfService = lazy(() => import('../pages/legal/TermsOfService'));
+const TargetAudience = lazy(() => import('../pages/legal/TargetAudience'));
+const AccountDeletion = lazy(() => import('../pages/legal/AccountDeletion'));
 
 import SkeletonLoader from '../components/common/SkeletonLoader';
 
@@ -47,11 +52,11 @@ const AppRoutes = () => {
                     <Route path="/forgot-password" element={<ForgotPassword />} />
                     <Route path="/reset-password/:token" element={<ResetPassword />} />
 
-                    {/* Dashboard Routes */}
-                    <Route path="/dashboard" element={<Dashboard />} />
-                    <Route path="/" element={<Dashboard />} />
+                    {/* Dashboard Routes - Protected */}
+                    <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+                    <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
 
-                    {/* Feature Routes - AI Tools Consolidated */}
+                    {/* Feature Routes - AI Tools Consolidated (Public Access) */}
                     <Route path="/ai-tools" element={<AiToolsPage />} />
                     <Route path="/crop-advisor" element={<AiToolsPage />} />
                     <Route path="/fertilizer-advisor" element={<AiToolsPage />} />
@@ -60,11 +65,20 @@ const AppRoutes = () => {
 
                     <Route path="/precision-farming" element={<PrecisionFarming />} />
                     <Route path="/market-insights" element={<MarketInsights />} />
-                    <Route path="/my-plots" element={<MyPlots />} />
-                    <Route path="/history" element={<MyHistory />} />
-                    <Route path="/profile" element={<Profile />} />
-                    <Route path="/settings" element={<Settings />} />
-                    <Route path="/analytics" element={<Analytics />} />
+                    
+                    {/* Protected User Action Routes */}
+                    <Route path="/my-plots" element={<ProtectedRoute><MyPlots /></ProtectedRoute>} />
+                    <Route path="/history" element={<ProtectedRoute><MyHistory /></ProtectedRoute>} />
+                    <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+                    <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+                    <Route path="/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>} />
+
+                    {/* Legal Routes - Public */}
+                    <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+                    <Route path="/data-safety" element={<DataSafety />} />
+                    <Route path="/terms-of-service" element={<TermsOfService />} />
+                    <Route path="/target-audience" element={<TargetAudience />} />
+                    <Route path="/delete-account" element={<AccountDeletion />} />
 
                     {/* Protected Routes */}
                     <Route

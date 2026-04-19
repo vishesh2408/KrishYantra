@@ -332,6 +332,12 @@ const PrecisionFarming = () => {
                         )}
                     </div>
 
+                    <div className="mb-6 flex items-center gap-2 p-3 bg-blue-50/50 rounded-xl border border-blue-100 w-fit">
+                         <span className="text-xs">📍</span>
+                         <p className="text-[10px] text-blue-600 font-bold uppercase tracking-wider">
+                             Real-time insights are calibrated using your GPS location for maximum accuracy.
+                         </p>
+                    </div>
                 </motion.div>
 
                 {/* IMD Official Section */}

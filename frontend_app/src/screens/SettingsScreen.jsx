@@ -309,7 +309,7 @@ const SettingsScreen = ({ navigation }) => {
                         icon={MessageCircle}
                         label="Contact Support"
                         description="Get help from our team"
-                        onPress={() => Linking.openURL('mailto:support@krisyantra.com')}
+                        onPress={() => Linking.openURL('mailto:krishyantra2408@gmail.com')}
                     />
                     <SettingRow
                         icon={FileText}

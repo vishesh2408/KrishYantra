@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { aiService } from '../services/aiService';
 import Input from '../../../components/common/Input';
 import Button from '../../../components/common/Button';

@@ -88,7 +88,7 @@ const Footer = () => {
                                 </div>
                                 <span className="text-slate-500 text-sm leading-relaxed">
                                     KrishYantra AI Labs<br />
-                                    Innovation Hub, New Delhi, India
+                                    LPU , Phagwara, Punjab, India
                                 </span>
                             </li>
                             <li className="flex items-center gap-3">
@@ -96,7 +96,7 @@ const Footer = () => {
                                     <Phone size={18} />
                                 </div>
                                 <span className="text-slate-500 text-sm">
-                                    +91 1800-KRISHI-AI
+                                    +91 9616265078
                                 </span>
                             </li>
                             <li className="flex items-center gap-3">
@@ -104,7 +104,7 @@ const Footer = () => {
                                     <Mail size={18} />
                                 </div>
                                 <span className="text-slate-500 text-sm">
-                                    support@krisyantra.ai
+                                    krishyantra2408@gmail.com
                                 </span>
                             </li>
                         </ul>
@@ -116,10 +116,11 @@ const Footer = () => {
                     <p className="text-slate-500 text-sm font-medium">
                         &copy; {currentYear} KrishYantra ML Framework. All rights reserved.
                     </p>
-                    <div className="flex gap-6 text-sm font-medium text-slate-500">
-                        <Link className="hover:text-emerald-600 transition-colors">Privacy Policy</Link>
-                        <Link className="hover:text-emerald-600 transition-colors">Terms of Service</Link>
-                        <Link className="hover:text-emerald-600 transition-colors">API Docs</Link>
+                    <div className="flex flex-wrap gap-x-8 gap-y-2 text-sm font-medium text-slate-500 justify-center">
+                        <Link to="/privacy-policy" className="hover:text-emerald-600 transition-colors">Privacy Policy</Link>
+                        <Link to="/terms-of-service" className="hover:text-emerald-600 transition-colors">Terms of Service</Link>
+                        <Link to="/data-safety" className="hover:text-emerald-600 transition-colors">Data Safety</Link>
+                        <Link to="/target-audience" className="hover:text-emerald-600 transition-colors">Target Audience</Link>
                     </div>
                 </div>
             </div>

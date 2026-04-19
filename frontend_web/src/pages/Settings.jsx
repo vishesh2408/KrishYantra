@@ -4,12 +4,14 @@ import {
     Settings as SettingsIcon, Moon, Sun, MapPin, Shield, HelpCircle,
     Bell, Thermometer, Lock, ChevronRight, RotateCcw, Globe,
     Mail, Eye, EyeOff, Save, ExternalLink, MessageCircle, FileText,
-    Smartphone, Monitor
+    Smartphone, Monitor, Trash2, Download
 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useSettings } from '../context/SettingsContext';
 import { useToast } from '../context/ToastContext';
 import useAuth from '../features/auth/hooks/useAuth';
+import { useNavigate } from 'react-router-dom';
+import { useLanguage } from '../context/LanguageContext';
 
 const ToggleSwitch = ({ enabled, onToggle, size = 'md' }) => {
     const dims = size === 'sm' ? { w: 'w-10', h: 'h-5', dot: 'w-4 h-4', translate: 'translate-x-5' } :
@@ -67,6 +69,7 @@ const Settings = () => {
     const { settings, updateSetting, resetSettings } = useSettings();
     const { showToast } = useToast();
     const { user } = useAuth();
+    const navigate = useNavigate();
     const [showPasswordForm, setShowPasswordForm] = useState(false);
     const [passwordData, setPasswordData] = useState({ current: '', new: '', confirm: '' });
     const [showPassword, setShowPassword] = useState(false);
@@ -263,6 +266,31 @@ const Settings = () => {
                         </SettingRow>
                     </SectionCard>
 
+                    {/* ═══ DATA & PRIVACY ═══ */}
+                    <SectionCard title="Data & Privacy" icon={Shield}>
+                        <SettingRow
+                            icon={Download}
+                            label="Export My Data"
+                            description="Download a copy of your records (JSON)"
+                            onClick={() => {
+                                const data = JSON.stringify({ user, plots: [], history: [] }, null, 2);
+                                const blob = new Blob([data], { type: 'application/json' });
+                                const url = URL.createObjectURL(blob);
+                                const a = document.createElement('a');
+                                a.href = url;
+                                a.download = `krishyantra_data_${new Date().toISOString().split('T')[0]}.json`;
+                                a.click();
+                                showToast('Data export started!', 'success');
+                            }}
+                        />
+                        <SettingRow
+                            icon={Eye}
+                            label="Permission Guide"
+                            description="How we use Camera & Location"
+                            onClick={() => showToast('We use Camera for Disease Detection & Location for Precision Farming. See Privacy Policy.', 'info')}
+                        />
+                    </SectionCard>
+
                     {/* ═══ NOTIFICATIONS ═══ */}
                     <SectionCard title="Notifications" icon={Bell}>
                         <SettingRow
@@ -303,7 +331,7 @@ const Settings = () => {
                             icon={MessageCircle}
                             label="Contact Support"
                             description="Get help from our team"
-                            onClick={() => window.open('mailto:support@krisyantra.com', '_blank')}
+                            onClick={() => window.open('mailto:krishyantra2408@gmail.com', '_blank')}
                         />
                         <SettingRow
                             icon={FileText}
@@ -315,7 +343,7 @@ const Settings = () => {
                             icon={ExternalLink}
                             label="Privacy Policy"
                             description="How we handle your data"
-                            onClick={() => showToast('Privacy Policy page coming soon!', 'info')}
+                            onClick={() => navigate('/privacy-policy')}
                         />
                         <SettingRow
                             icon={Smartphone}
@@ -325,12 +353,19 @@ const Settings = () => {
                     </SectionCard>
 
                     {/* ═══ DANGER ZONE ═══ */}
-                    <SectionCard title="Advanced" icon={RotateCcw}>
+                    <SectionCard title="Advanced & Security" icon={RotateCcw}>
                         <SettingRow
                             icon={RotateCcw}
                             label="Reset All Settings"
                             description="Restore default preferences"
                             onClick={handleReset}
+                            danger
+                        />
+                        <SettingRow
+                            icon={Trash2}
+                            label="Delete Account"
+                            description="Permanently remove your account and data"
+                            onClick={() => navigate('/delete-account')}
                             danger
                         />
                     </SectionCard>

@@ -82,6 +82,13 @@ const DiseaseDetectionForm = () => {
                 <Button type="submit" variant="primary" isLoading={loading} className="w-full bg-emerald-600 hover:bg-emerald-700">
                     {t?.btn}
                 </Button>
+
+                <div className="flex items-center gap-2 p-3 bg-slate-50 rounded-xl border border-slate-200">
+                     <span className="text-sm">🔒</span>
+                     <p className="text-[10px] text-slate-500 font-medium leading-tight">
+                         Your photos are processed securely by our AI engine for disease identification only. We do not store or share your personal images with third parties.
+                     </p>
+                </div>
             </form>
 
             {error && <div className="mt-4 p-3 bg-red-100 text-red-700 rounded">{error}</div>}
