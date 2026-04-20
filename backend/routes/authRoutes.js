@@ -5,6 +5,7 @@ import {
   getMe,
   forgotPassword,
   resetPassword,
+  updatePassword,
   verifyEmail,
   googleAuth
 } from '../controllers/authController.js';
@@ -19,5 +20,6 @@ router.post('/google', googleAuth);
 router.get('/me', protect, getMe);
 router.post('/forgotpassword', forgotPassword);
 router.put('/resetpassword', resetPassword);
+router.put('/updatepassword', protect, updatePassword);
 
 export default router;

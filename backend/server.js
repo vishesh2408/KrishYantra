@@ -32,6 +32,7 @@ import verifiedQueryRoutes from './routes/verifiedQueryRoutes.js';
 import settingsRoutes from './routes/settingsRoutes.js';
 import imdRoutes from './routes/imdRoutes.js';
 import plotRoutes from './routes/plotRoutes.js';
+import legalRoutes from './routes/legalRoutes.js';
 import { seedDiseaseCures } from './utils/seedCures.js';
 
 dotenv.config();
@@ -157,6 +158,7 @@ if (cluster.isPrimary) {
   app.use('/api/settings', settingsRoutes);
   app.use('/api/imd', imdRoutes);
   app.use('/api/plots', plotRoutes);
+  app.use('/api/legal', legalRoutes);
 
   app.get('/', (req, res) => {
     res.send(`API is running on Worker ${process.pid}`);

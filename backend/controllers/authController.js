@@ -96,6 +96,17 @@ export const resetPassword = async (req, res, next) => {
      res.status(status).json({ success: false, error: err.message });
   }
 };
+// @desc    Update password
+// @route   PUT /api/auth/updatepassword
+// @access  Private
+export const updatePassword = async (req, res, next) => {
+  try {
+    await authService.updatePasswordUser(req.user.id, req.body);
+    res.status(200).json({ success: true, data: 'Password updated' });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+};
 
 // @desc    Google Login
 // @route   POST /api/auth/google

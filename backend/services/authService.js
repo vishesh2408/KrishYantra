@@ -184,6 +184,25 @@ export const resetPasswordUser = async ({ email, otp, password }) => {
     return user;
 };
 
+export const updatePasswordUser = async (userId, { currentPassword, newPassword }) => {
+    const user = await User.findById(userId).select('+password');
+
+    if (!user) {
+        throw new Error('User not found');
+    }
+
+    // Check current password
+    const isMatch = await user.matchPassword(currentPassword);
+    if (!isMatch) {
+        throw new Error('Current password is incorrect');
+    }
+
+    user.password = newPassword;
+    await user.save();
+
+    return user;
+};
+
 export const googleLogin = async (token, role) => {
     const ticket = await client.verifyIdToken({
         idToken: token,
