@@ -36,33 +36,33 @@ export const ToastProvider = ({ children }) => {
                         >
                             <div className={`flex items-start gap-4 p-5 rounded-2xl shadow-2xl border backdrop-blur-xl transition-all duration-300
                                 ${toast.type === 'success' ? 'bg-emerald-500/10 border-emerald-500/20 shadow-emerald-500/10' : ''}
-                                ${toast.type === 'error' ? 'bg-rose-500/10 border-rose-500/20 shadow-rose-500/10' : ''}
+                                ${toast.type === 'error' || toast.type === 'warning' ? 'bg-rose-500/20 border-rose-500/30 shadow-rose-500/10' : ''}
                                 ${toast.type === 'info' ? 'bg-blue-500/10 border-blue-500/20 shadow-blue-500/10' : ''}
                             `}>
                                 {/* Gradient Background Filler */}
                                 <div className={`absolute inset-0 opacity-5 pointer-events-none
                                     ${toast.type === 'success' ? 'bg-gradient-to-br from-emerald-500 to-teal-500' : ''}
-                                    ${toast.type === 'error' ? 'bg-gradient-to-br from-rose-500 to-pink-500' : ''}
+                                    ${toast.type === 'error' || toast.type === 'warning' ? 'bg-gradient-to-br from-rose-500 to-pink-500' : ''}
                                     ${toast.type === 'info' ? 'bg-gradient-to-br from-blue-500 to-indigo-500' : ''}
-                                `} />
+                                 `} />
 
                                 <div className={`p-2.5 rounded-xl flex-shrink-0
                                     ${toast.type === 'success' ? 'bg-emerald-500/20 text-emerald-500' : ''}
-                                    ${toast.type === 'error' ? 'bg-rose-500/20 text-rose-500' : ''}
+                                    ${toast.type === 'error' || toast.type === 'warning' ? 'bg-rose-500/20 text-rose-500' : ''}
                                     ${toast.type === 'info' ? 'bg-blue-500/20 text-blue-500' : ''}
                                 `}>
                                     {toast.type === 'success' && <CheckCircle size={22} strokeWidth={2.5} />}
-                                    {toast.type === 'error' && <AlertCircle size={22} strokeWidth={2.5} />}
+                                    {(toast.type === 'error' || toast.type === 'warning') && <AlertCircle size={22} strokeWidth={2.5} />}
                                     {toast.type === 'info' && <Info size={22} strokeWidth={2.5} />}
                                 </div>
 
                                 <div className="flex-1 pt-0.5">
                                     <h4 className={`text-[11px] font-black uppercase tracking-widest mb-1
                                         ${toast.type === 'success' ? 'text-emerald-500' : ''}
-                                        ${toast.type === 'error' ? 'text-rose-500' : ''}
+                                        ${toast.type === 'error' || toast.type === 'warning' ? 'text-rose-500' : ''}
                                         ${toast.type === 'info' ? 'text-blue-500' : ''}
                                     `}>
-                                        {toast.type === 'error' ? 'System Alert' : toast.type === 'success' ? 'Success' : 'Notification'}
+                                        {toast.type === 'error' || toast.type === 'warning' ? 'System Alert' : toast.type === 'success' ? 'Success' : 'Notification'}
                                     </h4>
                                     <p className="text-zinc-800 dark:text-zinc-200 text-sm font-bold leading-relaxed">
                                         {toast.message}
@@ -84,7 +84,7 @@ export const ToastProvider = ({ children }) => {
                                         transition={{ duration: toast.duration / 1000, ease: "linear" }}
                                         className={`h-full
                                             ${toast.type === 'success' ? 'bg-emerald-500' : ''}
-                                            ${toast.type === 'error' ? 'bg-rose-500' : ''}
+                                            ${toast.type === 'error' || toast.type === 'warning' ? 'bg-rose-500' : ''}
                                             ${toast.type === 'info' ? 'bg-blue-500' : ''}
                                         `}
                                     />

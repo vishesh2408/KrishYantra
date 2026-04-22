@@ -14,14 +14,8 @@ import { usePlotContext } from '../context/PlotContext';
 import Dropdown from '../components/common/Dropdown';
 import PlotDropdown from '../components/common/PlotDropdown';
 
-// Rotation Logic
-const rotationMap = {
-    'Rice': { rec: 'Wheat, Pulses, or Mustard', reason: 'Restores nitrogen and breaks pest cycles.' },
-    'Wheat': { rec: 'Legumes or Maize', reason: 'Legumes fix nitrogen; Maize uses different soil zones.' },
-    'Maize': { rec: 'Soybean or Groundnut', reason: 'Legumes replenish nutrients depleted by Maize.' },
-    'Cotton': { rec: 'Wheat or Sorghum', reason: 'Improve soil structure & break pest cycles.' },
-    'Sugarcane': { rec: 'Ratoon or Legumes', reason: 'Maintains long-term soil fertility.' }
-};
+// Rotation Logic (Moved to translations, but we'll map for UI)
+// We'll use translations.precision.rotation instead
 
 const IMD_STATES = {
     "1": "TELANGANA", "2": "ANDHRA PRADESH", "3": "HIMACHAL PRADESH", "4": "KERALA", "5": "UTTAR PRADESH",
@@ -46,7 +40,7 @@ const PrecisionFarmingScreen = ({ navigation }) => {
     const { token } = useContext(AuthContext);
     const { showToast } = useToast();
     const { colors, isDark } = useTheme();
-    const { translations } = useLanguage();
+    const { translations, language } = useLanguage();
     const { downloadReport } = usePdf();
 
     const { selectedPlotId } = usePlotContext();
@@ -64,17 +58,25 @@ const PrecisionFarmingScreen = ({ navigation }) => {
 
     const [selectedPrevCrop, setSelectedPrevCrop] = useState('');
 
-    // Fertilizer Calculator State
-    const [calcValues, setCalcValues] = useState({ n: '', p: '', k: '' });
-    const [recommendation, setRecommendation] = useState(null);
+    // Fertilizer Calculator State (Transferred to separate screen)
+    // const [calcValues, setCalcValues] = useState({ n: '', p: '', k: '' });
+    // const [recommendation, setRecommendation] = useState(null);
 
     // IMD Official States
     const [selectedImdStateId, setSelectedImdStateId] = useState('7'); // Delhi
     const [selectedImdCityId, setSelectedImdCityId] = useState('42182');
     const [imdData, setImdData] = useState({ city: null, nowcast: null, warnings: null, rainfall: null, loading: false });
 
+    const [selectedPrevCropKey, setSelectedPrevCropKey] = useState('');
+
     // Lists
-    const rotationCrops = Object.keys(rotationMap);
+    const rotationOptions = useMemo(() => {
+        if (!tp.rotation) return [];
+        return Object.keys(tp.rotation).map(key => ({
+            key,
+            name: tp.rotation[key].name
+        }));
+    }, [tp.rotation]);
 
     useEffect(() => {
         fetchWeather(28.61, 77.20);
@@ -103,55 +105,16 @@ const PrecisionFarmingScreen = ({ navigation }) => {
                 setIsEditingLoc(false);
                 setSearchQuery('');
             } else {
-                showToast("Location not found.", 'error');
+                showToast(tp.locNotFound || "Location not found.", 'error');
             }
         } catch (e) {
-            showToast("Search failed.", 'error');
+            showToast(tp.searchFailed || "Search failed.", 'error');
         } finally {
             setLoading(false);
         }
     }, [searchQuery, fetchWeather, showToast]);
 
-    const handleCalculateFertilizer = useCallback(async () => {
-        if (!calcValues.n || !calcValues.p || !calcValues.k) {
-            showToast("Please enter N, P, and K values.", 'error');
-            return;
-        }
-
-        setLoading(true);
-        try {
-            const payload = {
-                N: Number(calcValues.n),
-                P: Number(calcValues.p),
-                K: Number(calcValues.k),
-                temperature: weatherData?.current?.temperature_2m || 25,
-                humidity: weatherData?.current?.relative_humidity_2m || 50,
-                ph: 6.5,
-                rainfall: weatherData?.daily?.rain_sum[0] || 0,
-                plotId: selectedPlotId || undefined
-            };
-
-            const response = await fetch(`${API_URL}/ai/fertilizer-recommendation`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
-                },
-                body: JSON.stringify(payload)
-            });
-
-            const data = await response.json();
-            if (data.success) {
-                setRecommendation(data.data.fertilizer_name);
-            } else {
-                showToast("Calculation failed.", 'error');
-            }
-        } catch (error) {
-            showToast("Network error.", 'error');
-        } finally {
-            setLoading(false);
-        }
-    }, [calcValues, weatherData, selectedPlot, token, showToast]);
+    // handleCalculateFertilizer Transferred to FertilizerPredictionScreen.jsx
 
 
 
@@ -199,17 +162,22 @@ const PrecisionFarmingScreen = ({ navigation }) => {
             const temp = weatherData.daily.temperature_2m_max[i];
             const rain = weatherData.daily.rain_sum[i];
             const needsWater = temp > 28 && rain < 1;
+            
+            const advice = needsWater 
+                ? (tp.adviceLabels?.full || 'Full Irrigation') 
+                : (rain > 5 ? (tp.adviceLabels?.skip || 'Skip') : (tp.adviceLabels?.light || 'Light Mist'));
+
             return {
-                date: new Date(date).toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' }),
+                date: new Date(date).toLocaleDateString(language === 'hi' ? 'hi-IN' : 'en-US', { weekday: 'short', day: 'numeric' }),
                 temp,
                 rain,
-                advice: needsWater ? 'Full Irrigation' : (rain > 5 ? 'Skip' : 'Light Mist'),
+                advice,
                 status: needsWater ? 'critical' : (rain > 5 ? 'safe' : 'neutral')
             };
         });
 
         return { soilMoisture, rainSum, isDry, schedule };
-    }, [weatherData]);
+    }, [weatherData, tp.adviceLabels, language]);
 
     const irrigationSchedule = irrigationInsight?.schedule || [];
 
@@ -219,17 +187,17 @@ const PrecisionFarmingScreen = ({ navigation }) => {
                 <TouchableOpacity onPress={() => navigation.goBack()} style={[styles.backButton, { backgroundColor: colors.inputBg }]}>
                     <ChevronLeft size={24} color={colors.text} />
                 </TouchableOpacity>
-                <Text style={[styles.headerTitle, { color: colors.text }]}>{t.dashboard?.cards?.iot?.title || 'Precision Farming'}</Text>
+                <Text style={[styles.headerTitle, { color: colors.text }]}>{tp.title || 'Precision Farming'}</Text>
             </View>
 
             <View style={[styles.descriptionSection, { backgroundColor: colors.surface }]}>
-                <Text style={[styles.descriptionText, { color: colors.textSecondary }]}>{t.dashboard?.cards?.iot?.desc || 'Monitor soil health, track nutrient levels over time, and use data to optimize your resource usage for maximum yield.'}</Text>
+                <Text style={[styles.descriptionText, { color: colors.textSecondary }]}>{tp.desc || 'Monitor soil health & moisture'}</Text>
             </View>
 
             {weatherData && (
                 <View style={[styles.weatherCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                     <View style={{ flex: 1 }}>
-                        <Text style={[styles.weatherLocLabel, { color: colors.textSecondary }]}>Current Location</Text>
+                        <Text style={[styles.weatherLocLabel, { color: colors.textSecondary }]}>{tp.currentLoc || "Current Location"}</Text>
                         {isEditingLoc ? (
                             <View style={[styles.searchBox, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
                                 <TextInput
@@ -260,7 +228,7 @@ const PrecisionFarmingScreen = ({ navigation }) => {
                             <Thermometer size={16} color="#F59E0B" />
                             <View>
                                 <Text style={[styles.weatherStatVal, { color: colors.text }]}>{weatherData.current.temperature_2m}°C</Text>
-                                <Text style={[styles.weatherStatLabel, { color: colors.textSecondary }]}>Temp</Text>
+                                <Text style={[styles.weatherStatLabel, { color: colors.textSecondary }]}>{tp.temp || "Temp"}</Text>
                             </View>
                         </View>
                         <View style={[styles.verticalDivider, { backgroundColor: colors.border }]} />
@@ -268,7 +236,7 @@ const PrecisionFarmingScreen = ({ navigation }) => {
                             <Droplets size={16} color="#3B82F6" />
                             <View>
                                 <Text style={[styles.weatherStatVal, { color: colors.text }]}>{weatherData.current.relative_humidity_2m}%</Text>
-                                <Text style={[styles.weatherStatLabel, { color: colors.textSecondary }]}>Humidity</Text>
+                                <Text style={[styles.weatherStatLabel, { color: colors.textSecondary }]}>{tp.humidity || "Humidity"}</Text>
                             </View>
                         </View>
                     </View>
@@ -318,10 +286,10 @@ const PrecisionFarmingScreen = ({ navigation }) => {
                         <View style={styles.imdDataGridSpec}>
                             {/* Warnings Card */}
                             <View style={[styles.imdCardSpec, { backgroundColor: isDark ? '#332301' : '#FFFBEB', borderColor: isDark ? '#F59E0B' : '#FEF3C7' }]}>
-                                <Text style={[styles.imdCardTitleSpec, { color: colors.text }]}>IMD Warnings</Text>
+                                <Text style={[styles.imdCardTitleSpec, { color: colors.text }]}>{tp.imdWarnings || "IMD Warnings"}</Text>
                                 <View style={[styles.miniBadgeSpec, { backgroundColor: imdData.warnings?.[0]?.Day1_Color === '1' ? '#FEE2E2' : '#D1FAE5' }]}>
                                     <Text style={[styles.miniBadgeTextSpec, { color: imdData.warnings?.[0]?.Day1_Color === '1' ? '#B91C1C' : '#047857' }]}>
-                                        {imdData.warnings?.[0]?.Day_1 === '1' ? 'No Warning' : 'Alert Issued'}
+                                        {imdData.warnings?.[0]?.Day_1 === '1' ? (tp.noWarning || 'No Warning') : (tp.alertIssued || 'Alert Issued')}
                                     </Text>
                                 </View>
                                 <Text style={[styles.imdSubTextSpec, { color: colors.textSecondary }]}>Issued: {imdData.warnings?.[0]?.Date || 'N/A'}</Text>
@@ -329,28 +297,28 @@ const PrecisionFarmingScreen = ({ navigation }) => {
 
                             {/* Rainfall Card */}
                             <View style={[styles.imdCardSpec, { backgroundColor: isDark ? '#172554' : '#EFF6FF', borderColor: isDark ? '#3B82F6' : '#DBEAFE' }]}>
-                                <Text style={[styles.imdCardTitleSpec, { color: colors.text }]}>Rainfall Stats</Text>
+                                <Text style={[styles.imdCardTitleSpec, { color: colors.text }]}>{tp.rainfallStats || "Rainfall Stats"}</Text>
                                 <Text style={styles.imdRainValSpec}>{imdData.rainfall?.Daily_Actual || '0.0'} mm</Text>
-                                <Text style={[styles.imdSubTextSpec, { color: colors.textSecondary }]}>Daily Recorded</Text>
+                                <Text style={[styles.imdSubTextSpec, { color: colors.textSecondary }]}>{tp.dailyRecorded || "Daily Recorded"}</Text>
                             </View>
                         </View>
                     )}
 
                     {imdData.city && (
                         <View style={[styles.imdForecastCardFull, { borderTopColor: colors.border }]}>
-                            <Text style={[styles.imdForecastTitle, { color: colors.text }]}>5-Day Official Forecast</Text>
+                            <Text style={[styles.imdForecastTitle, { color: colors.text }]}>{tp.fiveDayForecast || "5-Day Official Forecast"}</Text>
                             <View style={[styles.imdForecastMain, { backgroundColor: colors.inputBg }]}>
-                                <Text style={[styles.imdTodayTag, { color: colors.textSecondary }]}>Today's Outlook</Text>
+                                <Text style={[styles.imdTodayTag, { color: colors.textSecondary }]}>{tp.todayOutlook || "Today's Outlook"}</Text>
                                 <Text style={[styles.imdTodayForecastText, { color: colors.text }]}>{imdData.city[0]?.Todays_Forecast}</Text>
                                 <View style={styles.imdTodayTempsRow}>
-                                    <Text style={[styles.tempHigh, { color: '#EA580C' }]}>High: {imdData.city[0]?.Todays_Forecast_Max_Temp}°</Text>
-                                    <Text style={[styles.tempLow, { color: '#2563EB' }]}>Low: {imdData.city[0]?.Todays_Forecast_Min_temp}°</Text>
+                                    <Text style={[styles.tempHigh, { color: '#EA580C' }]}>{tp.high || "High"}: {imdData.city[0]?.Todays_Forecast_Max_Temp}°</Text>
+                                    <Text style={[styles.tempLow, { color: '#2563EB' }]}>{tp.low || "Low"}: {imdData.city[0]?.Todays_Forecast_Min_temp}°</Text>
                                 </View>
                             </View>
                             <View style={styles.imdForecastSmallRow}>
                                 {[2, 3, 4, 5].map(day => (
                                     <View key={day} style={[styles.imdSmallDay, { backgroundColor: colors.inputBg }]}>
-                                        <Text style={[styles.imdSmallDayLabel, { color: colors.textSecondary }]}>Day {day}</Text>
+                                        <Text style={[styles.imdSmallDayLabel, { color: colors.textSecondary }]}>{tp.dayLabel || "Day"} {day}</Text>
                                         <Text style={[styles.imdSmallDayTemp, { color: colors.text }]}>{imdData.city[0]?.[`Day_${day}_Max_Temp`]}°</Text>
                                     </View>
                                 ))}
@@ -410,14 +378,17 @@ const PrecisionFarmingScreen = ({ navigation }) => {
                         </View>
                         <Dropdown
                             label=""
-                            value={selectedPrevCrop}
-                            options={rotationCrops}
-                            onSelect={setSelectedPrevCrop}
+                            value={tp.rotation?.[selectedPrevCropKey]?.name || ""}
+                            options={rotationOptions.map(o => o.name)}
+                            onSelect={(val) => {
+                                const opt = rotationOptions.find(o => o.name === val);
+                                if (opt) setSelectedPrevCropKey(opt.key);
+                            }}
                         />
-                        {selectedPrevCrop && (
+                        {selectedPrevCropKey && tp.rotation?.[selectedPrevCropKey] && (
                             <View style={[styles.rotationDetailSpec, { backgroundColor: isDark ? '#3b0764' : '#FAF5FF', borderLeftColor: '#9333EA' }]}>
-                                <Text style={[styles.rotationRecValSpec, { color: isDark ? '#e9d5ff' : '#7E22CE' }]}>{rotationMap[selectedPrevCrop].rec}</Text>
-                                <Text style={[styles.rotationRecReasonSpec, { color: isDark ? '#d8b4fe' : '#9333EA' }]}>{rotationMap[selectedPrevCrop].reason}</Text>
+                                <Text style={[styles.rotationRecValSpec, { color: isDark ? '#e9d5ff' : '#7E22CE' }]}>{tp.rotation[selectedPrevCropKey].rec}</Text>
+                                <Text style={[styles.rotationRecReasonSpec, { color: isDark ? '#d8b4fe' : '#9333EA' }]}>{tp.rotation[selectedPrevCropKey].reason}</Text>
                             </View>
                         )}
                     </View>
@@ -432,7 +403,7 @@ const PrecisionFarmingScreen = ({ navigation }) => {
                             <Text style={styles.plannerTitleText}>{tp.smartSchedule || 'Smart Irrigation Schedule'}</Text>
                         </View>
                         <View style={styles.aiTagSpec}>
-                            <Text style={styles.aiTagTextSpec}>AI-Scheduled</Text>
+                            <Text style={styles.aiTagTextSpec}>{tp.aiScheduled || 'AI-Scheduled'}</Text>
                         </View>
                     </View>
                     <View style={styles.plannerBodySpec}>
@@ -455,116 +426,43 @@ const PrecisionFarmingScreen = ({ navigation }) => {
                     <View style={[styles.plannerFooterSpec, { backgroundColor: isDark ? '#172554' : '#EFF6FF', borderTopColor: isDark ? '#1e3a8a' : '#DBEAFE' }]}>
                         <CloudRain size={24} color="#3B82F6" />
                         <View style={{ flex: 1, marginLeft: 12 }}>
-                            <Text style={[styles.tipLabelSpec, { color: isDark ? '#93c5fd' : '#1E40AF' }]}>Precision Tip</Text>
-                            <Text style={[styles.tipTextDef, { color: isDark ? '#60a5fa' : '#1D4ED8' }]}>Leveraging rainfall forecasts saves up to 25% water.</Text>
+                            <Text style={[styles.tipLabelSpec, { color: isDark ? '#93c5fd' : '#1E40AF' }]}>{tp.precisionTip || "Precision Tip"}</Text>
+                            <Text style={[styles.tipTextDef, { color: isDark ? '#60a5fa' : '#1D4ED8' }]}>{tp.tipText || "Leveraging rainfall forecasts saves up to 25% water."}</Text>
                         </View>
                     </View>
                 </View>
 
                 {/* 4. Real-time Soil Data (Satellite Based) */}
-                <Text style={[styles.sectionTitle, { marginTop: 24, color: colors.text }]}>Real-time Soil Data</Text>
+                <Text style={[styles.sectionTitle, { marginTop: 24, color: colors.text }]}>{tp.soilData || 'Real-time Soil Data'}</Text>
                 <View style={styles.soilStatsGridSpec}>
                     <View style={[styles.soilStatCardLarge, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                         <View style={styles.soilStatHeaderSpec}>
                             <View>
-                                <Text style={[styles.soilStatTitleSpec, { color: colors.textSecondary }]}>Surface Soil Moisture</Text>
+                                <Text style={[styles.soilStatTitleSpec, { color: colors.textSecondary }]}>{tp.soilMoisture || "Surface Soil Moisture"}</Text>
                                 <Text style={[styles.soilStatValueSpec, { color: colors.text }]}>{weatherData?.current?.soil_moisture_0_to_1cm || '0.0'} m³/m³</Text>
                             </View>
                             <View style={[styles.soilIconBox, { backgroundColor: isDark ? '#172554' : '#EFF6FF' }]}>
                                 <Droplets size={24} color="#3B82F6" />
                             </View>
                         </View>
-                        <Text style={[styles.soilStatTagSpec, { color: '#3B82F6' }]}>Satellite Estimation</Text>
+                        <Text style={[styles.soilStatTagSpec, { color: '#3B82F6' }]}>{tp.satelliteEst || "Satellite Estimation"}</Text>
                     </View>
 
                     <View style={[styles.soilStatCardLarge, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                         <View style={styles.soilStatHeaderSpec}>
                             <View>
-                                <Text style={[styles.soilStatTitleSpec, { color: colors.textSecondary }]}>Soil Temperature (0cm)</Text>
+                                <Text style={[styles.soilStatTitleSpec, { color: colors.textSecondary }]}>{tp.soilTemp || "Soil Temperature (0cm)"}</Text>
                                 <Text style={[styles.soilStatValueSpec, { color: colors.text }]}>{weatherData?.current?.soil_temperature_0cm || '0.0'}°C</Text>
                             </View>
                             <View style={[styles.soilIconBox, { backgroundColor: isDark ? '#431407' : '#FFF7ED' }]}>
                                 <Thermometer size={24} color="#F97316" />
                             </View>
                         </View>
-                        <Text style={[styles.soilStatTagSpec, { color: '#F97316' }]}>Satellite Estimation</Text>
+                        <Text style={[styles.soilStatTagSpec, { color: '#F97316' }]}>{tp.satelliteEst || "Satellite Estimation"}</Text>
                     </View>
                 </View>
 
-                {/* 5. Fertilizer Calculator Section */}
-                <Text style={[styles.sectionTitle, { marginTop: 24, color: colors.text }]}>Fertilizer Calculator</Text>
-                <View style={[styles.formCardSpecBottom, { padding: 20, backgroundColor: colors.surface, borderColor: colors.border }]}>
-                    <View style={{ marginBottom: 16 }}>
-                        <Text style={[styles.label, { color: colors.textSecondary }]}>Farm Plot (Optional)</Text>
-                        <PlotDropdown />
-                    </View>
-                    <View style={styles.calcRow}>
-                        <View style={{ flex: 1 }}>
-                            <Text style={[styles.label, { color: colors.textSecondary }]}>Nitrogen (N)</Text>
-                            <TextInput
-                                style={[styles.calcInputSpec, { backgroundColor: colors.inputBg, borderColor: colors.border, color: colors.text }]}
-                                placeholder="mg/kg"
-                                placeholderTextColor={colors.textSecondary}
-                                keyboardType="numeric"
-                                value={calcValues.n}
-                                onChangeText={v => setCalcValues(prev => ({ ...prev, n: v }))}
-                            />
-                        </View>
-                        <View style={{ flex: 1 }}>
-                            <Text style={[styles.label, { color: colors.textSecondary }]}>Phosphorus (P)</Text>
-                            <TextInput
-                                style={[styles.calcInputSpec, { backgroundColor: colors.inputBg, borderColor: colors.border, color: colors.text }]}
-                                placeholder="mg/kg"
-                                placeholderTextColor={colors.textSecondary}
-                                keyboardType="numeric"
-                                value={calcValues.p}
-                                onChangeText={v => setCalcValues(prev => ({ ...prev, p: v }))}
-                            />
-                        </View>
-                        <View style={{ flex: 1 }}>
-                            <Text style={[styles.label, { color: colors.textSecondary }]}>Potassium (K)</Text>
-                            <TextInput
-                                style={[styles.calcInputSpec, { backgroundColor: colors.inputBg, borderColor: colors.border, color: colors.text }]}
-                                placeholder="mg/kg"
-                                placeholderTextColor={colors.textSecondary}
-                                keyboardType="numeric"
-                                value={calcValues.k}
-                                onChangeText={v => setCalcValues(prev => ({ ...prev, k: v }))}
-                            />
-                        </View>
-                    </View>
-                    <TouchableOpacity style={styles.calcBtnSpec} onPress={handleCalculateFertilizer} disabled={loading}>
-                        {loading ? <ActivityIndicator color="#FFF" /> : <Text style={styles.calcBtnTextSpec}>Get Recommendation</Text>}
-                    </TouchableOpacity>
-
-                    {recommendation && (
-                        <View style={[styles.calcResultBoxDef, { backgroundColor: isDark ? '#064E3B' : '#ECFDF5', borderColor: isDark ? '#059669' : '#D1FAE5' }]}>
-                            <View style={{ flex: 1, flexDirection: 'row', gap: 14, alignItems: 'center' }}>
-                                <CheckCircle size={20} color="#059669" />
-                                <View style={{ flex: 1 }}>
-                                    <Text style={[styles.calcResultLabelDef, { color: isDark ? '#A7F3D0' : '#047857' }]}>Recommended Fertilizer</Text>
-                                    <Text style={[styles.calcResultTextDef, { color: isDark ? '#D1FAE5' : '#064E3B' }]}>{recommendation}</Text>
-                                </View>
-                            </View>
-                            <TouchableOpacity 
-                                style={{ padding: 10, backgroundColor: '#059669', borderRadius: 10 }}
-                                onPress={() => downloadReport({
-                                    result: recommendation,
-                                    advice: "Apply " + recommendation + " to resolve current soil nutrient deficits.",
-                                    inputs: {
-                                        "Nitrogen (N)": calcValues.n,
-                                        "Phosphorus (P)": calcValues.p,
-                                        "Potassium (K)": calcValues.k,
-                                        "Temperature": (weatherData?.current?.temperature_2m || 25) + "°C",
-                                        "Humidity": (weatherData?.current?.relative_humidity_2m || 50) + "%"
-                                    }
-                                }, 'fertilizer')}
-                            >
-                                <Download size={20} color="#FFF" />
-                            </TouchableOpacity>
-                        </View>
-                    )}
-                </View>
+                {/* Fertilizer Prediction Section Removed (Now separate screen) */}
             </ScrollView>
         </SafeAreaView>
     );

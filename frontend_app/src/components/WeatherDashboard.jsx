@@ -238,7 +238,7 @@ const WeatherDashboard = () => {
 
             {/* ==================== FORECAST DAY TABS ==================== */}
             <View style={s.tabsContainer}>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabsScroll}>
+                <ScrollView horizontal nestedScrollEnabled={true} showsHorizontalScrollIndicator={false} contentContainerStyle={[s.tabsScroll, { flexDirection: 'row' }]}>
                     {forecast?.map((day, i) => (
                         <TouchableOpacity
                             key={i}
@@ -300,9 +300,9 @@ const WeatherDashboard = () => {
                 <View style={[s.hourlySection, { backgroundColor: colors.background }]}>
                     <View style={s.hourlyHeader}>
                         <ChevronRight size={14} color="#059669" />
-                        <Text style={[s.hourlyTitle, { color: colors.textSecondary }]}>Hourly — {formatDay(activeForecast.date)}</Text>
+                        <Text style={[s.hourlyTitle, { color: colors.textSecondary }]}>Hourly Forecast — {formatDay(activeForecast.date)}</Text>
                     </View>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.hourlyScroll}>
+                    <ScrollView horizontal nestedScrollEnabled={true} showsHorizontalScrollIndicator={false} contentContainerStyle={[s.hourlyScroll, { flexDirection: 'row' }]}>
                         {activeForecast.hours.map((h, i) => (
                             <View key={i} style={[s.hourCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                                 <Text style={[s.hourTime, { color: colors.textSecondary }]}>{h.time}</Text>
@@ -316,6 +316,12 @@ const WeatherDashboard = () => {
                             </View>
                         ))}
                     </ScrollView>
+
+                    <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 12, marginBottom: 8 }}>
+                        <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#059669' }} />
+                        <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: isDark ? '#065F46' : '#D1FAE5' }} />
+                        <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: isDark ? '#064E3B' : '#ECFDF5' }} />
+                    </View>
                 </View>
             )}
         </Animated.View>

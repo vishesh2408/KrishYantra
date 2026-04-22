@@ -34,14 +34,22 @@ const AdminDashboardScreen = lazy(() => import('../screens/AdminDashboardScreen'
 const CropAdvisorScreen = lazy(() => import('../screens/CropAdvisorScreen'));
 const YieldPredictorScreen = lazy(() => import('../screens/YieldPredictorScreen'));
 const PrecisionFarmingScreen = lazy(() => import('../screens/PrecisionFarmingScreen'));
-const MarketInsightsScreen = lazy(() => import('../screens/MarketInsightsScreen'));
+import MarketInsightsScreen from '../screens/MarketInsightsScreen';
 const HistoryScreen = lazy(() => import('../screens/HistoryScreen'));
 const ProfileScreen = lazy(() => import('../screens/ProfileScreen'));
 const ChatScreen = lazy(() => import('../screens/ChatScreen'));
 const DiseaseDetectionScreen = lazy(() => import('../screens/DiseaseDetectionScreen'));
 const SettingsScreen = lazy(() => import('../screens/SettingsScreen'));
 const AnalyticsScreen = lazy(() => import('../screens/AnalyticsScreen'));
+const FertilizerPredictionScreen = lazy(() => import('../screens/FertilizerPredictionScreen'));
 const MyPlotsScreen = lazy(() => import('../screens/MyPlotsScreen'));
+const PrivacyPolicyScreen = lazy(() => import('../screens/legal/PrivacyPolicyScreen'));
+const FAQScreen = lazy(() => import('../screens/legal/FAQScreen'));
+const TermsOfServiceScreen = lazy(() => import('../screens/legal/TermsOfServiceScreen'));
+const DataSafetyScreen = lazy(() => import('../screens/legal/DataSafetyScreen'));
+const TargetAudienceScreen = lazy(() => import('../screens/legal/TargetAudienceScreen'));
+const AccountDeletionScreen = lazy(() => import('../screens/legal/AccountDeletionScreen'));
+const SecurityPrivacyScreen = lazy(() => import('../screens/SecurityPrivacyScreen'));
 
 import MainTabNavigator from './MainTabNavigator';
 
@@ -144,14 +152,22 @@ const AppNavigator = () => {
                 <Stack.Screen name="CropAdvisor" component={withSuspense(CropAdvisorScreen)} options={{ headerShown: false }} />
                 <Stack.Screen name="YieldPredictor" component={withSuspense(YieldPredictorScreen)} options={{ headerShown: false }} />
                 <Stack.Screen name="PrecisionFarming" component={withSuspense(PrecisionFarmingScreen)} options={{ headerShown: false }} />
-                <Stack.Screen name="MarketInsights" component={withSuspense(MarketInsightsScreen)} options={{ headerShown: false }} />
+                <Stack.Screen name="MarketInsights" component={MarketInsightsScreen} options={{ headerShown: false }} />
                 <Stack.Screen name="History" component={withSuspense(HistoryScreen)} options={{ headerShown: false }} />
                 <Stack.Screen name="Profile" component={withSuspense(ProfileScreen)} options={{ headerShown: false }} />
                 <Stack.Screen name="Chat" component={withSuspense(ChatScreen)} options={{ headerShown: false }} />
                 <Stack.Screen name="DiseaseDetection" component={withSuspense(DiseaseDetectionScreen)} options={{ headerShown: false }} />
                 <Stack.Screen name="Settings" component={withSuspense(SettingsScreen)} options={{ headerShown: false }} />
                 <Stack.Screen name="Analytics" component={withSuspense(AnalyticsScreen)} options={{ headerShown: false }} />
+                <Stack.Screen name="FertilizerPrediction" component={withSuspense(FertilizerPredictionScreen)} options={{ headerShown: false }} />
                 <Stack.Screen name="MyPlots" component={withSuspense(MyPlotsScreen)} options={{ headerShown: false }} />
+                <Stack.Screen name="PrivacyPolicy" component={withSuspense(PrivacyPolicyScreen)} options={{ headerShown: false }} />
+                <Stack.Screen name="FAQ" component={withSuspense(FAQScreen)} options={{ headerShown: false }} />
+                <Stack.Screen name="TermsOfService" component={withSuspense(TermsOfServiceScreen)} options={{ headerShown: false }} />
+                <Stack.Screen name="DataSafety" component={withSuspense(DataSafetyScreen)} options={{ headerShown: false }} />
+                <Stack.Screen name="TargetAudience" component={withSuspense(TargetAudienceScreen)} options={{ headerShown: false }} />
+                <Stack.Screen name="AccountDeletion" component={withSuspense(AccountDeletionScreen)} options={{ headerShown: false }} />
+                <Stack.Screen name="SecurityPrivacy" component={withSuspense(SecurityPrivacyScreen)} options={{ headerShown: false }} />
             </Stack.Navigator>
         </NavigationContainer>
     );

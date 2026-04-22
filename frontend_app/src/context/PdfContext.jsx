@@ -103,6 +103,7 @@ export const PdfProvider = ({ children }) => {
                                     ${type === 'disease' ? 'Phytopathology Diagnostic' :
                                       type === 'yield' ? 'Annual Harvest Forecast' :
                                       type === 'crop' ? 'Agronomic Suitability' : 
+                                      type === 'chat' ? 'Verified Expert Research' :
                                       'Intelligence Analysis'}
                                 </h2>
                                 <div class="hero-id">ID: #KY-M${Math.floor(Date.now()/1000).toString().slice(-6)}</div>
@@ -110,47 +111,64 @@ export const PdfProvider = ({ children }) => {
                         </div>
 
                         <div class="content">
-                            <div class="column-left">
-                                ${type === 'disease' && image ? `
-                                    <h3 class="section-title">Laboratory Specimen</h3>
-                                    <img src="${image}" class="specimen-img" />
-                                    <div style="margin-bottom: 25px;"></div>
-                                ` : ''}
-
-                                <h3 class="section-title">Analyzed Parameters</h3>
-                                ${Object.entries(data.inputs || {}).map(([key, val]) => `
-                                    <div class="param-row">
-                                        <span class="param-label">${key.replace('_', ' ')}</span>
-                                        <span class="param-value">${val}</span>
-                                    </div>
-                                `).join('')}
-                            </div>
-
-                            <div class="column-right">
-                                <span class="badge" style="background: #f0fdf4; margin-bottom: 25px; display: inline-block;">System Status: Secure</span>
-                                
-                                <div style="margin-bottom: 30px;">
-                                    <div class="result-label">AI Detection Result</div>
-                                    <div class="result-main">${data.result || data.prediction || "N/A"}</div>
-                                    
-                                    ${data.confidence ? `
-                                        <div class="confidence-container">
-                                            <div style="display: flex; justify-content: space-between; align-items: flex-end;">
-                                                <span class="result-label">Certainty</span>
-                                                <span style="color: #065f46; font-size: 16px; font-weight: 900;">${(data.confidence * 100).toFixed(1)}%</span>
-                                            </div>
-                                            <div class="confidence-bar">
-                                                <div class="confidence-fill" style="width: ${data.confidence * 100}%"></div>
-                                            </div>
+                            ${type === 'chat' ? `
+                                <div style="width: 100%; border: 1px solid #e2e8f0; border-radius: 24px; padding: 30px; background: white;">
+                                    <div style="margin-bottom: 25px;">
+                                        <div class="result-label">Research Query</div>
+                                        <div style="color: #065f46; font-size: 22px; font-weight: 900; margin-top: 8px;">
+                                            ${data.question}?
                                         </div>
-                                    ` : ''}
+                                    </div>
+                                    <div class="advisory-box">
+                                        <div class="section-title" style="color: #065f46; margin-bottom: 8px;">Expert AI Response</div>
+                                        <p class="advisory-text" style="font-size: 14px; line-height: 1.8;">
+                                            ${data.answer}
+                                        </p>
+                                    </div>
                                 </div>
+                            ` : `
+                             <div class="column-left">
+                                 ${type === 'disease' && image ? `
+                                     <h3 class="section-title">Laboratory Specimen</h3>
+                                     <img src="${image}" class="specimen-img" />
+                                     <div style="margin-bottom: 25px;"></div>
+                                 ` : ''}
 
-                                <div class="advisory-box">
-                                    <div class="section-title" style="color: #065f46; margin-bottom: 8px;">Diagnostic Advisory</div>
-                                    <p class="advisory-text">"${data.advice || data.treatment || "Standard agricultural protocols recommended."}"</p>
-                                </div>
-                            </div>
+                                 <h3 class="section-title">Analyzed Parameters</h3>
+                                 ${Object.entries(data.inputs || {}).map(([key, val]) => `
+                                     <div class="param-row">
+                                         <span class="param-label">${key.replace('_', ' ')}</span>
+                                         <span class="param-value">${val}</span>
+                                     </div>
+                                 `).join('')}
+                             </div>
+
+                             <div class="column-right">
+                                 <span class="badge" style="background: #f0fdf4; margin-bottom: 25px; display: inline-block;">System Status: Secure</span>
+                                 
+                                 <div style="margin-bottom: 30px;">
+                                     <div class="result-label">AI Detection Result</div>
+                                     <div class="result-main">${data.result || data.prediction || "N/A"}</div>
+                                     
+                                     ${data.confidence ? `
+                                         <div class="confidence-container">
+                                             <div style="display: flex; justify-content: space-between; align-items: flex-end;">
+                                                 <span class="result-label">Certainty</span>
+                                                 <span style="color: #065f46; font-size: 16px; font-weight: 900;">${(data.confidence * 100).toFixed(1)}%</span>
+                                             </div>
+                                             <div class="confidence-bar">
+                                                 <div class="confidence-fill" style="width: ${data.confidence * 100}%"></div>
+                                             </div>
+                                         </div>
+                                     ` : ''}
+                                 </div>
+
+                                 <div class="advisory-box">
+                                     <div class="section-title" style="color: #065f46; margin-bottom: 8px;">Diagnostic Advisory</div>
+                                     <p class="advisory-text">"${data.advice || data.treatment || "Standard agricultural protocols recommended."}"</p>
+                                 </div>
+                             </div>
+                            `}
                         </div>
 
                         <div class="footer">

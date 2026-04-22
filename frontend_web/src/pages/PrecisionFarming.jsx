@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { motion } from 'framer-motion';
-import { Droplets, Sprout, CheckCircle, CloudRain, Wind, Thermometer, Edit2, Search, X, Calendar, Repeat, Droplet, Download } from 'lucide-react';
+import { Droplets, Sprout, CheckCircle, CloudRain, Wind, Thermometer, Edit2, Search, X, Calendar, Repeat, Droplet, Download, Plus } from 'lucide-react';
 import { usePdf } from '../context/PdfContext';
 import { useLanguage } from '../context/LanguageContext';
 import { weatherService } from '../features/precision/services/weatherService';
@@ -9,14 +9,7 @@ import { useToast } from '../context/ToastContext';
 import { usePlotContext } from '../context/PlotContext';
 import PlotSelector from '../components/common/PlotSelector';
 
-// Rotation Logic (Static Data moved outside)
-const rotationMap = {
-    'Rice': { rec: 'Wheat, Pulses, or Mustard', reason: 'Restores nitrogen and breaks pest cycles common in paddy fields.' },
-    'Wheat': { rec: 'Legumes (Moong/Urad) or Maize', reason: 'Legumes fix nitrogen; Maize utilizes different soil zones.' },
-    'Maize': { rec: 'Soybean or Groundnut', reason: 'Legumes replenish nutrients depleted by heavy feeders like Maize.' },
-    'Cotton': { rec: 'Wheat or Sorghum', reason: 'Break root maggot cycles and improve soil structure.' },
-    'Sugarcane': { rec: 'Ratoon or Legumes', reason: 'Intercropping with legumes maintains soil fertility.' }
-};
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 const IMD_STATES = {
     "1": "TELANGANA", "2": "ANDHRA_PRADESH", "3": "HIMACHAL_PRADESH", "4": "KERALA", "5": "UTTAR_PRADESH",
@@ -28,8 +21,6 @@ const IMD_STATES = {
     "31": "UTTARAKHAND", "32": "NAGALAND", "33": "PUDUCHERRY", "34": "PUNJAB", "35": "ANDAMAN_AND_NICOBAR",
     "36": "DAMAN_AND_DIU"
 };
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 const POPULAR_CITIES = [
     { id: "42182", name: "New Delhi" },
@@ -49,17 +40,25 @@ const POPULAR_CITIES = [
 
 const PrecisionFarming = () => {
     const { plots, selectedPlotId } = usePlotContext();
-    const { translations } = useLanguage();
+    const { translations, language } = useLanguage();
     const t = translations?.precision;
     const { showToast } = useToast();
     const { downloadReport } = usePdf();
 
-    const [weatherData, setWeatherData] = useState(null); // Full data (current + daily)
-    const [locationName, setLocationName] = useState('Detecting Location...');
+    // Multilingual Rotation logic (Dynamic data mapped to translations if possible, but keeping logic here for now)
+    const rotationMap = useMemo(() => ({
+        'Rice': { rec: language === 'hi' ? 'गेहूं, दलहन या सरसों' : 'Wheat, Pulses, or Mustard', reason: language === 'hi' ? 'धान के खेतों में सामान्य कीट चक्रों को तोड़ता है और नाइट्रोजन बहाल करता है।' : 'Restores nitrogen and breaks pest cycles common in paddy fields.' },
+        'Wheat': { rec: language === 'hi' ? 'दलहन (मूंग/उड़द) या मक्का' : 'Legumes (Moong/Urad) or Maize', reason: language === 'hi' ? 'फलीदार पौधे नाइट्रोजन स्थिर करते हैं; मक्का विभिन्न मिट्टी क्षेत्रों का उपयोग करता है।' : 'Legumes fix nitrogen; Maize utilizes different soil zones.' },
+        'Maize': { rec: language === 'hi' ? 'सोयाबीन या मूंगफली' : 'Soybean or Groundnut', reason: language === 'hi' ? 'मक्का जैसे भारी पोषक तत्व लेने वाली फसलों द्वारा कम किए गए पोषक तत्वों को फलियां फिर से भर देती हैं।' : 'Legumes replenish nutrients depleted by heavy feeders like Maize.' },
+        'Cotton': { rec: language === 'hi' ? 'गेहूं या ज्वार' : 'Wheat or Sorghum', reason: language === 'hi' ? 'जड़ के कीड़ों के चक्र को तोड़ें और मिट्टी की संरचना में सुधार करें।' : 'Break root maggot cycles and improve soil structure.' },
+        'Sugarcane': { rec: language === 'hi' ? 'रतून या फलियां' : 'Ratoon or Legumes', reason: language === 'hi' ? 'फलियों के साथ अंतर-फसल मिट्टी की उर्वरता बनाए रखती है।' : 'Intercropping with legumes maintains soil fertility.' }
+    }), [language]);
+
+    const [weatherData, setWeatherData] = useState(null); 
+    const [locationName, setLocationName] = useState(language === 'hi' ? 'स्थान का पता लगा रहे हैं...' : 'Detecting Location...');
     const [selectedPrevCrop, setSelectedPrevCrop] = useState('');
 
-    // IMD Official Data States
-    const [selectedImdState, setSelectedImdState] = useState('7'); // Default Delhi
+    const [selectedImdState, setSelectedImdState] = useState('7'); 
     const [selectedImdCityId, setSelectedImdCityId] = useState('42182');
     const [imdData, setImdData] = useState({
         cityWeather: null,
@@ -69,11 +68,9 @@ const PrecisionFarming = () => {
         loading: false
     });
 
-    // Search State
     const [isEditingLoc, setIsEditingLoc] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
 
-    // Fetch Weather & Location on Mount
     useEffect(() => {
         const init = async () => {
             if (navigator.geolocation) {
@@ -85,11 +82,11 @@ const PrecisionFarming = () => {
                             setWeatherData(data);
 
                             try {
-                                const geoRes = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`);
+                                const geoRes = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=${language}`);
                                 const geoData = await geoRes.json();
-                                setLocationName(`${geoData.city || geoData.locality || 'your location'}, ${geoData.countryCode}`);
+                                setLocationName(`${geoData.city || geoData.locality || (language === 'hi' ? 'आपका स्थान' : 'your location')}, ${geoData.countryCode}`);
                             } catch (e) {
-                                setLocationName('Your Location');
+                                setLocationName(language === 'hi' ? 'आपका स्थान' : 'Your Location');
                             }
                         } catch (err) {
                             console.error("Weather fetch failed", err);
@@ -97,7 +94,6 @@ const PrecisionFarming = () => {
                     },
                     async (error) => {
                         console.warn("Geolocation access denied. Using default.", error);
-                        // Default to New Delhi
                         const data = await weatherService.getCurrentWeather(28.61, 77.20);
                         setWeatherData(data);
                         setLocationName("New Delhi, IN");
@@ -110,7 +106,7 @@ const PrecisionFarming = () => {
             }
         };
         init();
-    }, []);
+    }, [language]);
 
     const handleLocationUpdate = useCallback(async () => {
         if (!searchQuery.trim()) return;
@@ -126,9 +122,9 @@ const PrecisionFarming = () => {
                 setSearchQuery('');
             }
         } catch (error) {
-            showToast("Location not found. Please try another city.", 'error');
+            showToast(language === 'hi' ? "स्थान नहीं मिला। कृपया दूसरा शहर आजमाएं।" : "Location not found. Please try another city.", 'error');
         }
-    }, [searchQuery]);
+    }, [searchQuery, language, showToast]);
 
     const [calcValues, setCalcValues] = useState({ n: '', p: '', k: '', crop: '', marketPrice: '', seedCost: '', otherCosts: '', area: '0.1', targetYield: '' });
     const [isCalculating, setIsCalculating] = useState(false);
@@ -138,14 +134,13 @@ const PrecisionFarming = () => {
         const { n, p, k } = calcValues;
         if (!n || !p || !k) return;
 
-        let rec = "Soil seems healthy. Maintain current practices.";
-        if (n < 50) rec = "Nitrogen is low. Recommend applying Urea (46% N) at 100 kg/ha.";
-        else if (p < 30) rec = "Phosphorus is low. Apply DAP (Di-ammonium Phosphate) at 50 kg/ha.";
-        else if (k < 30) rec = "Potassium is low. Apply MOP (Muriate of Potash) at 60 kg/ha.";
+        let rec = language === 'hi' ? "मिट्टी स्वस्थ लग रही है। वर्तमान प्रथाओं को बनाए रखें।" : "Soil seems healthy. Maintain current practices.";
+        if (n < 50) rec = language === 'hi' ? "नाइट्रोजन कम है। 100 किलोग्राम/हेक्टेयर की दर से यूरिया (46% N) लगाने की सलाह दी जाती है।" : "Nitrogen is low. Recommend applying Urea (46% N) at 100 kg/ha.";
+        else if (p < 30) rec = language === 'hi' ? "फॉस्फोरस कम है। 50 किलोग्राम/हेक्टेयर की दर से डीएपी (डाई-अमोनियम फॉस्फेट) लगाएं।" : "Phosphorus is low. Apply DAP (Di-ammonium Phosphate) at 50 kg/ha.";
+        else if (k < 30) rec = language === 'hi' ? "पोटेशियम कम है। 60 किलोग्राम/हेक्टेयर की दर से एमओपी (म्यूरेट ऑफ पोटाश) लगाएं।" : "Potassium is low. Apply MOP (Muriate of Potash) at 60 kg/ha.";
 
         setRecommendation(rec);
-    }, [calcValues]);
-
+    }, [calcValues, language]);
     const handlePlotSelect = useCallback((plotId) => {
         if (!plotId) return;
         const plot = plots.find(p => p._id === plotId);
@@ -155,9 +150,15 @@ const PrecisionFarming = () => {
                 area: plot.area.toString(),
                 crop: plot.primaryCrop || prev.crop
             }));
-            showToast(`Plot "${plot.name}" selected. Data synced.`, 'info');
+            showToast(
+                language === 'hi' 
+                    ? `प्लॉट "${plot.name}" चुना गया। डेटा सिंक किया गया।` 
+                    : `Plot "${plot.name}" selected. Data synced.`, 
+                'info'
+            );
         }
-    }, [plots, showToast]);
+    }, [plots, showToast, language]);
+
 
     const fetchImdData = useCallback(async () => {
         setImdData(prev => ({ ...prev, loading: true }));
@@ -185,9 +186,8 @@ const PrecisionFarming = () => {
 
     useEffect(() => {
         fetchImdData();
-    }, [selectedImdState, selectedImdCityId]);
+    }, [selectedImdState, selectedImdCityId, fetchImdData]);
 
-    // Memoized Insights
     const sowingInsight = useMemo(() => {
         if (!weatherData) return null;
         const avgTemp = Math.round((weatherData.daily.temperature_2m_max[0] + weatherData.daily.temperature_2m_min[0]) / 2);
@@ -201,22 +201,26 @@ const PrecisionFarming = () => {
         const rainSum = weatherData.daily.rain_sum[0];
         const isDry = soilMoisture < 0.3 && rainSum < 2;
 
-        // Generate 3-day schedule
         const schedule = weatherData.daily.time.slice(0, 3).map((date, i) => {
             const temp = weatherData.daily.temperature_2m_max[i];
             const rain = weatherData.daily.rain_sum[i];
             const needsWater = temp > 28 && rain < 1;
+            
+            let advice = t?.lightMist;
+            if (needsWater) advice = t?.fullIrrigation;
+            else if (rain > 5) advice = t?.skipIrrigation;
+
             return {
-                date: new Date(date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
+                date: new Date(date).toLocaleDateString(language === 'hi' ? 'hi-IN' : 'en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
                 temp,
                 rain,
-                advice: needsWater ? 'Full Irrigation' : (rain > 5 ? 'Skip Irrigation' : 'Light Mist'),
+                advice,
                 status: needsWater ? 'critical' : (rain > 5 ? 'safe' : 'neutral')
             };
         });
 
         return { soilMoisture, rainSum, isDry, schedule };
-    }, [weatherData]);
+    }, [weatherData, language, t]);
 
     const investmentPlan = useMemo(() => {
         const { n, p, k, marketPrice, seedCost, otherCosts, area, targetYield } = calcValues;
@@ -227,27 +231,30 @@ const PrecisionFarming = () => {
         const revenue = totalYield * Number(marketPrice);
         const totalCost = Number(seedCost || 0) + Number(otherCosts || 0) + (totalYield * 200);
         const profit = revenue - totalCost;
-        const risk = profit > 50000 ? 'Low' : (profit > 10000 ? 'Moderate' : 'High');
+        
+        let risk = language === 'hi' ? 'कम' : 'Low';
+        if (profit < 10000) risk = language === 'hi' ? 'उच्च' : 'High';
+        else if (profit < 50000) risk = language === 'hi' ? 'मध्यम' : 'Moderate';
 
         return {
-            yield: `${totalYield.toFixed(2)} Tons`,
+            yield: `${totalYield.toFixed(2)} ${language === 'hi' ? 'टन' : 'Tons'}`,
             revenue: `₹${revenue.toLocaleString()}`,
             cost: `₹${totalCost.toLocaleString()}`,
             profit: `₹${Math.abs(profit).toLocaleString()}`,
             isLoss: profit < 0,
             risk
         };
-    }, [calcValues]);
+    }, [calcValues, language]);
 
     const runAnalysis = () => {
         if (!calcValues.marketPrice) {
-            showToast("Please enter atleast Market Price to see insights.", 'info');
+            showToast(language === 'hi' ? "अंतर्दृष्टि देखने के लिए कृपया कम से कम बाजार भाव दर्ज करें।" : "Please enter atleast Market Price to see insights.", 'info');
             return;
         }
         setIsCalculating(true);
         setTimeout(() => {
             setIsCalculating(false);
-            showToast("AI Analysis Complete!", 'success');
+            showToast(language === 'hi' ? "AI विश्लेषण पूर्ण हुआ!" : "AI Analysis Complete!", 'success');
         }, 1500);
     };
 
@@ -263,7 +270,6 @@ const PrecisionFarming = () => {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.5 }}
                 >
-                    {/* Header & Weather */}
                     <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-10 gap-6">
                         <div>
                             <h1 className="text-4xl font-black text-slate-800 mb-2">{t?.title}</h1>
@@ -281,7 +287,7 @@ const PrecisionFarming = () => {
                                                 autoFocus
                                                 type="text"
                                                 className="w-32 text-sm border-b-2 border-emerald-500 outline-none pb-1 bg-transparent font-bold text-slate-700"
-                                                placeholder="City name..."
+                                                placeholder={language === 'hi' ? "शहर का नाम..." : "City name..."}
                                                 value={searchQuery}
                                                 onChange={(e) => setSearchQuery(e.target.value)}
                                                 onKeyDown={(e) => e.key === 'Enter' && handleLocationUpdate()}
@@ -308,21 +314,21 @@ const PrecisionFarming = () => {
                                         <Thermometer className="text-rose-500" size={20} />
                                         <div>
                                             <span className="block text-lg font-black text-slate-800">{weatherData.current.temperature_2m}°C</span>
-                                            <span className="text-xs text-slate-400">Temp</span>
+                                            <span className="text-xs text-slate-400">{language === 'hi' ? 'तापमान' : 'Temp'}</span>
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <CloudRain className="text-blue-500" size={20} />
                                         <div>
                                             <span className="block text-lg font-black text-slate-800">{weatherData.current.relative_humidity_2m}%</span>
-                                            <span className="text-xs text-slate-400">Humidity</span>
+                                            <span className="text-xs text-slate-400">{language === 'hi' ? 'नमी' : 'Humidity'}</span>
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <Wind className="text-slate-500" size={20} />
                                         <div>
                                             <span className="block text-lg font-black text-slate-800">{weatherData.current.wind_speed_10m} km/h</span>
-                                            <span className="text-xs text-slate-400">Wind</span>
+                                            <span className="text-xs text-slate-400">{language === 'hi' ? 'हवा' : 'Wind'}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -335,20 +341,20 @@ const PrecisionFarming = () => {
                     <div className="mb-6 flex items-center gap-2 p-3 bg-blue-50/50 rounded-xl border border-blue-100 w-fit">
                          <span className="text-xs">📍</span>
                          <p className="text-[10px] text-blue-600 font-bold uppercase tracking-wider">
-                             Real-time insights are calibrated using your GPS location for maximum accuracy.
+                             {language === 'hi' ? 'वास्तविक समय की जानकारी अधिकतम सटीकता के लिए आपके जीपीएस स्थान का उपयोग करके निकाली गई है।' : 'Real-time insights are calibrated using your GPS location for maximum accuracy.'}
                          </p>
                     </div>
                 </motion.div>
 
                 {/* IMD Official Section */}
-                <div className="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden mb-10 overflow-hidden">
-                    <div className="bg-blue-600 px-8 py-5 flex items-center justify-between">
+                <div className="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden mb-10">
+                    <div className="bg-blue-600 px-8 py-5 flex flex-col md:flex-row items-center justify-between gap-4">
                         <div>
                             <h3 className="text-white font-bold text-xl flex items-center gap-2">
                                 <Search size={22} />
-                                {t?.weatherPortal || 'IMD Official Weather Portal'}
+                                {t?.weatherPortal}
                             </h3>
-                            <p className="text-blue-100 text-xs mt-1">{t?.officialData || 'Official Data for all Indian States & Districts'}</p>
+                            <p className="text-blue-100 text-xs mt-1">{t?.officialData}</p>
                         </div>
                         <div className="flex gap-4">
                             <select
@@ -376,21 +382,20 @@ const PrecisionFarming = () => {
                         {imdData.loading ? (
                             <div className="py-10 flex flex-col items-center justify-center gap-4">
                                 <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
-                                <p className="text-slate-500 font-bold">Connecting to IMD Gateway...</p>
+                                <p className="text-slate-500 font-bold">{t?.connectingImd}</p>
                             </div>
                         ) : (
                             <div className="grid lg:grid-cols-4 gap-6">
-                                {/* City Forecast */}
                                 <div className="lg:col-span-2 bg-slate-50 rounded-2xl p-6 border border-slate-100">
                                     <h4 className="font-black text-slate-800 mb-4 flex items-center gap-2">
                                         <Calendar size={18} className="text-blue-600" />
-                                        7-Day City Forecast
+                                        {t?.cityForecast7Day}
                                     </h4>
                                     {imdData.cityWeather ? (
                                         <div className="space-y-4">
                                             <div className="flex justify-between items-center bg-white p-4 rounded-xl border border-slate-100">
                                                 <div>
-                                                    <p className="text-xs text-slate-400 font-bold uppercase">Today</p>
+                                                    <p className="text-xs text-slate-400 font-bold uppercase">{t?.today}</p>
                                                     <p className="text-xl font-black text-slate-800">{imdData.cityWeather[0]?.Todays_Forecast || 'N/A'}</p>
                                                 </div>
                                                 <div className="text-right">
@@ -401,7 +406,7 @@ const PrecisionFarming = () => {
                                             <div className="grid grid-cols-3 gap-2">
                                                 {[2, 3, 4, 5, 6].map(day => (
                                                     <div key={day} className="bg-white p-2 rounded-lg text-center border border-slate-100">
-                                                        <p className="text-[10px] font-bold text-slate-400">Day {day}</p>
+                                                        <p className="text-[10px] font-bold text-slate-400">{language === 'hi' ? 'दिन' : 'Day'} {day}</p>
                                                         <p className="text-xs font-black text-slate-700 truncate">{imdData.cityWeather[0]?.[`Day_${day}_Forecast`]}</p>
                                                         <p className="text-xs font-bold text-orange-500">{imdData.cityWeather[0]?.[`Day_${day}_Max_Temp`]}°</p>
                                                     </div>
@@ -409,125 +414,116 @@ const PrecisionFarming = () => {
                                             </div>
                                         </div>
                                     ) : (
-                                        <p className="text-sm text-slate-400">No city data available for this selection.</p>
+                                        <p className="text-sm text-slate-400">{language === 'hi' ? 'इस चयन के लिए कोई डेटा उपलब्ध नहीं है।' : 'No city data available for this selection.'}</p>
                                     )}
                                 </div>
 
-                                {/* Warnings & Nowcast */}
                                 <div className="bg-amber-50 rounded-2xl p-6 border border-amber-100">
-                                    <h4 className="font-black text-amber-900 mb-4 flex items-center gap-2">
+                                    <h4 className="font-black text-amber-900 mb-4 flex items-center gap-1.5">
                                         <CloudRain size={18} />
-                                        Dist. Warnings
+                                        {t?.distWarnings}
                                     </h4>
                                     {imdData.warnings && imdData.warnings[0] ? (
                                         <div className="space-y-3">
-                                            <div className={`p-3 rounded-xl border font-bold text-sm ${imdData.warnings[0].Day1_Color === '1' ? 'bg-red-100 border-red-200 text-red-700' :
+                                            <div className={`p-3 rounded-xl border font-bold text-xs uppercase tracking-tight ${imdData.warnings[0].Day1_Color === '1' ? 'bg-emerald-100 border-emerald-200 text-emerald-700' :
                                                 imdData.warnings[0].Day1_Color === '2' ? 'bg-orange-100 border-orange-200 text-orange-700' :
-                                                    'bg-emerald-100 border-emerald-200 text-emerald-700'
+                                                     'bg-red-100 border-red-200 text-red-700'
                                                 }`}>
-                                                {imdData.warnings[0].Day_1 === '1' ? 'No Warning' : 'Active Alert Issued'}
+                                                {imdData.warnings[0].Day_1 === '1' ? t?.noWarning : t?.activeAlert}
                                             </div>
-                                            <p className="text-xs text-amber-800 leading-relaxed">
-                                                Issued: {imdData.warnings[0].Date} at {imdData.warnings[0].UTC} UTC
+                                            <p className="text-[10px] text-amber-800/80 leading-relaxed font-bold">
+                                                {language === 'hi' ? 'जारी किया गया' : 'Issued'}: {imdData.warnings[0].Date} at {imdData.warnings[0].UTC} UTC
                                             </p>
                                         </div>
                                     ) : (
-                                        <p className="text-sm text-amber-700/60 font-mediumitalic">Pending official telemetry...</p>
+                                        <p className="text-xs text-amber-700/60 font-medium italic">{t?.telemetryPending}</p>
                                     )}
                                 </div>
 
-                                {/* Rainfall Statistics */}
                                 <div className="bg-blue-50 rounded-2xl p-6 border border-blue-100">
                                     <h4 className="font-black text-blue-900 mb-4 flex items-center gap-2">
                                         <Droplet size={18} />
-                                        Official Rainfall
+                                        {t?.officialRainfall}
                                     </h4>
                                     {imdData.rainfall ? (
                                         <div className="space-y-4">
                                             <div>
                                                 <p className="text-2xl font-black text-blue-800">{imdData.rainfall.Daily_Actual || '0.0'} mm</p>
-                                                <p className="text-xs text-blue-600 font-bold uppercase">Daily Recorded</p>
+                                                <p className="text-xs text-blue-600 font-bold uppercase">{t?.dailyRecorded}</p>
                                             </div>
                                             <div className="pt-3 border-t border-blue-200">
-                                                <p className="text-sm font-bold text-blue-900">Weekly: {imdData.rainfall.Weekly_Actual}mm</p>
+                                                <p className="text-sm font-bold text-blue-900">{t?.weekly}: {imdData.rainfall.Weekly_Actual}mm</p>
                                                 <p className={`text-[10px] font-black uppercase mt-1 ${imdData.rainfall.Daily_Category === 'NR' ? 'text-slate-400' : 'text-blue-600'}`}>
-                                                    Category: {imdData.rainfall.Daily_Category || 'Normal'}
+                                                    {t?.category}: {imdData.rainfall.Daily_Category || (language === 'hi' ? 'सामान्य' : 'Normal')}
                                                 </p>
                                             </div>
                                         </div>
                                     ) : (
-                                        <p className="text-sm text-blue-700/60 italic font-medium">Telemetry pending...</p>
+                                        <p className="text-xs text-blue-700/60 italic font-medium">{t?.telemetryPending}</p>
                                     )}
                                 </div>
                             </div>
                         )}
                         <div className="mt-6 flex items-center gap-2 p-3 bg-slate-50 rounded-xl border border-slate-200">
                             <Wind size={16} className="text-slate-400" />
-                            <p className="text-[10px] text-slate-500 font-medium">Source: <strong>India Meteorological Department (IMD)</strong> - Data provided for agricultural planning purposes only.</p>
+                            <p className="text-[10px] text-slate-500 font-medium">{t?.sourceImd}</p>
                         </div>
                     </div>
                 </div>
 
-                {/* AI Insights & Planning (New Feature) */}
+                {/* AI Insights & Planning */}
                 {weatherData && sowingInsight && irrigationInsight && (
                     <div className="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden mb-10 p-8">
                         <h3 className="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2">
                             <CheckCircle size={20} className="text-emerald-600" />
-                            {t?.aiInsights || 'AI Insights & Planning'}
+                            {t?.aiInsights}
                         </h3>
 
                         <div className="grid md:grid-cols-3 gap-6">
-                            {/* 1. Sowing Time */}
                             <div className="bg-slate-50 p-5 rounded-2xl border border-slate-100">
                                 <div className="flex items-center gap-3 mb-3">
                                     <div className="p-2 bg-blue-100 text-blue-600 rounded-lg">
                                         <Calendar size={20} />
                                     </div>
-                                    <h4 className="font-bold text-slate-700">{t?.sowingWindow || 'Sowing Window'}</h4>
+                                    <h4 className="font-bold text-slate-700">{t?.sowingWindow}</h4>
                                 </div>
                                 <p className="text-slate-600 text-sm mb-2">
-                                    {t?.avgTemp || 'Avg Temp'} (Next 3 Days): <strong>{sowingInsight.avgTemp}°C</strong>
+                                    {t?.avgTempLabel} ({language === 'hi' ? 'अगले 3 दिन' : 'Next 3 Days'}): <strong>{sowingInsight.avgTemp}°C</strong>
                                 </p>
                                 <div className={`px-3 py-2 rounded-xl text-xs font-bold ${sowingInsight.isOptimal
                                     ? 'bg-emerald-100 text-emerald-700'
                                     : 'bg-amber-100 text-amber-700'
                                     }`}>
-                                    {sowingInsight.isOptimal
-                                        ? (t?.optimalConditions || 'Optimal conditions for most Kharif/Rabi crops.')
-                                        : (t?.stressDetected || 'Conditions may be stressful for sensitive seedlings.')}
+                                    {sowingInsight.isOptimal ? t?.optimalConditions : t?.stressDetected}
                                 </div>
                             </div>
 
-                            {/* 2. Water Management */}
                             <div className="bg-slate-50 p-5 rounded-2xl border border-slate-100">
                                 <div className="flex items-center gap-3 mb-3">
                                     <div className="p-2 bg-cyan-100 text-cyan-600 rounded-lg">
                                         <Droplet size={20} />
                                     </div>
-                                    <h4 className="font-bold text-slate-700">{t?.irrigationAdvice || 'Irrigation Advice'}</h4>
+                                    <h4 className="font-bold text-slate-700">{t?.irrigationAdvice}</h4>
                                 </div>
                                 <p className="text-slate-600 text-sm mb-2">
-                                    Soil Moisture: <strong>{(irrigationInsight.soilMoisture * 100).toFixed(0)}%</strong>
+                                    {language === 'hi' ? 'मिट्टी की नमी' : 'Soil Moisture'}: <strong>{(irrigationInsight.soilMoisture * 100).toFixed(0)}%</strong>
                                     <br />
-                                    Rain Forecast: <strong>{irrigationInsight.rainSum}mm</strong>
+                                    {language === 'hi' ? 'वर्षा पूर्वानुमान' : 'Rain Forecast'}: <strong>{irrigationInsight.rainSum}mm</strong>
                                 </p>
                                 <div className={`px-3 py-2 rounded-xl text-xs font-bold ${irrigationInsight.isDry
                                     ? 'bg-rose-100 text-rose-700'
                                     : 'bg-emerald-100 text-emerald-700'
                                     }`}>
-                                    {irrigationInsight.isDry
-                                        ? (t?.waterNeeded || 'Irrigation recommended immediately.')
-                                        : (t?.adequate || 'Soil moisture adequate. No irrigation needed.')}
+                                    {irrigationInsight.isDry ? t?.waterNeeded : t?.adequate}
                                 </div>
                             </div>
 
-                            {/* 3. Crop Rotation */}
                             <div className="bg-slate-50 p-5 rounded-2xl border border-slate-100">
                                 <div className="flex items-center gap-3 mb-3">
                                     <div className="p-2 bg-purple-100 text-purple-600 rounded-lg">
                                         <Repeat size={20} />
                                     </div>
-                                    <h4 className="font-bold text-slate-700">{t?.cropRotation || 'Crop Rotation'}</h4>
+                                    <h4 className="font-bold text-slate-700">{t?.cropRotation}</h4>
                                 </div>
                                 <div className="mb-3">
                                     <select
@@ -535,72 +531,75 @@ const PrecisionFarming = () => {
                                         value={selectedPrevCrop}
                                         onChange={(e) => setSelectedPrevCrop(e.target.value)}
                                     >
-                                        <option value="">Select Previous Crop</option>
+                                        <option value="">{t?.selectPrevCrop}</option>
                                         {Object.keys(rotationMap).map(crop => (
-                                            <option key={crop} value={crop}>{crop}</option>
+                                            <option key={crop} value={crop}>{language === 'hi' ? (crop === 'Rice' ? 'चावल' : crop === 'Wheat' ? 'गेहूं' : crop === 'Maize' ? 'मक्का' : crop === 'Cotton' ? 'कपास' : 'गन्ना') : crop}</option>
                                         ))}
                                     </select>
                                 </div>
                                 {selectedPrevCrop && (
-                                    <div className="bg-purple-50 p-3 rounded-xl border border-purple-100">
-                                        <p className="text-xs font-bold text-purple-800 mb-1">Recommended Next:</p>
+                                    <div className="bg-purple-50 p-3 rounded-xl border border-purple-100 animate-in fade-in slide-in-from-top-1">
+                                        <p className="text-[10px] font-black text-purple-800 mb-1 uppercase tracking-widest">{t?.recNext}:</p>
                                         <p className="text-sm font-black text-purple-900 mb-1">{rotationMap[selectedPrevCrop].rec}</p>
-                                        <p className="text-xs text-purple-600 leading-tight">{rotationMap[selectedPrevCrop].reason}</p>
+                                        <p className="text-xs text-purple-600 leading-tight font-medium">{rotationMap[selectedPrevCrop].reason}</p>
                                     </div>
                                 )}
                             </div>
                         </div>
                     </div>
                 )}
-                {/* Smart Irrigation Planner (New Section) */}
+
+                {/* Smart Irrigation Planner */}
                 {weatherData && irrigationInsight && (
                     <motion.div
                         initial={{ opacity: 0, scale: 0.95 }}
                         animate={{ opacity: 1, scale: 1 }}
-                        className="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden mb-10 overflow-hidden"
+                        className="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden mb-10"
                     >
                         <div className="bg-emerald-600 px-8 py-4 flex items-center justify-between">
                             <h3 className="text-white font-bold text-lg flex items-center gap-2">
                                 <Droplets size={20} />
-                                {t?.smartPlanner || '3-Day Smart Irrigation Planner'}
+                                {t?.smartPlanner}
                             </h3>
-                            <span className="bg-emerald-500/30 text-emerald-50 px-3 py-1 rounded-full text-xs font-bold backdrop-blur-sm">
-                                AI-Scheduled
+                            <span className="bg-emerald-500/30 text-emerald-50 px-3 py-1 rounded-full text-xs font-bold backdrop-blur-sm uppercase tracking-widest">
+                                {t?.aiScheduled}
                             </span>
                         </div>
                         <div className="p-8">
                             <div className="grid md:grid-cols-3 gap-6">
                                 {irrigationInsight.schedule.map((item, idx) => (
-                                    <div key={idx} className="bg-slate-50 border border-slate-100 rounded-2xl p-6 relative overflow-hidden">
-                                        <div className={`absolute top-0 right-0 w-1 h-full ${item.status === 'critical' ? 'bg-amber-500' : (item.status === 'safe' ? 'bg-emerald-500' : 'bg-blue-400')
+                                    <div key={idx} className="bg-slate-50 border border-slate-100 rounded-2xl p-6 relative overflow-hidden group hover:border-emerald-200 transition-all">
+                                        <div className={`absolute top-0 right-0 w-1.5 h-full transition-all ${item.status === 'critical' ? 'bg-amber-500' : (item.status === 'safe' ? 'bg-emerald-500' : 'bg-blue-400')
                                             }`} />
-                                        <p className="text-slate-400 text-xs font-bold uppercase mb-2">{item.date}</p>
+                                        <p className="text-slate-400 text-[10px] font-black uppercase mb-3 tracking-widest">{item.date}</p>
                                         <div className="flex items-center justify-between mb-4">
                                             <div>
                                                 <p className="text-2xl font-black text-slate-800">{item.temp}°C</p>
-                                                <p className="text-xs text-slate-500">Max Temp</p>
+                                                <p className="text-xs text-slate-400 font-bold uppercase">{t?.maxTemp}</p>
                                             </div>
                                             <div className="text-right">
                                                 <p className="text-2xl font-black text-blue-600">{item.rain}mm</p>
-                                                <p className="text-xs text-slate-500">Rainfall</p>
+                                                <p className="text-xs text-slate-400 font-bold uppercase">{language === 'hi' ? 'वर्षा' : 'Rainfall'}</p>
                                             </div>
                                         </div>
-                                        <div className={`flex items-center gap-2 p-3 rounded-xl border ${item.status === 'critical'
-                                            ? 'bg-amber-50 border-amber-100 text-amber-700'
-                                            : (item.status === 'safe' ? 'bg-emerald-50 border-emerald-100 text-emerald-700' : 'bg-blue-50 border-blue-100 text-blue-700')
+                                        <div className={`flex items-center gap-2 p-3 rounded-xl border font-bold text-[13px] ${item.status === 'critical'
+                                            ? 'bg-amber-50 border-amber-100 text-amber-700 shadow-sm'
+                                            : (item.status === 'safe' ? 'bg-emerald-50 border-emerald-100 text-emerald-700 shadow-sm' : 'bg-blue-50 border-blue-100 text-blue-700 shadow-sm')
                                             }`}>
-                                            <Droplet size={16} />
-                                            <span className="text-sm font-bold">{item.advice}</span>
+                                            <Droplet size={14} className="shrink-0" />
+                                            <span>{item.advice}</span>
                                         </div>
                                     </div>
                                 ))}
                             </div>
-                            <div className="mt-8 p-4 bg-blue-50 border border-blue-100 rounded-2xl flex items-start gap-4">
-                                <CloudRain size={24} className="text-blue-600 mt-1" />
+                            <div className="mt-8 p-6 bg-blue-50/50 border border-blue-100 rounded-[2rem] flex flex-col sm:flex-row items-center sm:items-start gap-4">
+                                <div className="bg-white p-3 rounded-2xl shadow-sm text-blue-600 border border-blue-100">
+                                    <CloudRain size={24} />
+                                </div>
                                 <div>
-                                    <h4 className="font-bold text-blue-800">Precision Tip</h4>
-                                    <p className="text-sm text-blue-700">
-                                        Planning your irrigation around the <strong>3-day schedule</strong> ensures optimal root hydration while saving up to 25% more water by leveraging forecasted rainfall.
+                                    <h4 className="font-black text-blue-800 mb-1">{t?.precisionTip}</h4>
+                                    <p className="text-sm text-blue-700/80 font-medium leading-relaxed">
+                                        {t?.precisionTipDesc}
                                     </p>
                                 </div>
                             </div>
@@ -608,120 +607,87 @@ const PrecisionFarming = () => {
                     </motion.div>
                 )}
 
-                {/* Real-time Soil Data (Model Based) */}
+                {/* Satellite Estimated Soil Data */}
                 {weatherData && (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10 mt-8">
                         <StatsCard
-                            title="Surface Soil Moisture"
+                            title={t?.soilMoisture}
                             value={`${weatherData.current.soil_moisture_0_to_1cm} m³/m³`}
-                            status="Satellite Estimation"
+                            status={t?.satelliteEst}
                             statusColor="text-blue-500"
                             icon={<Droplets className="text-blue-500" size={24} />}
                         />
                         <StatsCard
-                            title="Soil Temperature (0cm)"
+                            title={t?.soilTemp}
                             value={`${weatherData.current.soil_temperature_0cm}°C`}
-                            status="Satellite Estimation"
+                            status={t?.satelliteEst}
                             statusColor="text-amber-500"
                             icon={<Thermometer className="text-amber-500" size={24} />}
                         />
                     </div>
                 )}
 
-                {/* Fertilizer Calculator Section */}
-                <div className="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden mb-10 p-8">
-                    <h3 className="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2">
-                        <Sprout size={20} className="text-emerald-600" />
-                        {t?.calculator?.title}
-                    </h3>
-                    <div className="grid md:grid-cols-4 gap-6 mb-6">
-                        <div>
-                            <label className="block text-sm font-bold text-slate-600 mb-2">{t?.calculator?.n}</label>
-                            <input type="number" placeholder="mg/kg" className="w-full p-3 bg-slate-50 rounded-xl border border-slate-200"
-                                value={calcValues.n} onChange={e => setCalcValues(prev => ({ ...prev, n: e.target.value }))}
-                            />
-                        </div>
-                        <div>
-                            <label className="block text-sm font-bold text-slate-600 mb-2">{t?.calculator?.p}</label>
-                            <input type="number" placeholder="mg/kg" className="w-full p-3 bg-slate-50 rounded-xl border border-slate-200"
-                                value={calcValues.p} onChange={e => setCalcValues(prev => ({ ...prev, p: e.target.value }))}
-                            />
-                        </div>
-                        <div>
-                            <label className="block text-sm font-bold text-slate-600 mb-2">{t?.calculator?.k}</label>
-                            <input type="number" placeholder="mg/kg" className="w-full p-3 bg-slate-50 rounded-xl border border-slate-200"
-                                value={calcValues.k} onChange={e => setCalcValues(prev => ({ ...prev, k: e.target.value }))}
-                            />
-                        </div>
+                {/* Fertilizer Calculator & Investment Planner */}
+                <div className="bg-white rounded-[2.5rem] shadow-sm border border-slate-100 overflow-hidden mb-10 p-8 sm:p-10">
+                    <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+                        <h3 className="text-2xl font-black text-slate-800 flex items-center gap-3">
+                            <Sprout size={28} className="text-emerald-600" />
+                            {t?.calculator?.title}
+                        </h3>
+                        <PlotSelector onSelect={handlePlotSelect} className="w-full md:w-auto" />
+                    </div>
+
+                    <div className="grid md:grid-cols-4 gap-6 mb-10">
+                        <InputGroup label={t?.calculator?.n} value={calcValues.n} onChange={v => setCalcValues(p => ({ ...p, n: v }))} unit="mg/kg" />
+                        <InputGroup label={t?.calculator?.p} value={calcValues.p} onChange={v => setCalcValues(p => ({ ...p, p: v }))} unit="mg/kg" />
+                        <InputGroup label={t?.calculator?.k} value={calcValues.k} onChange={v => setCalcValues(p => ({ ...p, k: v }))} unit="mg/kg" />
                         <div className="flex items-end">
-                            <button onClick={handleCalculate} className="w-full bg-emerald-600 text-white font-bold p-3 rounded-xl hover:bg-emerald-700 transition-colors">
-                                Calculate All Insights
+                            <button onClick={handleCalculate} className="w-full bg-slate-900 text-white font-black uppercase tracking-widest text-[11px] h-[52px] rounded-2xl hover:bg-slate-800 transition-all active:scale-95 shadow-lg shadow-slate-200">
+                                {t?.calculator?.btn}
                             </button>
                         </div>
                     </div>
 
-                    <p className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-4 border-t pt-6">Investment Planning Inputs</p>
-                    <div className="grid grid-cols-2 md:grid-cols-5 gap-6 mb-8">
-                        <div>
-                            <label className="block text-xs font-bold text-slate-400 mb-2 uppercase">Area (ha)</label>
-                            <input type="number" step="0.1" className="w-full p-3 bg-slate-50 rounded-xl border border-slate-200 outline-none focus:border-emerald-500"
-                                value={calcValues.area} onChange={e => setCalcValues(prev => ({ ...prev, area: e.target.value }))}
-                            />
-                        </div>
-                        <div>
-                            <label className="block text-xs font-bold text-slate-400 mb-2 uppercase">Target Yield (T/HA)</label>
-                            <input type="number" className="w-full p-3 bg-slate-50 rounded-xl border border-slate-200 outline-none focus:border-emerald-500"
-                                placeholder="Auto"
-                                value={calcValues.targetYield} onChange={e => setCalcValues(prev => ({ ...prev, targetYield: e.target.value }))}
-                            />
-                        </div>
-                        <div>
-                            <label className="block text-xs font-bold text-slate-400 mb-2 uppercase">Market Price (₹/T)</label>
-                            <input type="number" className="w-full p-3 bg-slate-50 rounded-xl border border-slate-200 outline-none focus:border-emerald-500"
-                                value={calcValues.marketPrice} onChange={e => setCalcValues(prev => ({ ...prev, marketPrice: e.target.value }))}
-                            />
-                        </div>
-                        <div>
-                            <label className="block text-xs font-bold text-slate-400 mb-2 uppercase">Seed Cost (₹)</label>
-                            <input type="number" className="w-full p-3 bg-slate-50 rounded-xl border border-slate-200 outline-none focus:border-emerald-500"
-                                value={calcValues.seedCost} onChange={e => setCalcValues(prev => ({ ...prev, seedCost: e.target.value }))}
-                            />
-                        </div>
-                        <div>
-                            <label className="block text-xs font-bold text-slate-400 mb-2 uppercase">Misc Cost (₹)</label>
-                            <input type="number" className="w-full p-3 bg-slate-50 rounded-xl border border-slate-200 outline-none focus:border-emerald-500"
-                                value={calcValues.otherCosts} onChange={e => setCalcValues(prev => ({ ...prev, otherCosts: e.target.value }))}
-                            />
+                    <div className="border-t border-slate-100 pt-10 mb-8">
+                        <p className="text-[11px] font-black text-slate-400 uppercase tracking-[0.2em] mb-6">{t?.calculator?.investmentInputs}</p>
+                        <div className="grid grid-cols-2 md:grid-cols-5 gap-6">
+                            <InputGroup label={t?.calculator?.area} value={calcValues.area} onChange={v => setCalcValues(p => ({ ...p, area: v }))} />
+                            <InputGroup label={t?.calculator?.targetYield} value={calcValues.targetYield} onChange={v => setCalcValues(p => ({ ...p, targetYield: v }))} placeholder={language === 'hi' ? 'ऑटो' : 'Auto'} />
+                            <InputGroup label={t?.calculator?.marketPrice} value={calcValues.marketPrice} onChange={v => setCalcValues(p => ({ ...p, marketPrice: v }))} />
+                            <InputGroup label={t?.calculator?.seedCost} value={calcValues.seedCost} onChange={v => setCalcValues(p => ({ ...p, seedCost: v }))} />
+                            <InputGroup label={t?.calculator?.miscCost} value={calcValues.miscCost} onChange={v => setCalcValues(p => ({ ...p, otherCosts: v }))} />
                         </div>
                     </div>
 
-                    <div className="flex justify-center mb-10">
+                    <div className="flex justify-center mb-12">
                         <button
                             onClick={runAnalysis}
                             disabled={isCalculating}
-                            className="bg-emerald-600 hover:bg-emerald-700 text-white font-black px-10 py-4 rounded-2xl shadow-xl shadow-emerald-200 transition-all active:scale-95 flex items-center gap-3 disabled:opacity-50"
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white font-black px-12 py-5 rounded-3xl shadow-2xl shadow-emerald-200 transition-all active:scale-95 flex items-center gap-4 disabled:opacity-50 group uppercase tracking-widest text-xs"
                         >
                             {isCalculating ? (
                                 <>
                                     <div className="w-5 h-5 border-4 border-white/30 border-t-white rounded-full animate-spin" />
-                                    Processing AI Model...
+                                    {t?.calculator?.processing}
                                 </>
                             ) : (
                                 <>
-                                    <CheckCircle size={22} />
-                                    Generate AI Analysis & Insights
+                                    <CheckCircle size={22} className="group-hover:scale-110 transition-transform" />
+                                    {t?.calculator?.generateBtn}
                                 </>
                             )}
                         </button>
                     </div>
 
-                    <div className="grid lg:grid-cols-2 gap-8">
+                    <div className="grid lg:grid-cols-2 gap-10">
                         {(recommendation || isCalculating) && (
-                            <div className={`bg-emerald-50 border border-emerald-100 p-6 rounded-3xl flex items-start gap-4 animate-fade-in h-fit transition-opacity ${isCalculating ? 'opacity-40' : 'opacity-100'}`}>
-                                <CheckCircle className="text-emerald-600 mt-1 shrink-0" size={24} />
-                                <div>
-                                    <h4 className="font-black text-emerald-800 text-lg mb-1">AI Fertilizer Result</h4>
-                                    <p className="text-emerald-700 font-bold leading-relaxed mb-4">{recommendation || 'Analyzing soil composition...'}</p>
+                            <div className={`bg-emerald-50/50 border border-emerald-100 p-8 rounded-[2.5rem] flex items-start gap-6 animate-fade-in h-fit transition-all duration-500 ${isCalculating ? 'opacity-40 blur-sm' : 'opacity-100 blur-0 shadow-sm'}`}>
+                                <div className="bg-emerald-600 p-3 rounded-2xl text-white shadow-lg shadow-emerald-200">
+                                    <CheckCircle size={24} />
+                                </div>
+                                <div className="flex-grow">
+                                    <h4 className="font-black text-emerald-900 text-xl mb-2">{t?.calculator?.result}</h4>
+                                    <p className="text-emerald-700 font-bold leading-relaxed mb-6 text-sm">{recommendation || (language === 'hi' ? 'मृदा संरचना का विश्लेषण किया जा रहा है...' : 'Analyzing soil composition...')}</p>
                                     
                                     <button
                                         onClick={() => downloadReport({
@@ -736,53 +702,44 @@ const PrecisionFarming = () => {
                                                 "Humidity": weatherData?.current?.relative_humidity_2m + "%"
                                             }
                                         }, 'fertilizer')}
-                                        className="inline-flex items-center gap-2 bg-emerald-600 text-white font-bold py-2 px-6 rounded-xl hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-200 uppercase text-xs tracking-widest"
+                                        className="inline-flex items-center gap-3 bg-white text-emerald-700 border border-emerald-200 font-black py-3 px-8 rounded-2xl hover:bg-emerald-600 hover:text-white transition-all shadow-sm uppercase text-[11px] tracking-widest"
                                     >
-                                        <Download size={14} /> Download Analysis Report
+                                        <Download size={16} /> {t?.calculator?.download}
                                     </button>
                                 </div>
                             </div>
                         )}
 
                         {(investmentPlan || isCalculating) && (
-                            <div className={`transition-all duration-500 ${isCalculating ? 'blur-sm opacity-50 scale-95' : 'blur-0 opacity-100 scale-100'}`}>
+                            <div className={`transition-all duration-700 ${isCalculating ? 'blur-md opacity-30 scale-95' : 'blur-0 opacity-100 scale-100'}`}>
                                 {investmentPlan && (
-                                    <div className="bg-slate-900 rounded-[2rem] p-8 shadow-2xl animate-scale-in">
-                                        <div className="flex justify-between items-center mb-8 border-b border-slate-800 pb-4">
-                                            <h4 className="text-white font-black text-xl tracking-tight">Investment Insights</h4>
-                                            <div className={`px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-widest ${investmentPlan.risk === 'High' ? 'bg-red-500/20 text-red-400' :
-                                                (investmentPlan.risk === 'Moderate' ? 'bg-amber-500/20 text-amber-400' : 'bg-emerald-500/20 text-emerald-400')
+                                    <div className="bg-slate-900 rounded-[2.5rem] p-10 shadow-3xl animate-scale-in border border-slate-800">
+                                        <div className="flex justify-between items-center mb-10 border-b border-slate-800 pb-6">
+                                            <h4 className="text-white font-black text-2xl tracking-tight">{language === 'hi' ? 'निवेश अंतर्दृष्टि' : 'Investment Insights'}</h4>
+                                            <div className={`px-5 py-2 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] shadow-lg ${investmentPlan.risk === (language === 'hi' ? 'उच्च' : 'High') ? 'bg-red-500 text-white shadow-red-500/20' :
+                                                (investmentPlan.risk === (language === 'hi' ? 'मध्यम' : 'Moderate') ? 'bg-amber-500 text-white shadow-amber-500/20' : 'bg-emerald-500 text-white shadow-emerald-500/20')
                                                 }`}>
-                                                Risk: {investmentPlan.risk}
+                                                {t?.calculator?.risk}: {investmentPlan.risk}
                                             </div>
                                         </div>
 
-                                        <div className="space-y-6">
-                                            <div className="flex justify-between items-center">
-                                                <span className="text-slate-400 font-bold">Planned Yield</span>
-                                                <span className="text-white font-black text-lg">{investmentPlan.yield}</span>
-                                            </div>
-                                            <div className="flex justify-between items-center">
-                                                <span className="text-slate-400 font-bold">Expected Revenue</span>
-                                                <span className="text-emerald-400 font-black text-lg">{investmentPlan.revenue}</span>
-                                            </div>
-                                            <div className="flex justify-between items-center">
-                                                <span className="text-slate-400 font-bold">Input Costs</span>
-                                                <span className="text-rose-400 font-black text-lg">{investmentPlan.cost}</span>
-                                            </div>
+                                        <div className="space-y-8">
+                                            <InsightRow label={t?.calculator?.plannedYield} value={investmentPlan.yield} color="text-white" />
+                                            <InsightRow label={t?.calculator?.expectedRev} value={investmentPlan.revenue} color="text-emerald-400" />
+                                            <InsightRow label={t?.calculator?.inputCosts} value={investmentPlan.cost} color="text-rose-400" />
 
-                                            <div className="mt-8 pt-8 border-t border-slate-800">
-                                                <div className="bg-slate-800/50 p-6 rounded-2xl flex justify-between items-center border border-slate-700/50">
+                                            <div className="mt-10 pt-10 border-t border-slate-800">
+                                                <div className="bg-slate-800/40 p-8 rounded-3xl flex justify-between items-center border border-white/5 backdrop-blur-sm">
                                                     <div>
-                                                        <p className="text-slate-500 text-xs font-black uppercase tracking-widest mb-1">Est. Net Profit</p>
-                                                        <p className={`text-3xl font-black ${investmentPlan.isLoss ? 'text-rose-500' : 'text-emerald-400'}`}>
+                                                        <p className="text-slate-500 text-[10px] font-black uppercase tracking-[0.2em] mb-2">{t?.calculator?.netProfit}</p>
+                                                        <p className={`text-4xl font-black ${investmentPlan.isLoss ? 'text-rose-500' : 'text-emerald-400'}`}>
                                                             {investmentPlan.profit}
                                                         </p>
                                                     </div>
                                                     <div className="text-right">
-                                                        <p className="text-slate-500 text-xs font-black uppercase tracking-widest mb-1">ROI</p>
-                                                        <p className="text-white font-black text-xl">
-                                                            {((parseInt(investmentPlan.profit.replace(/[₹,]/g, '')) / parseInt(investmentPlan.cost.replace(/[₹,]/g, ''))) * 100).toFixed(1)}%
+                                                        <p className="text-slate-500 text-[10px] font-black uppercase tracking-[0.2em] mb-2">{t?.calculator?.roi}</p>
+                                                        <p className="text-white font-black text-2xl">
+                                                            {((parseInt(investmentPlan.profit.replace(/[₹,]/g, '')) / Math.max(1, parseInt(investmentPlan.cost.replace(/[₹,]/g, '')))) * 100).toFixed(1)}%
                                                         </p>
                                                     </div>
                                                 </div>
@@ -799,27 +756,40 @@ const PrecisionFarming = () => {
     );
 };
 
-const StatsCard = React.memo(({ title, value, status, statusColor, icon, live }) => (
-    <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 relative overflow-hidden">
-        {live && (
-            <span className="absolute top-4 right-4 flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
-            </span>
-        )}
-        <div className="flex justify-between items-start mb-4">
-            <div>
-                <p className="text-sm font-bold text-slate-400 uppercase tracking-wider">{title}</p>
-                <h3 className="text-3xl font-black text-slate-800 mt-1">{value}</h3>
-            </div>
-            <div className="p-3 bg-slate-50 rounded-xl">
-                {icon}
-            </div>
+const StatsCard = ({ title, value, status, statusColor, icon }) => (
+    <div className="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100 flex items-center gap-6 group hover:shadow-xl transition-all hover:border-slate-200">
+        <div className="bg-slate-50 p-4 rounded-3xl group-hover:scale-110 transition-transform duration-500 shadow-inner">
+            {icon}
         </div>
-        <p className={`text-sm font-bold ${statusColor}`}>
-            {status}
-        </p>
+        <div>
+            <p className="text-xs font-black text-slate-400 uppercase tracking-widest mb-1">{title}</p>
+            <h3 className="text-2xl font-black text-slate-800 mb-1">{value}</h3>
+            <p className={`text-[10px] font-bold uppercase tracking-tight ${statusColor}`}>{status}</p>
+        </div>
     </div>
-));
+);
+
+const InputGroup = ({ label, value, onChange, placeholder = "0", unit = "" }) => (
+    <div className="group">
+        <div className="flex justify-between items-baseline mb-2">
+            <label className="text-[11px] font-black text-slate-500 uppercase tracking-widest group-focus-within:text-emerald-600 transition-colors">{label}</label>
+            {unit && <span className="text-[9px] font-bold text-slate-300">{unit}</span>}
+        </div>
+        <input
+            type="number"
+            placeholder={placeholder}
+            className="w-full h-12 p-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:border-emerald-500 focus:bg-white focus:shadow-md transition-all font-bold text-slate-700"
+            value={value}
+            onChange={e => onChange(e.target.value)}
+        />
+    </div>
+);
+
+const InsightRow = ({ label, value, color }) => (
+    <div className="flex justify-between items-center group">
+        <span className="text-slate-500 font-bold text-sm uppercase tracking-widest group-hover:text-slate-300 transition-colors">{label}</span>
+        <span className={`font-black text-xl tracking-tight ${color}`}>{value}</span>
+    </div>
+);
 
 export default PrecisionFarming;

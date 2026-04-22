@@ -37,7 +37,7 @@ export default function Dashboard() {
 
                 {/* Feature Cards */}
                 <section className="py-12 max-w-7xl mx-auto px-6">
-                    <div className="grid md:grid-cols-3 lg:grid-cols-5 gap-6">
+                    <div className="grid md:grid-cols-3 lg:grid-cols-3 gap-6">
                         {features.map((item, i) => (
                             <FeatureCard
                                 key={i}
@@ -94,12 +94,6 @@ export default function Dashboard() {
                                         <h4 className="text-white font-black mb-2 tracking-tight uppercase text-sm">{translations?.mission?.pillars?.planning?.title || "Strategic Planning"}</h4>
                                         <p className="text-slate-400 text-sm leading-relaxed">{translations?.mission?.pillars?.planning?.desc || "Advanced predictive modeling for crop rotation and irrigation cycles."}</p>
                                     </div>
-                                </div>
-
-                                <div className="mt-10 flex items-center gap-4">
-                                    <button className="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 rounded-xl font-bold text-sm transition-all shadow-lg shadow-emerald-900/20">
-                                        {translations?.mission?.btn || "View System Integrity"}
-                                    </button>
                                 </div>
                             </div>
                         </div>

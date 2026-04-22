@@ -10,6 +10,7 @@ import { useToast } from '../context/ToastContext';
 import { usePlotContext } from '../context/PlotContext';
 import Button from '../components/common/Button';
 import Input from '../components/common/Input';
+import { useLanguage } from '../context/LanguageContext';
 
 const MyPlots = () => {
     const { plots, loading, refreshPlots } = usePlotContext();
@@ -17,6 +18,9 @@ const MyPlots = () => {
     const [editingPlot, setEditingPlot] = useState(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const { showToast } = useToast();
+    const { translations } = useLanguage();
+    const t = translations?.plots || {};
+    const common = translations?.forms?.common || {};
 
     const [formData, setFormData] = useState({
         name: '',
@@ -27,7 +31,7 @@ const MyPlots = () => {
         description: ''
     });
 
-    const soilTypes = ['Alluvial', 'Black', 'Red', 'Laterite', 'Desert', 'Mountain', 'Other', 'Unknown'];
+    const soilTypes = Object.keys(t.soilTypes || {});
 
     const handleInputChange = useCallback((e) => {
         const { name, value } = e.target;
@@ -52,16 +56,16 @@ const MyPlots = () => {
         try {
             if (editingPlot) {
                 await plotService.updatePlot(editingPlot._id, formData);
-                showToast('Plot updated successfully', 'success');
+                showToast(t.alerts?.updated || 'Plot updated successfully', 'success');
             } else {
                 await plotService.createPlot(formData);
-                showToast('New plot added successfully', 'success');
+                showToast(t.alerts?.created || 'New plot added successfully', 'success');
             }
             setShowAddModal(false);
             resetForm();
             refreshPlots();
         } catch (err) {
-            showToast(err.response?.data?.error || 'Operation failed', 'error');
+            showToast(err.response?.data?.error || t.alerts?.failed || 'Operation failed', 'error');
         } finally {
             setIsSubmitting(false);
         }
@@ -81,15 +85,15 @@ const MyPlots = () => {
     }, []);
 
     const handleDelete = useCallback(async (id) => {
-        if (!window.confirm('Are you sure you want to delete this plot? All historical data associated with it will remain but will no longer be linked to a plot.')) return;
+        if (!window.confirm(t.alerts?.deleteConfirm || 'Are you sure you want to delete this plot?')) return;
         try {
             await plotService.deletePlot(id);
-            showToast('Plot deleted', 'success');
+            showToast(t.alerts?.deleted || 'Plot deleted', 'success');
             refreshPlots();
         } catch (err) {
-            showToast('Delete failed', 'error');
+            showToast(t.alerts?.failed || 'Delete failed', 'error');
         }
-    }, [refreshPlots, showToast]);
+    }, [refreshPlots, showToast, t.alerts]);
 
     return (
         <div className="min-h-screen bg-slate-50 pt-24 pb-12 px-4 md:px-8">
@@ -98,9 +102,9 @@ const MyPlots = () => {
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
                     <div>
                         <h1 className="text-4xl font-black text-slate-900 tracking-tight mb-2">
-                            My Farm <span className="text-emerald-600">Plots</span>
+                            {t.title} <span className="text-emerald-600">{t.titleAccent}</span>
                         </h1>
-                        <p className="text-slate-500 font-medium">Manage and monitor multiple farm fields with precision</p>
+                        <p className="text-slate-500 font-medium">{t.subtitle}</p>
                     </div>
                     <motion.button
                         whileHover={{ scale: 1.02 }}
@@ -109,7 +113,7 @@ const MyPlots = () => {
                         className="flex items-center justify-center gap-2 bg-emerald-600 text-white px-6 py-3 rounded-2xl font-bold shadow-xl shadow-emerald-200 transition-all hover:bg-emerald-700"
                     >
                         <Plus size={20} />
-                        Add New Plot
+                        {t.modal?.register || "Add New Plot"}
                     </motion.button>
                 </div>
 
@@ -120,16 +124,16 @@ const MyPlots = () => {
                             <Landmark className="text-emerald-600" size={24} />
                         </div>
                         <div className="text-2xl font-black text-slate-900">{plots.length}</div>
-                        <div className="text-sm font-bold text-slate-400 uppercase tracking-wider">Total Plots</div>
+                        <div className="text-sm font-bold text-slate-400 uppercase tracking-wider">{t.stats?.total || "Total Plots"}</div>
                     </div>
                     <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
                         <div className="w-12 h-12 bg-blue-100 rounded-2xl flex items-center justify-center mb-4">
                             <Maximize2 className="text-blue-600" size={24} />
                         </div>
                         <div className="text-2xl font-black text-slate-900">
-                            {plots.reduce((acc, p) => acc + Number(p.area), 0).toFixed(1)} <span className="text-sm font-medium text-slate-400">HA</span>
+                            {plots.reduce((acc, p) => acc + Number(p.area), 0).toFixed(1)} <span className="text-sm font-medium text-slate-400">{t.stats?.unit || "HA"}</span>
                         </div>
-                        <div className="text-sm font-bold text-slate-400 uppercase tracking-wider">Total Area Managed</div>
+                        <div className="text-sm font-bold text-slate-400 uppercase tracking-wider">{t.stats?.area || "Total Area Managed"}</div>
                     </div>
                     <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
                         <div className="w-12 h-12 bg-amber-100 rounded-2xl flex items-center justify-center mb-4">
@@ -138,7 +142,7 @@ const MyPlots = () => {
                         <div className="text-2xl font-black text-slate-900">
                             {new Set(plots.map(p => p.primaryCrop).filter(c => c)).size}
                         </div>
-                        <div className="text-sm font-bold text-slate-400 uppercase tracking-wider">Crops Diversification</div>
+                        <div className="text-sm font-bold text-slate-400 uppercase tracking-wider">{t.stats?.crops || "Crops Diversification"}</div>
                     </div>
                 </div>
 
@@ -146,18 +150,18 @@ const MyPlots = () => {
                 {loading ? (
                     <div className="flex flex-col items-center justify-center py-24">
                         <Loader2 className="text-emerald-600 animate-spin mb-4" size={48} />
-                        <p className="text-slate-400 font-bold animate-pulse">Loading your fields...</p>
+                        <p className="text-slate-400 font-bold animate-pulse">{t.empty?.loading || "Loading your fields..."}</p>
                     </div>
                 ) : plots.length === 0 ? (
                     <div className="bg-white rounded-3xl p-12 text-center border-2 border-dashed border-slate-200">
                         <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-6">
                             <MapPin className="text-slate-300" size={40} />
                         </div>
-                        <h3 className="text-2xl font-black text-slate-800 mb-2">No Plots Found</h3>
+                        <h3 className="text-2xl font-black text-slate-800 mb-2">{t.empty?.title || "No Plots Found"}</h3>
                         <p className="text-slate-500 max-w-md mx-auto mb-8 font-medium">
-                            Start by adding your first farm plot to begin precision tracking and soil analysis for each specific field.
+                            {t.empty?.desc || "Start by adding your first farm plot to begin precision tracking and soil analysis."}
                         </p>
-                        <Button onClick={() => setShowAddModal(true)} icon={Plus}>Register First Plot</Button>
+                        <Button onClick={() => setShowAddModal(true)} icon={Plus}>{t.empty?.btn || "Register First Plot"}</Button>
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -201,12 +205,12 @@ const MyPlots = () => {
 
                                         <div className="grid grid-cols-2 gap-4 mb-6">
                                             <div className="bg-slate-50 rounded-2xl p-4">
-                                                <div className="text-[10px] font-black text-slate-400 uppercase mb-1">Area Size</div>
-                                                <div className="text-lg font-black text-slate-800">{plot.area} <span className="text-xs">HA</span></div>
+                                                <div className="text-[10px] font-black text-slate-400 uppercase mb-1">{t.card?.area || "Area Size"}</div>
+                                                <div className="text-lg font-black text-slate-800">{plot.area} <span className="text-xs">{t.stats?.unit || "HA"}</span></div>
                                             </div>
                                             <div className="bg-slate-50 rounded-2xl p-4">
-                                                <div className="text-[10px] font-black text-slate-400 uppercase mb-1">Soil Type</div>
-                                                <div className="text-lg font-black text-slate-800">{plot.soilType}</div>
+                                                <div className="text-[10px] font-black text-slate-400 uppercase mb-1">{t.card?.soilType || "Soil Type"}</div>
+                                                <div className="text-lg font-black text-slate-800">{t.soilTypes?.[plot.soilType?.toLowerCase()] || plot.soilType || t.card?.unknown || "Unknown"}</div>
                                             </div>
                                         </div>
 
@@ -217,7 +221,7 @@ const MyPlots = () => {
                                             </div>
                                         )}
 
-                                        <p className="mt-6 text-slate-500 text-sm line-clamp-2 italic font-medium">"{plot.description || 'No description provided for this field.'}"</p>
+                                        <p className="mt-6 text-slate-500 text-sm line-clamp-2 italic font-medium">"{plot.description || t.card?.noDesc || 'No description provided for this field.'}"</p>
                                     </div>
                                 </motion.div>
                             ))}
@@ -246,9 +250,9 @@ const MyPlots = () => {
                                     <div className="flex justify-between items-center mb-10">
                                         <div>
                                             <h2 className="text-3xl font-black text-slate-900 uppercase tracking-tight">
-                                                {editingPlot ? 'Refine Plot' : 'Register New Plot'}
+                                                {editingPlot ? t.modal?.refine : t.modal?.register}
                                             </h2>
-                                            <p className="text-slate-400 font-bold uppercase text-[10px] tracking-widest mt-1">KrishYantra Precision System</p>
+                                            <p className="text-slate-400 font-bold uppercase text-[10px] tracking-widest mt-1">{t.modal?.systemRegistry}</p>
                                         </div>
                                         <button
                                             onClick={() => setShowAddModal(false)}
@@ -261,10 +265,10 @@ const MyPlots = () => {
                                     <form onSubmit={handleSubmit} className="space-y-6">
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                             <div className="space-y-2">
-                                                <label className="text-xs font-black text-slate-500 uppercase ml-2 tracking-widest">Plot Identification</label>
+                                                <label className="text-xs font-black text-slate-500 uppercase ml-2 tracking-widest">{t.modal?.labels?.name || "Plot Identification"}</label>
                                                 <Input
                                                     name="name"
-                                                    placeholder="e.g. North Ridge Field"
+                                                    placeholder={t.modal?.placeholders?.name || "e.g. North Ridge Field"}
                                                     value={formData.name}
                                                     onChange={handleInputChange}
                                                     required
@@ -272,12 +276,12 @@ const MyPlots = () => {
                                                 />
                                             </div>
                                             <div className="space-y-2">
-                                                <label className="text-xs font-black text-slate-500 uppercase ml-2 tracking-widest">Total Area (Hectares)</label>
+                                                <label className="text-xs font-black text-slate-500 uppercase ml-2 tracking-widest">{t.modal?.labels?.area || "Total Area (Hectares)"}</label>
                                                 <Input
                                                     name="area"
                                                     type="number"
                                                     step="0.1"
-                                                    placeholder="e.g. 5.5"
+                                                    placeholder={t.modal?.placeholders?.area || "e.g. 5.5"}
                                                     value={formData.area}
                                                     onChange={handleInputChange}
                                                     required
@@ -287,10 +291,10 @@ const MyPlots = () => {
                                         </div>
 
                                         <div className="space-y-2">
-                                            <label className="text-xs font-black text-slate-500 uppercase ml-2 tracking-widest">Geographical Location</label>
+                                            <label className="text-xs font-black text-slate-500 uppercase ml-2 tracking-widest">{t.modal?.labels?.location || "Geographical Location"}</label>
                                             <Input
                                                 name="location"
-                                                placeholder="Village, District or GPS Coordinates"
+                                                placeholder={t.modal?.placeholders?.location || "Village, District or GPS Coordinates"}
                                                 value={formData.location}
                                                 onChange={handleInputChange}
                                                 required
@@ -300,7 +304,7 @@ const MyPlots = () => {
 
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                             <div className="space-y-2">
-                                                <label className="text-xs font-black text-slate-500 uppercase ml-2 tracking-widest">Soil Composition</label>
+                                                <label className="text-xs font-black text-slate-500 uppercase ml-2 tracking-widest">{t.modal?.labels?.soil || "Soil Composition"}</label>
                                                 <div className="relative">
                                                     <select
                                                         name="soilType"
@@ -308,7 +312,7 @@ const MyPlots = () => {
                                                         onChange={handleInputChange}
                                                         className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl p-4 text-slate-700 font-bold appearance-none focus:border-emerald-500 focus:outline-none transition-all"
                                                     >
-                                                        {soilTypes.map(type => <option key={type} value={type}>{type}</option>)}
+                                                        {soilTypes.map(type => <option key={type} value={type}>{t.soilTypes?.[type] || type}</option>)}
                                                     </select>
                                                     <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
                                                         <Info size={18} />
@@ -316,10 +320,10 @@ const MyPlots = () => {
                                                 </div>
                                             </div>
                                             <div className="space-y-2">
-                                                <label className="text-xs font-black text-slate-500 uppercase ml-2 tracking-widest">Main Crop / Variant</label>
+                                                <label className="text-xs font-black text-slate-500 uppercase ml-2 tracking-widest">{t.modal?.labels?.crop || "Main Crop / Variant"}</label>
                                                 <Input
                                                     name="primaryCrop"
-                                                    placeholder="e.g. Basmati Rice"
+                                                    placeholder={t.modal?.placeholders?.crop || "e.g. Basmati Rice"}
                                                     value={formData.primaryCrop}
                                                     onChange={handleInputChange}
                                                     icon={Sprout}
@@ -328,13 +332,13 @@ const MyPlots = () => {
                                         </div>
 
                                         <div className="space-y-2">
-                                            <label className="text-xs font-black text-slate-500 uppercase ml-2 tracking-widest">Technical Description / Notes</label>
+                                            <label className="text-xs font-black text-slate-500 uppercase ml-2 tracking-widest">{t.modal?.labels?.notes || "Technical Description / Notes"}</label>
                                             <textarea
                                                 name="description"
                                                 value={formData.description}
                                                 onChange={handleInputChange}
                                                 className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl p-4 text-slate-700 font-medium h-32 focus:border-emerald-500 focus:outline-none transition-all resize-none"
-                                                placeholder="Any specific characteristics of this plot..."
+                                                placeholder={t.modal?.placeholders?.notes || "Any specific characteristics..."}
                                             />
                                         </div>
 
@@ -344,14 +348,14 @@ const MyPlots = () => {
                                                 onClick={() => setShowAddModal(false)}
                                                 className="flex-1 py-4 text-slate-400 font-black uppercase text-xs tracking-widest hover:text-slate-600 transition-colors"
                                             >
-                                                Abort Registry
+                                                {t.actions?.abort || "Abort Registry"}
                                             </button>
                                             <Button
                                                 type="submit"
                                                 isLoading={isSubmitting}
                                                 className="flex-[2] py-4 bg-emerald-600 hover:bg-emerald-700 text-sm"
                                             >
-                                                {editingPlot ? 'Commit Updates' : 'System Registry'}
+                                                {editingPlot ? (t.actions?.commit || "Commit Updates") : (t.actions?.register || "System Registry")}
                                             </Button>
                                         </div>
                                     </form>

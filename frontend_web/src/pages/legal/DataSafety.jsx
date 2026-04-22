@@ -1,135 +1,183 @@
-import React from 'react';
-import { Database, Share2, Eye, ShieldCheck, HardDrive, Cpu } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Database, Cpu, HardDrive, RefreshCw, Share2, Shield } from 'lucide-react';
+import { getLegalContent } from '../../services/legalService';
+import { useTheme } from '../../context/ThemeContext';
 
 const DataSafety = () => {
+    const { isDark } = useTheme();
+    const [policy, setPolicy] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
+
+    const fetchPolicy = async () => {
+        try {
+            setLoading(true);
+            const data = await getLegalContent('data_safety');
+            if (data.success) {
+                setPolicy(data.data);
+            }
+        } catch (err) {
+            setError('Failed to load safety data.');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchPolicy();
+    }, []);
+
+    if (loading) {
+        return (
+            <div className={`min-h-screen flex flex-col items-center justify-center ${isDark ? 'bg-[#0f172a]' : 'bg-slate-50'}`}>
+                <div className="w-12 h-12 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mb-4" />
+                <p className={`font-bold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Fetching Safety Metrics...</p>
+            </div>
+        );
+    }
+
+    if (error || !policy) {
+        return (
+            <div className={`min-h-screen flex flex-col items-center justify-center px-6 text-center ${isDark ? 'bg-[#0f172a]' : 'bg-slate-50'}`}>
+                <p className={`font-bold mb-6 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{error}</p>
+                <button 
+                    onClick={fetchPolicy}
+                    className="flex items-center gap-2 px-6 py-3 bg-emerald-600 text-white rounded-xl font-bold transition-all hover:bg-emerald-700 active:scale-95 shadow-lg shadow-emerald-200"
+                >
+                    <RefreshCw size={20} />
+                    Retry Sync
+                </button>
+            </div>
+        );
+    }
+
+    const collectSection = policy.content?.sections?.find(s => s.title.includes('collect'));
+    const usageSection = policy.content?.sections?.find(s => s.title.includes('used'));
+    const shareSection = policy.content?.sections?.find(s => s.title.includes('shared'));
+    const controlSection = policy.content?.sections?.find(s => s.title.includes('control'));
+    const complianceSection = policy.content?.sections?.find(s => s.title.includes('Compliance'));
+
     return (
-        <div className="min-h-screen bg-slate-50 pt-32 pb-20">
-            <div className="max-w-4xl mx-auto px-6 lg:px-8">
-                {/* Header */}
-                <div className="bg-white rounded-3xl p-8 md:p-12 shadow-sm border border-slate-100 mb-12 text-center relative overflow-hidden">
-                    <div className="absolute top-0 left-0 w-64 h-64 bg-blue-50 rounded-full blur-3xl opacity-50 -translate-y-1/2 -translate-x-1/2 pointer-events-none" />
+        <div className={`min-h-screen pt-16 pb-12 font-sans selection:bg-emerald-500/30 ${isDark ? 'bg-[#0f172a]' : 'bg-slate-50'}`}>
+            <div className="max-w-5xl mx-auto px-6 lg:px-8">
+                {/* Hero Header */}
+                <div className={`${isDark ? 'bg-[#1e293b]/50 border-slate-800 shadow-2xl' : 'bg-white border-slate-100 shadow-sm'} border rounded-[2.5rem] p-6 md:p-10 mb-8 text-center relative overflow-hidden group`}>
+                    <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-emerald-500/5 to-transparent pointer-events-none" />
                     <div className="relative z-10">
-                        <div className="w-16 h-16 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
-                            <Database size={32} />
+                        <div className={`w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-8 shadow-xl transition-transform group-hover:scale-110 ${isDark ? 'bg-white' : 'bg-emerald-600'}`}>
+                            <Database size={32} className={`${isDark ? 'text-[#0f172a]' : 'text-white'}`} />
                         </div>
-                        <h1 className="text-4xl font-black text-slate-800 mb-4 tracking-tight">Data Safety</h1>
-                        <p className="text-slate-500 font-medium whitespace-pre-line text-balance mx-auto max-w-lg">
-                            Learn about how KrishYantra collects, uses, and protects your agricultural information to provide precision farming insights.
+                        <h1 className={`text-5xl font-black mb-6 tracking-tight ${isDark ? 'text-white' : 'text-slate-800'}`}>{policy.title}</h1>
+                        <p className={`max-w-2xl mx-auto text-lg leading-relaxed font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                            {policy.content?.introduction}
                         </p>
                     </div>
                 </div>
 
-                <div className="grid gap-8">
-                    {/* Section 1: Data Collection */}
-                    <div className="bg-white rounded-3xl p-8 md:p-10 shadow-sm border border-slate-100 overflow-hidden relative">
-                        <div className="absolute top-0 right-0 p-10 opacity-5">
-                             <Database size={120} className="text-slate-900" />
-                        </div>
-                        <div className="relative z-10">
-                            <div className="flex items-center gap-3 mb-8">
-                                <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center">
-                                    <HardDrive size={24} />
-                                </div>
-                                <h2 className="text-2xl font-bold text-slate-800">What data we collect</h2>
+                <div className="grid gap-6">
+                    {/* What data we collect */}
+                    {collectSection && (
+                        <div className={`border rounded-[2.5rem] p-6 md:p-10 relative overflow-hidden group transition-all ${isDark ? 'bg-[#1e293b]/50 border-slate-800 hover:border-emerald-500/30' : 'bg-white border-slate-100 shadow-sm hover:border-emerald-500/20'}`}>
+                            <div className="absolute top-10 right-10 opacity-[0.03] pointer-events-none">
+                                <Database size={200} className={`${isDark ? 'text-white' : 'text-slate-900'}`} />
                             </div>
-                            
-                            <div className="space-y-4">
-                                {[
-                                    { title: "Personal Info", desc: "Name, email address, and phone number for account management." },
-                                    { title: "Location", desc: "Precise GPS coordinates of your plots for soil analysis and weather forecasting." },
-                                    { title: "App Activity", desc: "Interaction logs and crash reports to improve platform stability." },
-                                    { title: "Photos & Videos", desc: "Crop images uploaded for disease detection via our CNN models." }
-                                ].map((item, idx) => (
-                                    <div key={idx} className="flex items-start gap-4 p-4 rounded-2xl bg-slate-50 hover:bg-emerald-50/50 transition-colors border border-transparent hover:border-emerald-100">
-                                        <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-2.5" />
-                                        <div>
-                                            <h4 className="font-bold text-slate-800 text-sm uppercase tracking-wider">{item.title}</h4>
-                                            <p className="text-slate-500 text-sm leading-relaxed">{item.desc}</p>
+                            <div className="relative z-10">
+                                <div className="flex items-center gap-5 mb-12">
+                                    <div className="w-14 h-14 bg-emerald-500/10 text-emerald-500 rounded-2xl flex items-center justify-center border border-emerald-500/20 shadow-inner">
+                                        <HardDrive size={28} />
+                                    </div>
+                                    <h2 className={`text-3xl font-black tracking-tight ${isDark ? 'text-white' : 'text-slate-800'}`}>{collectSection.title}</h2>
+                                </div>
+
+                                <div className="space-y-10">
+                                    {collectSection.subsections?.map((sub, sidx) => (
+                                        <div key={sidx} className="flex gap-6 group/item">
+                                            <div className="w-2 h-2 rounded-full bg-emerald-500 mt-2.5 shrink-0 transition-transform group-hover/item:scale-150" />
+                                            <div>
+                                                <h4 className={`font-black text-lg uppercase tracking-wider mb-2 ${isDark ? 'text-white' : 'text-slate-700'}`}>{sub.title}</h4>
+                                                <p className={`leading-relaxed font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{sub.content}</p>
+                                            </div>
                                         </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* How data is used & Is data shared? */}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        {usageSection && (
+                            <div className={`border rounded-[2.5rem] p-6 md:p-8 transition-all ${isDark ? 'bg-[#1e293b]/50 border-slate-800 hover:border-amber-500/30' : 'bg-white border-slate-100 shadow-sm hover:border-amber-500/20'}`}>
+                                <div className="flex items-center gap-5 mb-10">
+                                    <div className="w-12 h-12 bg-amber-500/10 text-amber-500 rounded-xl flex items-center justify-center border border-amber-500/20">
+                                        <Cpu size={24} />
                                     </div>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Section 2: Data Usage */}
-                    <div className="grid md:grid-cols-2 gap-8">
-                        <div className="bg-white rounded-3xl p-8 shadow-sm border border-slate-100">
-                            <div className="flex items-center gap-3 mb-6">
-                                <div className="w-10 h-10 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center">
-                                    <Cpu size={20} />
+                                    <h2 className={`text-2xl font-black tracking-tight ${isDark ? 'text-white' : 'text-slate-800'}`}>{usageSection.title}</h2>
                                 </div>
-                                <h2 className="text-xl font-bold text-slate-800">How data is used</h2>
-                            </div>
-                            <ul className="space-y-3">
-                                <li className="text-sm text-slate-500 flex items-center gap-2">
-                                    <div className="w-1 h-1 rounded-full bg-amber-400" />
-                                    AI Model Training
-                                </li>
-                                <li className="text-sm text-slate-500 flex items-center gap-2">
-                                    <div className="w-1 h-1 rounded-full bg-amber-400" />
-                                    Disease Diagnostics
-                                </li>
-                                <li className="text-sm text-slate-500 flex items-center gap-2">
-                                    <div className="w-1 h-1 rounded-full bg-amber-400" />
-                                    Yield Optimization
-                                </li>
-                                <li className="text-sm text-slate-500 flex items-center gap-2">
-                                    <div className="w-1 h-1 rounded-full bg-amber-400" />
-                                    Personalized Alerts
-                                </li>
-                            </ul>
-                        </div>
-
-                        <div className="bg-white rounded-3xl p-8 shadow-sm border border-slate-100">
-                            <div className="flex items-center gap-3 mb-6">
-                                <div className="w-10 h-10 bg-purple-50 text-purple-600 rounded-xl flex items-center justify-center">
-                                    <Share2 size={20} />
+                                <div className="space-y-4">
+                                    {usageSection.list?.map((item, lidx) => (
+                                        <div key={lidx} className="flex items-center gap-4 group/li">
+                                            <div className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
+                                            <p className={`font-bold text-lg ${isDark ? 'text-[#cbd5e1]' : 'text-slate-600'}`}>{item}</p>
+                                        </div>
+                                    ))}
                                 </div>
-                                <h2 className="text-xl font-bold text-slate-800">Is data shared?</h2>
                             </div>
-                            <p className="text-sm text-slate-500 leading-relaxed mb-4">
-                                We prioritize your privacy. No data is shared with third-party advertisers. 
-                            </p>
-                            <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                                <span className="text-[10px] font-black uppercase text-slate-400 block mb-1">Our Commitment:</span>
-                                <p className="text-xs text-slate-500">
-                                    No selling of personal data. No third-party advertisements. No financial information collection.
+                        )}
+
+                        {shareSection && (
+                            <div className={`border rounded-[2.5rem] p-6 md:p-8 transition-all flex flex-col ${isDark ? 'bg-[#1e293b]/50 border-slate-800 hover:border-purple-500/30' : 'bg-white border-slate-100 shadow-sm hover:border-purple-500/20'}`}>
+                                <div className="flex items-center gap-5 mb-8">
+                                    <div className="w-12 h-12 bg-purple-500/10 text-purple-500 rounded-xl flex items-center justify-center border border-purple-500/20">
+                                        <Share2 size={24} />
+                                    </div>
+                                    <h2 className={`text-2xl font-black tracking-tight ${isDark ? 'text-white' : 'text-slate-800'}`}>{shareSection.title}</h2>
+                                </div>
+                                <p className={`font-medium leading-relaxed mb-8 flex-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                                    {shareSection.body}
                                 </p>
+                                {shareSection.commitment && (
+                                    <div className={`rounded-2xl p-6 border ${isDark ? 'bg-[#0f172a]/80 border-slate-800' : 'bg-slate-50 border-slate-100'}`}>
+                                        <h5 className={`text-[10px] font-black uppercase tracking-[3px] mb-4 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>Our Commitment:</h5>
+                                        <p className={`text-sm font-semibold leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                                            {shareSection.commitment.join(' ')}
+                                        </p>
+                                    </div>
+                                )}
                             </div>
-                        </div>
+                        )}
                     </div>
 
-                    {/* Section 3: User Control */}
-                    <div className="bg-emerald-600 rounded-3xl p-8 md:p-10 text-white shadow-xl shadow-emerald-200">
-                        <div className="flex flex-col md:flex-row items-center justify-between gap-8">
-                            <div className="space-y-4 text-center md:text-left">
-                                <h2 className="text-3xl font-black tracking-tight">You are in control.</h2>
-                                <p className="text-emerald-50 opacity-90 leading-relaxed max-w-md">
-                                    Export your data, request deletion, or manage what you share directly from your account settings.
-                                </p>
-                                <div className="flex flex-wrap justify-center md:justify-start gap-3">
-                                    <div className="px-4 py-2 bg-white/10 backdrop-blur-md rounded-full text-xs font-bold border border-white/20">
-                                        Data Encryption
-                                    </div>
-                                    <div className="px-4 py-2 bg-white/10 backdrop-blur-md rounded-full text-xs font-bold border border-white/20">
-                                        ISO 27001 Ready
-                                    </div>
-                                    <div className="px-4 py-2 bg-white/10 backdrop-blur-md rounded-full text-xs font-bold border border-white/20">
-                                        GDPR Compliant
+                    {/* You are in control. */}
+                    {controlSection && (
+                        <div className={`rounded-[2.5rem] p-6 md:p-10 shadow-2xl relative overflow-hidden group ${isDark ? 'bg-emerald-600 text-white shadow-emerald-900/40' : 'bg-emerald-500 text-white shadow-emerald-200'}`}>
+                            <div className="absolute top-0 right-0 w-full h-full bg-white opacity-[0.02] pointer-events-none transform -skew-x-12 translate-x-1/2" />
+                            <div className="flex flex-col md:flex-row items-center justify-between gap-12 relative z-10">
+                                <div className="flex-1 space-y-8">
+                                    <h2 className="text-5xl font-black tracking-tighter">{controlSection.title}</h2>
+                                    <p className="font-medium leading-relaxed max-w-xl text-emerald-50 text-xl">
+                                        {controlSection.body}
+                                    </p>
+                                    <div className="flex flex-wrap gap-3">
+                                        {complianceSection?.standards?.map((std, stidx) => (
+                                            <div key={stidx} className={`px-6 py-2.5 rounded-full text-[11px] font-black uppercase tracking-widest transition-colors ${isDark ? 'bg-slate-900 border border-slate-800 text-white hover:bg-black' : 'bg-white text-emerald-600 border border-emerald-100 hover:bg-emerald-50'}`}>
+                                                {std}
+                                            </div>
+                                        ))}
                                     </div>
                                 </div>
-                            </div>
-                            <div className="w-32 h-32 bg-white/10 rounded-3xl flex items-center justify-center backdrop-blur-sm animate-pulse">
-                                <ShieldCheck size={64} className="text-white" />
+                                <div className={`w-40 h-40 rounded-[2.5rem] flex items-center justify-center shadow-2xl transition-transform group-hover:rotate-6 ${isDark ? 'bg-slate-900' : 'bg-white'}`}>
+                                    <Shield size={80} className={`${isDark ? 'text-white' : 'text-emerald-600'}`} />
+                                </div>
                             </div>
                         </div>
-                    </div>
+                    )}
                 </div>
 
-                <div className="mt-16 bg-white rounded-2xl p-6 border border-slate-100 text-center">
-                    <p className="text-slate-500 text-sm">
-                        Questions about data safety? Reach out to <span className="font-bold text-emerald-600 underline cursor-pointer">krishyantra2408@gmail.com</span>
+                <div className="mt-12 text-center space-y-4">
+                    <div className={`w-12 h-0.5 mx-auto ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`} />
+                    <p className={`text-sm font-medium ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+                        {policy.content?.footer?.contact}
                     </p>
                 </div>
             </div>

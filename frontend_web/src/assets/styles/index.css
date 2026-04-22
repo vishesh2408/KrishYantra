@@ -6,7 +6,22 @@
  */
 @variant dark (&:where(.dark, .dark *));
 
-body {
-    font-family: 'Inter', sans-serif;
+html, body, #root {
+    min-width: 400px;
 }
 
+body {
+    font-family: 'Inter', sans-serif;
+    overflow-x: auto;
+}
+
+/* Utility to hide scrollbar but keep functionality */
+@layer utilities {
+    .hide-scrollbar::-webkit-scrollbar {
+        display: none;
+    }
+    .hide-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+    }
+}

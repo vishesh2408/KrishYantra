@@ -67,8 +67,11 @@ export const getFertilizerRecommendation = async (req, res, next) => {
 
         res.status(200).json({ success: true, data: result });
     } catch (error) {
-        console.error("Fertilizer Error:", error);
-        res.status(400).json({ success: false, error: error.message });
+        console.error("Fertilizer Recommendation Error:", error.response?.data || error.message);
+        res.status(error.response?.status || 500).json({ 
+            success: false, 
+            error: error.response?.data?.error || error.message 
+        });
     }
 };
 
@@ -114,7 +117,11 @@ export const getYieldOptions = async (req, res, next) => {
         const result = await aiService.getYieldOptions();
         res.status(200).json({ success: true, data: result });
     } catch (error) {
-        res.status(400).json({ success: false, error: error.message });
+        console.error("Yield Options Error:", error.response?.data || error.message);
+        res.status(error.response?.status || 503).json({ 
+            success: false, 
+            error: error.response?.data?.error || "AI Service is currently unavailable" 
+        });
     }
 };
 
@@ -157,7 +164,11 @@ export const detectDisease = async (req, res, next) => {
     } catch (error) {
         // Cleanup if error
         if (req.file) fs.unlink(req.file.path, () => {});
-        res.status(400).json({ success: false, error: error.message });
+        console.error("Disease Detection Error:", error.response?.data || error.message);
+        res.status(error.response?.status || 500).json({ 
+            success: false, 
+            error: error.response?.data?.error || error.message 
+        });
     }
 };
 
@@ -193,6 +204,10 @@ export const getPricePrediction = async (req, res, next) => {
         const result = await aiService.predictPrice(req.body);
         res.status(200).json({ success: true, data: result });
     } catch (error) {
-        res.status(400).json({ success: false, error: error.message });
+        console.error("Price Prediction Error:", error.response?.data || error.message);
+        res.status(error.response?.status || 500).json({ 
+            success: false, 
+            error: error.response?.data?.error || error.message 
+        });
     }
 };

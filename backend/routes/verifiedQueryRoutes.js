@@ -10,6 +10,6 @@ router.route('/')
 
 router.route('/:id')
     .put(protect, authorize('admin', 'agronomist'), updateQuery)
-    .delete(protect, authorize('admin'), deleteQuery);
+    .delete(protect, authorize('admin', 'agronomist'), deleteQuery);
 
 export default router;

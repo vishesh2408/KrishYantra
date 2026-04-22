@@ -23,7 +23,8 @@ import {
     MapPin,
     Moon,
     Sun,
-    ChevronRight
+    ChevronRight,
+    LayoutGrid
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import useAuth from '../../features/auth/hooks/useAuth';
@@ -90,11 +91,35 @@ const Navbar = () => {
             { name: t.cropAdvisor, icon: <Sprout size={18} />, href: '/crop-advisor' },
             { name: t.yieldPredictor, icon: <TrendingUp size={18} />, href: '/yield-predictor' },
             { name: t.diseaseDetect, icon: <Microscope size={18} />, href: '/disease-detection' },
-            { name: t.fertilizerPrediction || "Fertilizer Prediction", icon: <FlaskConical size={18} />, href: '/fertilizer-advisor' },
-            { name: t.precisionFarming, icon: <Droplets size={18} />, href: '/precision-farming' },
-            { name: t.marketInsights, icon: <BarChart3 size={18} />, href: '/market-insights' },
-            { name: t.myPlots || 'My Plots', icon: <MapPin size={18} />, href: '/my-plots' },
-            { name: t.analytics || 'Analytics', icon: <Activity size={18} />, href: '/analytics' },
+            { name: t.fertilizerPrediction, icon: <FlaskConical size={18} />, href: '/fertilizer-advisor' },
+            {
+                name: t.services,
+                isDropdown: true,
+                items: [
+                    { name: t.precisionFarming, icon: <Droplets size={16} />, href: '/precision-farming' },
+                    { name: t.marketInsights, icon: <BarChart3 size={16} />, href: '/market-insights' },
+                    { name: t.myPlots, icon: <MapPin size={16} />, href: '/my-plots' },
+                    { name: t.analytics, icon: <Activity size={16} />, href: '/analytics' },
+                ]
+            }
+        ];
+
+        // For logged in users, we now also use the dropdown to maintain consistency
+        const authenticatedFarmerLinks = [
+            { name: t.cropAdvisor, icon: <Sprout size={18} />, href: '/crop-advisor' },
+            { name: t.yieldPredictor, icon: <TrendingUp size={18} />, href: '/yield-predictor' },
+            { name: t.diseaseDetect, icon: <Microscope size={18} />, href: '/disease-detection' },
+            { name: t.fertilizerPrediction, icon: <FlaskConical size={18} />, href: '/fertilizer-advisor' },
+            {
+                name: t.services,
+                isDropdown: true,
+                items: [
+                    { name: t.precisionFarming, icon: <Droplets size={16} />, href: '/precision-farming' },
+                    { name: t.marketInsights, icon: <BarChart3 size={16} />, href: '/market-insights' },
+                    { name: t.myPlots, icon: <MapPin size={16} />, href: '/my-plots' },
+                    { name: t.analytics, icon: <Activity size={16} />, href: '/analytics' },
+                ]
+            }
         ];
 
         const agronomistLinks = [
@@ -103,13 +128,13 @@ const Navbar = () => {
 
         const adminLinks = [
             { name: t.adminDashboard || 'Admin Dashboard', icon: <ShieldCheck size={18} />, href: '/admin' },
-            { name: 'Applications', icon: <BarChart3 size={18} />, href: '#applications' },
         ];
 
         if (user?.role === 'agronomist') return agronomistLinks;
         if (user?.role === 'admin') return adminLinks;
+        if (user) return authenticatedFarmerLinks;
         return farmerLinks;
-    }, [user?.role, t]);
+    }, [user, t]);
 
     const handleLogoClick = useCallback(() => {
         if (user?.role === 'agronomist') navigate('/agronomist');
@@ -131,28 +156,59 @@ const Navbar = () => {
                     />
 
                     {/* Desktop Navigation */}
-                    <div className="hidden lg:flex items-center gap-0.5 xl:gap-1 flex-1 justify-center overflow-hidden">
+                    <div className="hidden lg:flex items-center gap-0.5 xl:gap-1 flex-grow justify-center px-4">
                         {navLinks.map((link, idx) => (
                             <motion.div
                                 key={link.name}
                                 initial={{ opacity: 0, y: -10 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ delay: idx * 0.1 }}
+                                className="relative group/nav"
                             >
-                                <Link
-                                    to={link.href}
-                                    className="flex items-center gap-1 xl:gap-2 px-1.5 xl:px-3 py-2 text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 font-bold transition-all rounded-xl hover:bg-emerald-50/50 dark:hover:bg-slate-800/50 relative group whitespace-nowrap text-xs xl:text-sm"
-                                >
-                                    <span className="text-emerald-500/50 group-hover:text-emerald-600 transition-colors">
-                                        {link.icon}
-                                    </span>
-                                    {link.name}
-                                    <motion.span
-                                        className="absolute bottom-1 left-3 right-3 h-0.5 bg-emerald-600 rounded-full origin-left"
-                                        initial={{ scaleX: 0 }}
-                                        whileHover={{ scaleX: 1 }}
-                                    />
-                                </Link>
+                                {link.isDropdown ? (
+                                    <>
+                                        <button className="flex items-center gap-1 xl:gap-2 px-1.5 xl:px-3 py-2 text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 font-bold transition-all rounded-xl hover:bg-emerald-50/50 dark:hover:bg-slate-800/50 relative group whitespace-nowrap text-xs xl:text-sm">
+                                            <span className="text-emerald-500/50 group-hover:text-emerald-600 transition-colors">
+                                                <LayoutGrid size={18} />
+                                            </span>
+                                            {link.name}
+                                            <ChevronRight size={12} className="rotate-90 group-hover:text-emerald-600 transition-transform duration-300" />
+                                        </button>
+
+                                        {/* Modern Dropdown Menu */}
+                                        <div className="absolute top-full left-1/2 -translate-x-1/2 pt-2 opacity-0 translate-y-2 pointer-events-none group-hover/nav:opacity-100 group-hover/nav:translate-y-0 group-hover/nav:pointer-events-auto transition-all duration-300 z-50">
+                                            <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-100 dark:border-slate-700 p-2 w-56">
+                                                {link.items.map((subItem) => (
+                                                    <Link
+                                                        key={subItem.name}
+                                                        to={subItem.href}
+                                                        className="flex items-center gap-3 px-4 py-2.5 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-emerald-50 dark:hover:bg-slate-700/50 hover:text-emerald-600 dark:hover:text-emerald-400 rounded-xl transition-all group/item"
+                                                    >
+                                                        <div className="text-emerald-500 group-hover/item:scale-110 transition-transform">
+                                                            {subItem.icon}
+                                                        </div>
+                                                        {subItem.name}
+                                                    </Link>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </>
+                                ) : (
+                                    <Link
+                                        to={link.href}
+                                        className="flex items-center gap-1 xl:gap-2 px-1.5 xl:px-3 py-2 text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 font-bold transition-all rounded-xl hover:bg-emerald-50/50 dark:hover:bg-slate-800/50 relative group whitespace-nowrap text-xs xl:text-sm"
+                                    >
+                                        <span className="text-emerald-500/50 group-hover:text-emerald-600 transition-colors">
+                                            {link.icon}
+                                        </span>
+                                        {link.name}
+                                        <motion.span
+                                            className="absolute bottom-1 left-3 right-3 h-0.5 bg-emerald-600 rounded-full origin-left"
+                                            initial={{ scaleX: 0 }}
+                                            whileHover={{ scaleX: 1 }}
+                                        />
+                                    </Link>
+                                )}
                             </motion.div>
                         ))}
                     </div>
@@ -161,7 +217,6 @@ const Navbar = () => {
                     <div className="hidden lg:flex items-center gap-1 xl:gap-4 ml-auto flex-shrink-0">
                         {user ? (
                             <>
-
                                 <div className="relative">
                                     <motion.button
                                         whileHover={{ scale: 1.05 }}
@@ -170,7 +225,11 @@ const Navbar = () => {
                                         className="w-10 h-10 rounded-full bg-emerald-100 dark:bg-slate-800 border-2 border-emerald-200 dark:border-slate-600 flex items-center justify-center text-emerald-700 dark:text-emerald-400 font-bold text-lg shadow-sm hover:shadow-md transition-all overflow-hidden"
                                     >
                                         {user?.photo && user.photo !== 'no-photo.jpg' ? (
-                                            <img src={user.photo} alt={user.name} className="w-full h-full object-cover" />
+                                            <img 
+                                                src={user.photo} 
+                                                alt={user.name} 
+                                                className="w-full h-full object-cover rounded-full" 
+                                            />
                                         ) : (
                                             user?.name?.charAt(0)
                                         )}
@@ -218,7 +277,7 @@ const Navbar = () => {
                                                         </button>
                                                     )}
 
-                                                    <button
+                                                     <button
                                                         onClick={(e) => {
                                                             e.stopPropagation();
                                                             toggleTheme();
@@ -232,6 +291,19 @@ const Navbar = () => {
                                                     </button>
 
                                                     <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            toggleLanguage();
+                                                        }}
+                                                        className="w-full flex items-center justify-between px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-emerald-600 rounded-xl transition-colors mb-1"
+                                                    >
+                                                        <div className="flex items-center gap-2">
+                                                            <Globe size={16} />
+                                                            {language === 'en' ? 'हिन्दी (Hindi)' : 'English'}
+                                                        </div>
+                                                    </button>
+
+                                                    <button
                                                         onClick={() => {
                                                             setIsProfileOpen(false);
                                                             navigate('/settings');
@@ -239,7 +311,7 @@ const Navbar = () => {
                                                         className="w-full flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-emerald-600 rounded-xl transition-colors mb-1"
                                                     >
                                                         <Settings size={16} />
-                                                        {translations?.settings?.title || "Settings"}
+                                                        {t.settings}
                                                     </button>
 
                                                     <button
@@ -261,7 +333,7 @@ const Navbar = () => {
                                     onClick={() => navigate('/login')}
                                     className="px-4 py-2 text-slate-600 font-bold hover:text-emerald-600 transition-colors text-sm"
                                 >
-                                    Log In
+                                    {t.login}
                                 </button>
                                 <motion.button
                                     whileHover={{ scale: 1.05 }}
@@ -269,7 +341,7 @@ const Navbar = () => {
                                     onClick={() => navigate('/register')}
                                     className="bg-emerald-600 text-white px-6 py-2.5 rounded-xl font-bold text-sm shadow-lg shadow-emerald-200 hover:bg-emerald-700 transition-colors"
                                 >
-                                    Join Now
+                                    {t.join}
                                 </motion.button>
                             </>
                         )}
@@ -358,7 +430,7 @@ const Navbar = () => {
                                                 onClick={() => setIsOpen(false)}
                                                 className="flex items-center gap-3 p-3 text-slate-600 hover:bg-slate-50 rounded-xl transition-colors font-medium"
                                             >
-                                                <User size={18} /> My Profile
+                                                <User size={18} /> {t.profile}
                                             </Link>
                                             {user?.role !== 'admin' && user?.role !== 'agronomist' && (
                                                 <Link
@@ -366,7 +438,7 @@ const Navbar = () => {
                                                     onClick={() => setIsOpen(false)}
                                                     className="flex items-center gap-3 p-3 text-slate-600 hover:bg-slate-50 rounded-xl transition-colors font-medium"
                                                 >
-                                                    <History size={18} /> My Activity
+                                                    <History size={18} /> {t.myActivity}
                                                 </Link>
                                             )}
                                             <button
@@ -375,7 +447,7 @@ const Navbar = () => {
                                             >
                                                 <div className="flex items-center gap-3">
                                                     {isDark ? <Sun size={18} /> : <Moon size={18} />}
-                                                    {isDark ? 'Light Mode' : 'Dark Mode'}
+                                                    {isDark ? t.lightMode : t.darkMode}
                                                 </div>
                                             </button>
                                             <Link
@@ -383,7 +455,7 @@ const Navbar = () => {
                                                 onClick={() => setIsOpen(false)}
                                                 className="flex items-center gap-3 p-3 text-slate-600 hover:bg-slate-50 rounded-xl transition-colors font-medium"
                                             >
-                                                <Settings size={18} /> Settings
+                                                <Settings size={18} /> {t.settings}
                                             </Link>
                                         </div>
                                     )}
@@ -396,13 +468,13 @@ const Navbar = () => {
                                         onClick={() => { navigate('/login'); setIsOpen(false); }}
                                         className="flex items-center justify-center gap-2 py-3 bg-slate-100 text-slate-700 rounded-xl font-bold text-sm"
                                     >
-                                        <LogIn size={16} /> Log In
+                                        <LogIn size={16} /> {t.login}
                                     </button>
                                     <button
                                         onClick={() => { navigate('/register'); setIsOpen(false); }}
                                         className="flex items-center justify-center gap-2 py-3 bg-emerald-600 text-white rounded-xl font-bold text-sm shadow-emerald-200 shadow-lg"
                                     >
-                                        <UserPlus size={16} /> Join
+                                        <UserPlus size={16} /> {t.join}
                                     </button>
                                 </div>
                             )}
@@ -419,20 +491,43 @@ const Navbar = () => {
                                      </button>
                                 </div>
                                 {navLinks.map((link) => (
-                                    <Link
-                                        key={link.name}
-                                        to={link.href}
-                                        onClick={() => setIsOpen(false)}
-                                        className="flex items-center justify-between p-3 text-slate-700 hover:bg-emerald-50 hover:text-emerald-600 rounded-xl transition-all group"
-                                    >
-                                        <div className="flex items-center gap-3">
-                                            <div className="bg-slate-50 p-2 rounded-lg group-hover:bg-white group-hover:shadow-sm transition-all text-emerald-600">
-                                                {link.icon}
+                                    <React.Fragment key={link.name}>
+                                        {link.isDropdown ? (
+                                            <div className="space-y-1">
+                                                <p className="px-3 py-2 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mt-4 mb-1">{link.name}</p>
+                                                {link.items.map((subItem) => (
+                                                    <Link
+                                                        key={subItem.name}
+                                                        to={subItem.href}
+                                                        onClick={() => setIsOpen(false)}
+                                                        className="flex items-center justify-between p-3 text-slate-700 hover:bg-emerald-50 hover:text-emerald-600 rounded-xl transition-all group"
+                                                    >
+                                                        <div className="flex items-center gap-3">
+                                                            <div className="bg-slate-50 p-2 rounded-lg group-hover:bg-white group-hover:shadow-sm transition-all text-emerald-600">
+                                                                {subItem.icon}
+                                                            </div>
+                                                            <span className="font-bold">{subItem.name}</span>
+                                                        </div>
+                                                        <ArrowRight size={16} className="opacity-0 group-hover:opacity-100 transition-opacity text-emerald-400" />
+                                                    </Link>
+                                                ))}
                                             </div>
-                                            <span className="font-bold">{link.name}</span>
-                                        </div>
-                                        <ArrowRight size={16} className="opacity-0 group-hover:opacity-100 transition-opacity text-emerald-400" />
-                                    </Link>
+                                        ) : (
+                                            <Link
+                                                to={link.href}
+                                                onClick={() => setIsOpen(false)}
+                                                className="flex items-center justify-between p-3 text-slate-700 hover:bg-emerald-50 hover:text-emerald-600 rounded-xl transition-all group"
+                                            >
+                                                <div className="flex items-center gap-3">
+                                                    <div className="bg-slate-50 p-2 rounded-lg group-hover:bg-white group-hover:shadow-sm transition-all text-emerald-600">
+                                                        {link.icon}
+                                                    </div>
+                                                    <span className="font-bold">{link.name}</span>
+                                                </div>
+                                                <ArrowRight size={16} className="opacity-0 group-hover:opacity-100 transition-opacity text-emerald-400" />
+                                            </Link>
+                                        )}
+                                    </React.Fragment>
                                 ))}
                             </nav>
 
@@ -442,7 +537,7 @@ const Navbar = () => {
                                         onClick={handleLogout}
                                         className="w-full flex items-center justify-center gap-2 py-3 text-red-500 bg-red-50 hover:bg-red-100 rounded-xl font-bold transition-all"
                                     >
-                                        <LogOut size={18} /> Logout
+                                        <LogOut size={18} /> {t.logout}
                                     </button>
                                 </div>
                             )}

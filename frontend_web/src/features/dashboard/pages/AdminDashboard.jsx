@@ -1,7 +1,8 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { Users, Activity, AlertTriangle, Shield, Trash2, Edit, Save, X, UploadCloud, Database, Play, Bug, MessageSquare, Settings, CheckCircle, Plus } from 'lucide-react';
+import { Users, Activity, AlertTriangle, Shield, Trash2, Edit, Save, X, UploadCloud, Database, Play, Bug, MessageSquare, Settings, CheckCircle, Plus, TrendingUp } from 'lucide-react';
+import { Skeleton } from 'boneyard-js/react';
 import { useToast } from '../../../context/ToastContext';
 import adminService from '../../../services/adminService';
 import agronomistService from '../../agronomist/services/agronomistService';
@@ -12,7 +13,7 @@ import ApplicationsChart from '../components/charts/ApplicationsChart';
 import RegionalProductivityChart from '../components/charts/RegionalProductivityChart';
 import AgriculturalTrendsChart from '../components/charts/AgriculturalTrendsChart';
 import ModelPerformanceChart from '../components/charts/ModelPerformanceChart';
-import SkeletonLoader from '../../../components/common/SkeletonLoader';
+import RadarLoader from '../../../components/common/RadarLoader';
 
 const StatCard = ({ label, value, icon, color }) => (
     <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm relative overflow-hidden group">
@@ -126,8 +127,11 @@ const VerifiedQueryRow = ({ query, onDelete }) => (
                 {query.category}
             </span>
         </td>
-        <td className="p-4 text-xs text-slate-500">
-            {query.trendScore}
+        <td className="p-4 text-xs font-black text-slate-400">
+            <div className="flex items-center gap-1">
+                <TrendingUp size={10} className="text-emerald-500" />
+                {query.trendScore || 0}
+            </div>
         </td>
         <td className="p-4">
             <button
@@ -178,6 +182,9 @@ const AdminDashboard = () => {
     const [bugs, setBugs] = useState([]);
     const [verifiedQueries, setVerifiedQueries] = useState([]);
     const [diseaseCures, setDiseaseCures] = useState([]);
+    const [legalContents, setLegalContents] = useState([]);
+    const [deletionRequests, setDeletionRequests] = useState([]);
+    const [alerts, setAlerts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [activeTab, setActiveTab] = useState('users');
     const [chatLimit, setChatLimit] = useState(2);
@@ -191,16 +198,40 @@ const AdminDashboard = () => {
     const [showAddCure, setShowAddCure] = useState(false);
     const [newCure, setNewCure] = useState({ diseaseName: '', displayName: '', treatment: '', cropType: 'Rice' });
 
+    // Legal Editor State
+    const [editingLegal, setEditingLegal] = useState(null);
+    const [legalJsonInput, setLegalJsonInput] = useState('');
+    const [faqItems, setFaqItems] = useState([]); // Specialized state for FAQ editing
+    const [newFaqItem, setNewFaqItem] = useState({ question: '', answer: '', icon: 'HelpCircle', color: '#10B981' });
+    const [showAddFaq, setShowAddFaq] = useState(false);
+
+    // Alert Form State
+    const [showAddAlert, setShowAddAlert] = useState(false);
+    const [newAlert, setNewAlert] = useState({ type: 'general', title: '', message: '', icon: 'Bell', priority: 0, language: 'en' });
+    const [editingAlertId, setEditingAlertId] = useState(null);
+
     const refreshData = useCallback(async () => {
         try {
-            const [usersRes, statsRes, appsRes, bugsRes, settingsRes, queriesRes, curesRes] = await Promise.all([
+            const [
+                usersRes,
+                statsRes,
+                appsRes,
+                bugsRes,
+                settingsRes,
+                queriesRes,
+                curesRes,
+                legalRes,
+                alertsRes
+            ] = await Promise.all([
                 adminService.getUsers(),
                 adminService.getSystemStats(),
                 agronomistService.getAllApplications(),
                 supportService.getBugs(),
                 adminService.getSettings(),
                 verifiedQueryService.getQueries(),
-                adminService.getDiseaseCures()
+                adminService.getDiseaseCures(),
+                adminService.getLegalContents(),
+                adminService.getAdminAlerts()
             ]);
 
             setUsers(usersRes.data.data);
@@ -210,6 +241,10 @@ const AdminDashboard = () => {
             setChatLimit(settingsRes.data.data.chatLimitPer24h);
             setVerifiedQueries(queriesRes.data.data);
             setDiseaseCures(curesRes.data.data);
+            setLegalContents(legalRes.data.data);
+            setAlerts(alertsRes.data.data);
+            const deletionRes = await adminService.getDeletionRequests();
+            setDeletionRequests(deletionRes.data.data);
         } catch (err) {
             console.error("Failed to load admin data", err);
         } finally {
@@ -225,11 +260,51 @@ const AdminDashboard = () => {
         if (location.hash === '#applications') setActiveTab('requests');
         if (location.hash === '#users') setActiveTab('users');
         if (location.hash === '#verified') setActiveTab('verified');
+        if (location.hash === '#faq') setActiveTab('faq'); // New Tab
         if (location.hash === '#ai') setActiveTab('ai');
         if (location.hash === '#system') setActiveTab('system');
         if (location.hash === '#bugs') setActiveTab('bugs');
         if (location.hash === '#cures') setActiveTab('cures');
+        if (location.hash === '#legal') setActiveTab('legal');
+        if (location.hash === '#alerts') setActiveTab('alerts');
     }, [location.hash]);
+
+    const handleAlertSave = async (e) => {
+        e.preventDefault();
+        try {
+            if (editingAlertId) {
+                await adminService.updateAlert(editingAlertId, newAlert);
+                showToast('Alert Updated', 'success');
+            } else {
+                await adminService.createAlert(newAlert);
+                showToast('Alert Created', 'success');
+            }
+            setNewAlert({ type: 'general', title: '', message: '', icon: 'Bell', priority: 0, language: 'en' });
+            setEditingAlertId(null);
+            setShowAddAlert(false);
+            refreshData();
+        } catch (err) {
+            showToast('Failed to save alert', 'error');
+        }
+    };
+
+    const handleAlertDelete = async (id) => {
+        if (!confirm('Are you sure you want to delete this alert?')) return;
+        try {
+            await adminService.deleteAlert(id);
+            showToast('Alert Deleted', 'success');
+            refreshData();
+        } catch (err) {
+            showToast('Failed to delete alert', 'error');
+        }
+    };
+
+    const handleEditAlert = (alert) => {
+        setNewAlert(alert);
+        setEditingAlertId(alert._id);
+        setShowAddAlert(true);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
 
     const handleUserUpdate = async (id, role) => {
         try {
@@ -331,13 +406,37 @@ const AdminDashboard = () => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
-    if (loading) return (
-        <div className="min-h-screen bg-slate-50 pt-24 px-6">
-            <div className="max-w-7xl mx-auto">
-                <SkeletonLoader count={5} />
-            </div>
-        </div>
-    );
+    const handleEditLegal = async (type) => {
+        try {
+            const res = await adminService.getLegalByType(type);
+            setEditingLegal(res.data.data);
+            setLegalJsonInput(JSON.stringify(res.data.data.content, null, 4));
+            window.scrollTo({ top: 300, behavior: 'smooth' });
+        } catch (err) {
+            showToast('Failed to load policy data', 'error');
+        }
+    };
+
+    const handleSaveLegal = async () => {
+        try {
+            const content = JSON.parse(legalJsonInput);
+            await adminService.updateLegalContent({
+                type: editingLegal.type,
+                title: editingLegal.title,
+                content,
+                version: (parseFloat(editingLegal.version) + 0.1).toFixed(1)
+            });
+            showToast('Cloud Policy Updated Successfully!', 'success');
+            setEditingLegal(null);
+            refreshData();
+        } catch (err) {
+            showToast('Invalid JSON format or Update error', 'error');
+        }
+    };
+
+    // Simplified loading: we use Skeletons now for sub-sections
+    // but keep RadarLoader for the very first mount if desired
+    // if (loading && users.length === 0) return <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6"><RadarLoader /></div>;
 
     return (
         <div className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-20">
@@ -352,17 +451,19 @@ const AdminDashboard = () => {
                 </header>
 
                 {/* Stats Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8">
-                    <StatCard label="Total Users" value={stats.users} icon={<Users size={32} />} color="text-blue-500" />
-                    <StatCard label="Verified Q&A" value={verifiedQueries.length} icon={<CheckCircle size={32} />} color="text-purple-500" />
-                    <StatCard label="Disease Cures" value={diseaseCures.length} icon={<Database size={32} />} color="text-emerald-500" />
-                    <StatCard label="Pending Requests" value={applications.length} icon={<AlertTriangle size={32} />} color="text-yellow-500" />
-                    <StatCard label="System Status" value={stats.systemHealth} icon={<Shield size={32} />} color="text-green-500" />
-                </div>
+                <Skeleton name="stats-grid" loading={loading} count={5}>
+                    <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8">
+                        <StatCard label="Total Users" value={stats.users} icon={<Users size={32} />} color="text-blue-500" />
+                        <StatCard label="Verified Q&A" value={verifiedQueries.length} icon={<CheckCircle size={32} />} color="text-purple-500" />
+                        <StatCard label="Disease Cures" value={diseaseCures.length} icon={<Database size={32} />} color="text-emerald-500" />
+                        <StatCard label="Pending Requests" value={applications.length} icon={<AlertTriangle size={32} />} color="text-yellow-500" />
+                        <StatCard label="System Status" value={stats.systemHealth} icon={<Shield size={32} />} color="text-green-500" />
+                    </div>
+                </Skeleton>
 
                 {/* Tabs */}
-                <div className="flex gap-4 border-b border-slate-200 mb-6 overflow-x-auto">
-                    {['users', 'verified', 'cures', 'requests', 'bugs', 'system', 'ai'].map(tab => (
+                <div className="flex gap-4 border-b border-slate-200 mb-6 overflow-x-auto hide-scrollbar">
+                    {['users', 'alerts', 'faq', 'verified', 'cures', 'legal', 'requests', 'bugs', 'system', 'ai'].map(tab => (
                         <button
                             key={tab}
                             onClick={() => setActiveTab(tab)}
@@ -371,20 +472,24 @@ const AdminDashboard = () => {
                                 : 'border-transparent text-slate-500 hover:text-slate-700'
                                 }`}
                         >
-                            {tab === 'users' ? 'User Management' :
-                                tab === 'verified' ? 'Researcher Q&A' :
-                                    tab === 'requests' ? 'Agronomist Requests' :
-                                        tab === 'bugs' ? 'Bug Reports' :
-                                            tab === 'cures' ? 'Disease Knowledge' :
-                                                tab === 'ai' ? 'AI & Datasets' :
-                                                    'System & Analytics'}
+                            {tab === 'users' ? 'Users' :
+                                tab === 'alerts' ? 'Alerts' :
+                                tab === 'faq' ? 'App FAQ' :
+                                tab === 'verified' ? 'verified Q&A' :
+                                    tab === 'legal' ? 'Legal Hub' :
+                                        tab === 'deletion-requests' ? <span className="flex items-center gap-2"><Trash2 size={16} /> Account Deletion</span> :
+                                            tab === 'bugs' ? 'Bugs' :
+                                            tab === 'cures' ? 'Cures' :
+                                                tab === 'ai' ? 'AI Control' :
+                                                    'Analytics'}
                         </button>
                     ))}
                 </div>
 
                 {/* Tab Content */}
-                <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden min-h-[400px]">
-                    {activeTab === 'users' && (
+                <Skeleton name="admin-content" loading={loading} count={1}>
+                    <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden min-h-[400px]">
+                        {activeTab === 'users' && (
                         <div className="overflow-x-auto">
                             <table className="w-full text-left">
                                 <thead className="bg-slate-50 text-slate-500 text-xs uppercase font-bold border-b border-slate-200">
@@ -401,6 +506,136 @@ const AdminDashboard = () => {
                                     ))}
                                 </tbody>
                             </table>
+                        </div>
+                    )}
+
+                    {activeTab === 'alerts' && (
+                        <div className="p-6">
+                            <div className="flex justify-between items-center mb-6">
+                                <div>
+                                    <h3 className="text-lg font-bold text-slate-900">Broadcast Alerts</h3>
+                                    <p className="text-slate-500 text-sm">Manage emergency banners and info flashes for mobile/web apps.</p>
+                                </div>
+                                <button onClick={() => { setShowAddAlert(!showAddAlert); setEditingAlertId(null); setNewAlert({ type: 'general', title: '', message: '', icon: 'Bell', priority: 0, language: 'en' }); }} className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded flex items-center gap-2 shadow-sm font-bold text-sm">
+                                    <Plus size={16} /> Create Alert
+                                </button>
+                            </div>
+
+                            {showAddAlert && (
+                                <form onSubmit={handleAlertSave} className="bg-slate-50 p-6 rounded-lg mb-6 border border-slate-200 animate-fade-in shadow-inner">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                        <div>
+                                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Alert Title</label>
+                                            <input
+                                                type="text"
+                                                className="bg-white border border-slate-300 rounded p-3 text-slate-900 w-full focus:ring-2 focus:ring-emerald-500 outline-none"
+                                                value={newAlert.title}
+                                                onChange={e => setNewAlert({ ...newAlert, title: e.target.value })}
+                                                required
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Type</label>
+                                            <select
+                                                className="bg-white border border-slate-300 rounded p-3 text-slate-900 w-full focus:ring-2 focus:ring-emerald-500 outline-none"
+                                                value={newAlert.type}
+                                                onChange={e => setNewAlert({ ...newAlert, type: e.target.value })}
+                                            >
+                                                <option value="general">General Info</option>
+                                                <option value="weather">Weather Alert</option>
+                                                <option value="sowing">Sowing Period</option>
+                                                <option value="market">Market Update</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                                        <div>
+                                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Language</label>
+                                            <select
+                                                className="bg-white border border-slate-300 rounded p-3 text-slate-900 w-full focus:ring-2 focus:ring-emerald-500 outline-none"
+                                                value={newAlert.language}
+                                                onChange={e => setNewAlert({ ...newAlert, language: e.target.value })}
+                                            >
+                                                <option value="en">English (EN)</option>
+                                                <option value="hi">Hindi (HI)</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Priority (Higher = Top)</label>
+                                            <input
+                                                type="number"
+                                                className="bg-white border border-slate-300 rounded p-3 text-slate-900 w-full focus:ring-2 focus:ring-emerald-500 outline-none"
+                                                value={newAlert.priority}
+                                                onChange={e => setNewAlert({ ...newAlert, priority: parseInt(e.target.value) })}
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Icon (Lucide)</label>
+                                            <select
+                                                className="bg-white border border-slate-300 rounded p-3 text-slate-900 w-full focus:ring-2 focus:ring-emerald-500 outline-none"
+                                                value={newAlert.icon}
+                                                onChange={e => setNewAlert({ ...newAlert, icon: e.target.value })}
+                                            >
+                                                <option value="Bell">Bell (Default)</option>
+                                                <option value="CloudRain">Rain (Weather)</option>
+                                                <option value="Sprout">Sprout (Sowing)</option>
+                                                <option value="TrendingUp">Trending (Market)</option>
+                                                <option value="AlertTriangle">Triangle (Emergency)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div className="mb-4">
+                                        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Message Content</label>
+                                        <textarea
+                                            className="bg-white border border-slate-300 rounded p-3 text-slate-900 w-full mb-4 h-24 focus:ring-2 focus:ring-emerald-500 outline-none"
+                                            value={newAlert.message}
+                                            onChange={e => setNewAlert({ ...newAlert, message: e.target.value })}
+                                            required
+                                        ></textarea>
+                                    </div>
+                                    <div className="flex justify-end gap-2">
+                                        <button type="button" onClick={() => setShowAddAlert(false)} className="px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 rounded text-slate-700 font-medium">Cancel</button>
+                                        <button type="submit" className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 rounded text-white font-bold shadow-sm">{editingAlertId ? 'Update Alert' : 'Save Alert'}</button>
+                                    </div>
+                                </form>
+                            )}
+
+                            <div className="overflow-x-auto border border-slate-200 rounded-lg">
+                                <table className="w-full text-left">
+                                    <thead className="bg-slate-50 text-slate-500 text-[10px] uppercase font-black border-b border-slate-200">
+                                        <tr>
+                                            <th className="p-4">Title & Language</th>
+                                            <th className="p-4">Message</th>
+                                            <th className="p-4">Priority</th>
+                                            <th className="p-4">Status</th>
+                                            <th className="p-4">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-100 italic text-sm">
+                                        {alerts.length > 0 ? alerts.map(alert => (
+                                            <tr key={alert._id} className="hover:bg-slate-50 transition-colors">
+                                                <td className="p-4">
+                                                    <div className="font-bold text-slate-900 truncate max-w-[150px]">{alert.title}</div>
+                                                    <div className="text-[10px] uppercase font-black text-emerald-600">{alert.language} • {alert.type}</div>
+                                                </td>
+                                                <td className="p-4 text-slate-500 line-clamp-1 max-w-xs">{alert.message}</td>
+                                                <td className="p-4 font-mono text-xs">{alert.priority}</td>
+                                                <td className="p-4">
+                                                    <span className={`px-2 py-0.5 rounded text-[10px] font-black uppercase ${alert.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-400'}`}>
+                                                        {alert.isActive ? 'Active' : 'Hidden'}
+                                                    </span>
+                                                </td>
+                                                <td className="p-4 flex gap-2">
+                                                    <button onClick={() => handleEditAlert(alert)} className="p-1.5 hover:bg-slate-100 text-slate-500 rounded"><Edit size={14} /></button>
+                                                    <button onClick={() => handleAlertDelete(alert._id)} className="p-1.5 hover:bg-red-50 text-red-400 rounded"><Trash2 size={14} /></button>
+                                                </td>
+                                            </tr>
+                                        )) : (
+                                            <tr><td colSpan="5" className="p-8 text-center text-slate-400">No alerts found. Create one above!</td></tr>
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
                     )}
 
@@ -439,15 +674,18 @@ const AdminDashboard = () => {
                                             <option value="market">Market</option>
                                         </select>
                                     </div>
-                                    <textarea
-                                        placeholder="Verified Answer"
-                                        className="bg-white border border-slate-300 rounded p-3 text-slate-900 w-full mb-4 h-24 focus:ring-2 focus:ring-emerald-500 outline-none"
-                                        value={newQuery.answer}
-                                        onChange={e => setNewQuery({ ...newQuery, answer: e.target.value })}
-                                        required
-                                    ></textarea>
+                                    <div className="mb-4">
+                                        <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Trend Priority (High Score = Trending)</label>
+                                        <input
+                                            type="number"
+                                            placeholder="Trend Score (0-100)"
+                                            className="bg-white border border-slate-300 rounded p-3 text-slate-900 w-full focus:ring-2 focus:ring-emerald-500 outline-none"
+                                            value={newQuery.trendScore}
+                                            onChange={e => setNewQuery({ ...newQuery, trendScore: parseInt(e.target.value) || 0 })}
+                                        />
+                                    </div>
                                     <div className="flex justify-end gap-2">
-                                        <button type="button" onClick={() => setShowAddQuery(false)} className="px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 rounded text-slate-700 font-medium">Cancel</button>
+                                        <button type="button" onClick={() => { setShowAddQuery(false); setNewQuery({ question: '', answer: '', category: 'general', trendScore: 50 }); }} className="px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 rounded text-slate-700 font-medium">Cancel</button>
                                         <button type="submit" className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 rounded text-white font-bold shadow-sm">Save Query</button>
                                     </div>
                                 </form>
@@ -597,6 +835,275 @@ const AdminDashboard = () => {
                         </div>
                     )}
 
+                    {activeTab === 'faq' && (
+                        <div className="p-6">
+                            <div className="flex justify-between items-center mb-8">
+                                <div>
+                                    <h3 className="text-xl font-black text-slate-900 tracking-tight uppercase text-xs">App Support FAQ Manager</h3>
+                                    <p className="text-slate-500 text-sm">Manage entries for the Help & Support section of both App & Web.</p>
+                                </div>
+                                <div className="flex gap-4">
+                                    <select 
+                                        className="bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm font-bold text-slate-700 outline-none"
+                                        onChange={async (e) => {
+                                            const type = 'faq';
+                                            const lang = e.target.value;
+                                            try {
+                                                const res = await adminService.getLegalByType(type, lang);
+                                                setEditingLegal(res.data.data);
+                                                setFaqItems(res.data.data.content?.faqs || []);
+                                            } catch (err) {
+                                                showToast(`FAQ for ${lang} not found. Create it in Legal Hub first.`, 'info');
+                                                setEditingLegal(null);
+                                                setFaqItems([]);
+                                            }
+                                        }}
+                                    >
+                                        <option value="">Select Language...</option>
+                                        <option value="en">English (EN)</option>
+                                        <option value="hi">Hindi (HI)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            {!editingLegal ? (
+                                <div className="text-center py-20 bg-slate-50 rounded-3xl border border-dashed border-slate-200">
+                                    <p className="text-slate-400 font-bold">Select a language to manage the FAQ items.</p>
+                                </div>
+                            ) : (
+                                <div className="space-y-6">
+                                    {/* Add New FAQ Item Form */}
+                                    <div className="bg-emerald-50/50 p-6 rounded-3xl border border-emerald-100 mb-8">
+                                        <h4 className="font-black text-emerald-800 text-xs uppercase tracking-widest mb-4">Add New FAQ Entry</h4>
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                            <input 
+                                                type="text"
+                                                placeholder="Question"
+                                                className="bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 w-full outline-none focus:ring-2 focus:ring-emerald-500"
+                                                value={newFaqItem.question}
+                                                onChange={e => setNewFaqItem({...newFaqItem, question: e.target.value})}
+                                            />
+                                            <div className="flex gap-2">
+                                                <select 
+                                                    className="bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 w-full outline-none focus:ring-2 focus:ring-emerald-500"
+                                                    value={newFaqItem.icon}
+                                                    onChange={e => setNewFaqItem({...newFaqItem, icon: e.target.value})}
+                                                >
+                                                    <option value="Sprout">Sprout (Farming)</option>
+                                                    <option value="HelpCircle">Question Mark</option>
+                                                    <option value="Shield">Shield (Security)</option>
+                                                    <option value="Zap">Lightning (Action)</option>
+                                                    <option value="MessageCircle">Message</option>
+                                                </select>
+                                                <input 
+                                                    type="color"
+                                                    className="w-16 h-12 p-1 bg-white border border-slate-200 rounded-xl cursor-pointer"
+                                                    value={newFaqItem.color}
+                                                    onChange={e => setNewFaqItem({...newFaqItem, color: e.target.value})}
+                                                />
+                                            </div>
+                                        </div>
+                                        <textarea 
+                                            placeholder="Detailed Answer"
+                                            className="bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 w-full h-24 outline-none focus:ring-2 focus:ring-emerald-500 mb-4"
+                                            value={newFaqItem.answer}
+                                            onChange={e => setNewFaqItem({...newFaqItem, answer: e.target.value})}
+                                        />
+                                        <button 
+                                            onClick={() => {
+                                                if(!newFaqItem.question || !newFaqItem.answer) return showToast('Fill all fields', 'warning');
+                                                setFaqItems([...faqItems, newFaqItem]);
+                                                setNewFaqItem({ question: '', answer: '', icon: 'HelpCircle', color: '#10B981' });
+                                                showToast('Item added to list (Unsaved)', 'info');
+                                            }}
+                                            className="bg-emerald-600 text-white px-6 py-3 rounded-xl font-black shadow-lg shadow-emerald-200 hover:scale-105 transition-transform"
+                                        >
+                                            Add to List
+                                        </button>
+                                    </div>
+
+                                    {/* FAQ Items List */}
+                                    <div className="grid grid-cols-1 gap-4">
+                                        {faqItems.map((item, idx) => (
+                                            <div key={idx} className="bg-white p-5 rounded-2xl border border-slate-100 flex items-center gap-6 group hover:border-emerald-200 transition-all shadow-sm">
+                                                <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: `${item.color}15`, color: item.color }}>
+                                                    <HelpCircle size={24} />
+                                                </div>
+                                                <div className="flex-1 min-w-0">
+                                                    <h5 className="font-bold text-slate-800 truncate">{item.question}</h5>
+                                                    <p className="text-slate-500 text-xs line-clamp-1">{item.answer}</p>
+                                                </div>
+                                                <button 
+                                                    onClick={() => setFaqItems(faqItems.filter((_, i) => i !== idx))}
+                                                    className="p-3 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
+                                                >
+                                                    <Trash2 size={18} />
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    {/* Action Footer */}
+                                    <div className="pt-8 border-t border-slate-100 flex justify-end gap-4">
+                                        <button 
+                                            onClick={async () => {
+                                                try {
+                                                    await adminService.updateLegalContent({
+                                                        type: 'faq',
+                                                        title: editingLegal.title,
+                                                        language: editingLegal.language,
+                                                        content: { faqs: faqItems },
+                                                        version: (parseFloat(editingLegal.version) + 0.1).toFixed(1)
+                                                    });
+                                                    showToast('FAQ Cloud Instance Updated!', 'success');
+                                                    refreshData();
+                                                } catch (err) {
+                                                    showToast('Update failed', 'error');
+                                                }
+                                            }}
+                                            className="bg-slate-900 text-white px-10 py-4 rounded-2xl font-black shadow-xl shadow-slate-200 hover:scale-105 transition-transform"
+                                        >
+                                            Sync FAQ to Cloud
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    {activeTab === 'legal' && (
+                        <div className="p-6">
+                            <div className="flex justify-between items-center mb-8">
+                                <div>
+                                    <h3 className="text-xl font-black text-slate-900 tracking-tight uppercase text-xs">Legal & Transparency Hub</h3>
+                                    <p className="text-slate-500 text-sm">Manage dynamic policies across Web & Mobile platforms from a single cloud instance.</p>
+                                </div>
+                                <div className="flex gap-2">
+                                     <span className="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border border-emerald-200">Cloud Sync Active</span>
+                                </div>
+                            </div>
+
+                            {editingLegal && (
+                                <div className="bg-slate-900 p-8 rounded-3xl border border-slate-800 shadow-2xl mb-12 animate-fade-in">
+                                    <div className="flex justify-between items-center mb-6">
+                                        <div>
+                                            <h4 className="text-white font-black text-lg">Editing: {editingLegal.title}</h4>
+                                            <p className="text-slate-400 text-xs mt-1">Direct JSON Manipulation • Type: {editingLegal.type}</p>
+                                        </div>
+                                        <button onClick={() => setEditingLegal(null)} className="text-slate-500 hover:text-white transition-colors">
+                                            <X size={24} />
+                                        </button>
+                                    </div>
+                                    <textarea
+                                        className="w-full h-[300px] bg-slate-950 text-emerald-400 font-mono text-sm p-6 rounded-2xl border border-slate-800 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none scrollbar-hide"
+                                        value={legalJsonInput}
+                                        onChange={(e) => setLegalJsonInput(e.target.value)}
+                                        spellCheck={false}
+                                    />
+                                    <div className="flex justify-end gap-3 mt-6">
+                                        <button 
+                                            onClick={() => setEditingLegal(null)}
+                                            className="px-6 py-3 bg-white/5 text-slate-300 hover:bg-white/10 rounded-xl font-bold transition-all"
+                                        >
+                                            Discard
+                                        </button>
+                                        <button 
+                                            onClick={handleSaveLegal}
+                                            className="px-6 py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-black shadow-xl shadow-emerald-900/20 transition-all flex items-center gap-2"
+                                        >
+                                            <UploadCloud size={20} />
+                                            Update Policy v{(parseFloat(editingLegal.version) + 0.1).toFixed(1)}
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                {legalContents.map((doc) => (
+                                    <div key={doc.type} className="bg-white p-6 rounded-2xl border border-slate-200 hover:border-emerald-500 transition-all group relative overflow-hidden">
+                                        <div className="flex justify-between items-start mb-4">
+                                            <div className="w-12 h-12 bg-slate-50 text-slate-400 group-hover:bg-emerald-50 group-hover:text-emerald-600 rounded-2xl flex items-center justify-center transition-colors">
+                                                <Shield size={24} />
+                                            </div>
+                                            <span className="text-[10px] font-black text-slate-400 bg-slate-100 px-2 py-1 rounded">v{doc.version}</span>
+                                        </div>
+                                        <h4 className="font-bold text-slate-900 mb-1">{doc.title}</h4>
+                                        <p className="text-xs text-slate-500 mb-6 truncate">Type: {doc.type}</p>
+                                        <button 
+                                            onClick={() => handleEditLegal(doc.type)}
+                                            className="w-full py-3 bg-slate-50 hover:bg-slate-900 hover:text-white text-slate-600 rounded-xl text-xs font-black uppercase tracking-widest transition-all"
+                                        >
+                                            Edit Policy
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    {activeTab === 'deletion-requests' && (
+                        <div className="p-6">
+                            <div className="mb-6">
+                                <h3 className="text-xl font-black text-slate-900 mb-2">Account Deletion Requests</h3>
+                                <p className="text-slate-500 text-sm font-medium">As per Play Store and Privacy policies, process these requests and verify identities before permanent wipe.</p>
+                            </div>
+                            
+                            <div className="overflow-x-auto border border-slate-100 rounded-2xl">
+                                <table className="w-full text-left">
+                                    <thead className="bg-slate-50 text-slate-500 text-[10px] uppercase font-black border-b border-slate-100">
+                                        <tr>
+                                            <th className="p-4">User Details</th>
+                                            <th className="p-4">Reason</th>
+                                            <th className="p-4">Status</th>
+                                            <th className="p-4">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-50">
+                                        {deletionRequests.length > 0 ? deletionRequests.map(req => (
+                                            <tr key={req._id}>
+                                                <td className="p-4">
+                                                    <div className="font-bold text-slate-900 text-sm">{req.userId?.name || 'Unknown User'}</div>
+                                                    <div className="text-[10px] text-slate-400 font-mono italic">{req.email}</div>
+                                                </td>
+                                                <td className="p-4">
+                                                    <div className="bg-amber-50 p-2 rounded-lg text-[11px] text-amber-900 border border-amber-100 line-clamp-2 max-w-xs">
+                                                        {req.reason}
+                                                    </div>
+                                                </td>
+                                                <td className="p-4">
+                                                    <span className={`px-2 py-1 rounded-full text-[9px] font-black uppercase tracking-widest ${
+                                                        req.status === 'pending' ? 'bg-yellow-100 text-yellow-700' : 
+                                                        req.status === 'processed' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'
+                                                    }`}>
+                                                        {req.status}
+                                                    </span>
+                                                </td>
+                                                <td className="p-4">
+                                                    {req.status === 'pending' && (
+                                                        <button 
+                                                            onClick={async () => {
+                                                                if(confirm('Verify and process deletion?')) {
+                                                                    await adminService.updateDeletionRequestStatus(req._id, 'processed');
+                                                                    refreshData();
+                                                                    showToast('Request processed', 'success');
+                                                                }
+                                                            }}
+                                                            className="text-[10px] font-black uppercase tracking-widest bg-emerald-600 text-white px-3 py-1.5 rounded-lg hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-200"
+                                                        >
+                                                            Process
+                                                        </button>
+                                                    )}
+                                                </td>
+                                            </tr>
+                                        )) : (
+                                            <tr><td colSpan="4" className="p-8 text-center text-slate-400 italic text-sm">No removal requests found</td></tr>
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    )}
+
                     {activeTab === 'ai' && (
                         <div className="p-6">
                             <div className="grid md:grid-cols-2 gap-8">
@@ -719,6 +1226,7 @@ const AdminDashboard = () => {
                         </div>
                     )}
                 </div>
+                </Skeleton>
             </div>
         </div>
     );

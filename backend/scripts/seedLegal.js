@@ -230,16 +230,18 @@ const seedLegal = async () => {
         console.log('✅ Connected to MongoDB for seeding legal content');
 
         for (const item of legalData) {
+            const lang = item.language || 'en';
             await LegalContent.findOneAndUpdate(
-                { type: item.type },
+                { type: item.type, language: lang },
                 {
                     ...item,
+                    language: lang,
                     version: '1.2.8',
                     updatedAt: new Date()
                 },
                 { upsert: true, new: true }
             );
-            console.log(`📄 Seeded/Updated: ${item.type}`);
+            console.log(`📄 Seeded/Updated: ${item.type} (${lang})`);
         }
 
         console.log('✨ Legal content seeding complete');

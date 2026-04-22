@@ -5,7 +5,7 @@
   "main": "server.js",
   "type": "module",
   "scripts": {
-    "start": "node server.js",
+    "start": "nodemon server.js",
     "dev": "nodemon server.js",
     "seed-disease": "node scripts/seed_disease_knowledge.js"
   },
@@ -29,6 +29,7 @@
     "pytest": "^1.0.0",
     "redis": "^5.10.0",
     "requests": "^0.3.0",
+    "socket.io": "^4.8.3",
     "xss-clean": "^0.1.4"
   },
   "devDependencies": {

@@ -1,6 +1,9 @@
-import React, { createContext, useState, useEffect } from 'react';
+import React, { createContext, useState, useEffect, useRef } from 'react';
 import authService from '../services/authService';
 import { useToast } from '../../../context/ToastContext';
+import { io } from 'socket.io-client';
+
+const SOCKET_URL = 'http://localhost:5000'; // Default backend URL
 
 export const AuthContext = createContext();
 
@@ -12,35 +15,74 @@ export const AuthProvider = ({ children }) => {
     const { showToast } = useToast();
 
     // Check if user is logged in
-    useEffect(() => {
-        const checkUserLoggedIn = async () => {
-            const token = localStorage.getItem('token');
-            if (token) {
-                try {
-                    const res = await authService.getCurrentUser();
-                    setUser(res.data.data);
-                } catch (err) {
-                    console.error("Auth check failed:", err);
-                    
-                    // Modern Error Handling for Connection Failure
-                    if (err.message === 'Network Error' || !err.response) {
-                        showToast("System Core Offline: The backend server is unreachable. Please ensure it is started.", "error", 10000);
-                        // Don't clear session on network error, server might be transiently down
-                        setLoading(false);
-                        return;
-                    }
-
-                    if (err.response.status === 401) {
-                        localStorage.removeItem('token');
-                        setUser(null);
-                    }
+    const checkUserLoggedIn = async () => {
+        const token = localStorage.getItem('token');
+        if (token) {
+            try {
+                const res = await authService.getCurrentUser();
+                setUser(res.data.data);
+            } catch (err) {
+                console.error("Auth check failed:", err);
+                if (err.response?.status === 401) {
+                    localStorage.removeItem('token');
+                    setUser(null);
                 }
             }
-            setLoading(false);
+        }
+        setLoading(false);
+    };
+
+    useEffect(() => {
+        checkUserLoggedIn();
+
+        // Focus Revalidation
+        const handleFocus = () => {
+            if (document.visibilityState === 'visible') {
+                checkUserLoggedIn();
+            }
         };
 
-        checkUserLoggedIn();
+        window.addEventListener('focus', handleFocus);
+        document.addEventListener('visibilitychange', handleFocus);
+
+        return () => {
+            window.removeEventListener('focus', handleFocus);
+            document.removeEventListener('visibilitychange', handleFocus);
+        };
     }, []);
+
+    const socket = useRef(null);
+
+    // Socket.io Real-time Sync
+    useEffect(() => {
+        // Only initialize if we have a user and no socket exists
+        if (user && !socket.current) {
+            socket.current = io(SOCKET_URL, {
+                transports: ['websocket'],
+                autoConnect: true
+            });
+            
+            socket.current.on('connect', () => {
+                socket.current.emit('join', user._id);
+            });
+
+            socket.current.on('USER_UPDATED', (updatedUser) => {
+                setUser(prev => ({
+                    ...prev,
+                    ...updatedUser
+                }));
+                showToast("Profile information synced", "info");
+            });
+        }
+
+        // Cleanup: Only disconnect if the USER log out (user becomes null)
+        return () => {
+            if (!user && socket.current) {
+                socket.current.disconnect();
+                socket.current = null;
+            }
+        };
+    }, [user?._id]); // Only re-run if the logged-in user changes
 
     // Register User
     const register = async (userData) => {
@@ -213,6 +255,23 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
+    // Update Profile
+    const updateProfile = async (userData) => {
+        setLoading(true);
+        setError(null);
+        try {
+            const res = await authService.updateDetails(userData);
+            setUser(res.data.data);
+            setLoading(false);
+            return { success: true };
+        } catch (err) {
+            const errorMsg = err.response?.data?.error || 'Profile update failed';
+            setError(errorMsg);
+            setLoading(false);
+            return { success: false, error: errorMsg };
+        }
+    };
+
     return (
         <AuthContext.Provider
             value={{
@@ -227,6 +286,7 @@ export const AuthProvider = ({ children }) => {
                 logout,
                 forgotPassword,
                 resetPassword,
+                updateProfile,
             }}
         >
             {children}

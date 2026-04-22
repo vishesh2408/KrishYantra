@@ -1,4 +1,5 @@
 import * as authService from '../services/authService.js';
+import { emitToUser } from '../utils/socket.js';
 
 // @desc    Register user
 // @route   POST /api/auth/register
@@ -126,6 +127,30 @@ export const googleAuth = async (req, res, next) => {
         }
 
         sendTokenResponse(result.user, 200, res, result.role);
+    } catch (err) {
+        res.status(400).json({ success: false, error: err.message });
+    }
+};
+
+// @desc    Update user details
+// @route   PUT /api/auth/updatedetails
+// @access  Private
+export const updateDetails = async (req, res, next) => {
+    try {
+        const fieldsToUpdate = {
+            name: req.body.name,
+            photo: req.body.photo // Base64 or URL
+        };
+
+        const user = await authService.updateUserDetails(req.user.id, fieldsToUpdate);
+        
+        // Emit real-time update
+        emitToUser(req.user.id, 'USER_UPDATED', user);
+        
+        res.status(200).json({
+            success: true,
+            data: user
+        });
     } catch (err) {
         res.status(400).json({ success: false, error: err.message });
     }

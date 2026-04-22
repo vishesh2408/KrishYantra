@@ -31,6 +31,7 @@ const DataSafety = lazy(() => import('../pages/legal/DataSafety'));
 const TermsOfService = lazy(() => import('../pages/legal/TermsOfService'));
 const TargetAudience = lazy(() => import('../pages/legal/TargetAudience'));
 const AccountDeletion = lazy(() => import('../pages/legal/AccountDeletion'));
+const FAQ = lazy(() => import('../pages/legal/FAQ'));
 
 import SkeletonLoader from '../components/common/SkeletonLoader';
 
@@ -52,20 +53,21 @@ const AppRoutes = () => {
                     <Route path="/forgot-password" element={<ForgotPassword />} />
                     <Route path="/reset-password/:token" element={<ResetPassword />} />
 
-                    {/* Dashboard Routes - Protected */}
-                    <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-                    <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+                    {/* Dashboard Routes */}
+                    <Route path="/landing" element={<Dashboard />} />
+                    <Route path="/" element={<Dashboard />} />
+                    <Route path="/dashboard" element={<Dashboard />} />
 
-                    {/* Feature Routes - AI Tools Consolidated (Public Access) */}
-                    <Route path="/ai-tools" element={<AiToolsPage />} />
-                    <Route path="/crop-advisor" element={<AiToolsPage />} />
-                    <Route path="/fertilizer-advisor" element={<AiToolsPage />} />
-                    <Route path="/yield-predictor" element={<AiToolsPage />} />
-                    <Route path="/disease-detection" element={<AiToolsPage />} />
+                    {/* Feature Routes - AI Tools Consolidated (Protected Access) */}
+                    <Route path="/ai-tools" element={<ProtectedRoute><AiToolsPage /></ProtectedRoute>} />
+                    <Route path="/crop-advisor" element={<ProtectedRoute><AiToolsPage /></ProtectedRoute>} />
+                    <Route path="/fertilizer-advisor" element={<ProtectedRoute><AiToolsPage /></ProtectedRoute>} />
+                    <Route path="/yield-predictor" element={<ProtectedRoute><AiToolsPage /></ProtectedRoute>} />
+                    <Route path="/disease-detection" element={<ProtectedRoute><AiToolsPage /></ProtectedRoute>} />
 
-                    <Route path="/precision-farming" element={<PrecisionFarming />} />
-                    <Route path="/market-insights" element={<MarketInsights />} />
-                    
+                    <Route path="/precision-farming" element={<ProtectedRoute><PrecisionFarming /></ProtectedRoute>} />
+                    <Route path="/market-insights" element={<ProtectedRoute><MarketInsights /></ProtectedRoute>} />
+
                     {/* Protected User Action Routes */}
                     <Route path="/my-plots" element={<ProtectedRoute><MyPlots /></ProtectedRoute>} />
                     <Route path="/history" element={<ProtectedRoute><MyHistory /></ProtectedRoute>} />
@@ -79,6 +81,7 @@ const AppRoutes = () => {
                     <Route path="/terms-of-service" element={<TermsOfService />} />
                     <Route path="/target-audience" element={<TargetAudience />} />
                     <Route path="/delete-account" element={<AccountDeletion />} />
+                    <Route path="/faq" element={<FAQ />} />
 
                     {/* Protected Routes */}
                     <Route

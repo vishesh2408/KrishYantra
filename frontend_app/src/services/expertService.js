@@ -31,7 +31,14 @@ const submitReview = async (reviewData) => {
     return response.data;
 };
 
+const getExpertStats = async () => {
+    const headers = await getAuthHeader();
+    const response = await axios.get(`${API_URL}/stats`, { headers });
+    return response.data.data;
+};
+
 export default {
     getPendingReviews,
-    submitReview
+    submitReview,
+    getExpertStats
 };

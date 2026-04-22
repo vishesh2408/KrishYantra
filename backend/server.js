@@ -11,6 +11,8 @@ import mongoSanitize from 'mongo-sanitize';
 // xss-clean and hpp are NOT compatible with Express 5 (they reassign req.query which is read-only)
 // Using inline sanitization for req.body instead
 import rateLimit from 'express-rate-limit';
+import { createServer } from 'http';
+import * as socketIO from './utils/socket.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -33,15 +35,16 @@ import settingsRoutes from './routes/settingsRoutes.js';
 import imdRoutes from './routes/imdRoutes.js';
 import plotRoutes from './routes/plotRoutes.js';
 import legalRoutes from './routes/legalRoutes.js';
+import alertRoutes from './routes/alertRoutes.js';
 import { seedDiseaseCures } from './utils/seedCures.js';
 
 dotenv.config();
 
 
-// Use WEB_CONCURRENCY (set by Render) or fallback to CPU count for local dev
-const totalCPUs = parseInt(process.env.WEB_CONCURRENCY) || os.cpus().length;
+// Use WEB_CONCURRENCY (set by Render) or fallback to 1 for local dev to avoid Socket.io issues
+const totalCPUs = parseInt(process.env.WEB_CONCURRENCY) || (process.env.NODE_ENV === 'production' ? os.cpus().length : 1);
 
-if (cluster.isPrimary) {
+if (cluster.isPrimary && totalCPUs > 1) {
   console.log(`🚀 Primary Process ${process.pid} is running`);
   console.log(`🔥 Forking ${totalCPUs} workers for Load Balancing...`);
 
@@ -55,11 +58,10 @@ if (cluster.isPrimary) {
     console.warn(`❌ Worker ${worker.process.pid} died. Restarting...`);
     cluster.fork();
   });
-
 } else {
-  // WORKER PROCESS
-  const app = express();
-  const PORT = process.env.PORT || 5000;
+    // If not primary or totalCPUs is 1, continue with server initialization
+    const app = express();
+    const PORT = process.env.PORT || 5000;
   const FRONTEND_URI = process.env.FRONTEND_URI || 'http://localhost:5173';
 
   // Middleware
@@ -71,7 +73,8 @@ if (cluster.isPrimary) {
     origin: true, // Allow all origins for development
     credentials: true
   }));
-  app.use(express.json());
+  app.use(express.json({ limit: '50mb' }));
+  app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
   // Data Sanitization against NoSQL Injection
   app.use((req, res, next) => {
@@ -159,13 +162,19 @@ if (cluster.isPrimary) {
   app.use('/api/imd', imdRoutes);
   app.use('/api/plots', plotRoutes);
   app.use('/api/legal', legalRoutes);
+  app.use('/api/alerts', alertRoutes);
 
   app.get('/', (req, res) => {
     res.send(`API is running on Worker ${process.pid}`);
   });
 
   // Start Server
-  app.listen(PORT, () => {
-    console.log(`🚀 Worker ${process.pid} started on port ${PORT}`);
+  const httpServer = createServer(app);
+  
+  // Initialize Socket.io
+  socketIO.init(httpServer);
+
+  httpServer.listen(PORT, () => {
+    console.log(`🚀 Worker ${process.pid} started on port ${PORT} with Real-time Sync`);
   });
 }

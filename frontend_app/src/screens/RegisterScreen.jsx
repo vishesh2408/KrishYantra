@@ -114,7 +114,7 @@ const RegisterScreen = ({ navigation }) => {
                             onChangeText={setOtp}
                             maxLength={6}
                             keyboardType="number-pad"
-                            style={tw`text-center tracking-[8px] text-2xl font-black`}
+                            style={[tw`text-center text-2xl font-black`, { letterSpacing: 8 }]}
                         />
 
                         <Button

@@ -7,7 +7,8 @@ import {
   resetPassword,
   updatePassword,
   verifyEmail,
-  googleAuth
+  googleAuth,
+  updateDetails
 } from '../controllers/authController.js';
 import { protect } from '../middleware/authMiddleware.js';
 
@@ -21,5 +22,6 @@ router.get('/me', protect, getMe);
 router.post('/forgotpassword', forgotPassword);
 router.put('/resetpassword', resetPassword);
 router.put('/updatepassword', protect, updatePassword);
+router.put('/updatedetails', protect, updateDetails);
 
 export default router;

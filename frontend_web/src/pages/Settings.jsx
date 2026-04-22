@@ -4,7 +4,7 @@ import {
     Settings as SettingsIcon, Moon, Sun, MapPin, Shield, HelpCircle,
     Bell, Thermometer, Lock, ChevronRight, RotateCcw, Globe,
     Mail, Eye, EyeOff, Save, ExternalLink, MessageCircle, FileText,
-    Smartphone, Monitor, Trash2, Download
+    Smartphone, Monitor, Trash2, Download, Scale
 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useSettings } from '../context/SettingsContext';
@@ -70,6 +70,8 @@ const Settings = () => {
     const { showToast } = useToast();
     const { user } = useAuth();
     const navigate = useNavigate();
+    const t = translations?.settings || {};
+    const common = translations?.forms?.common || {};
     const [showPasswordForm, setShowPasswordForm] = useState(false);
     const [passwordData, setPasswordData] = useState({ current: '', new: '', confirm: '' });
     const [showPassword, setShowPassword] = useState(false);
@@ -108,8 +110,8 @@ const Settings = () => {
                             <SettingsIcon size={24} className="text-white" />
                         </div>
                         <div>
-                            <h1 className="text-2xl font-black text-slate-800">Settings</h1>
-                            <p className="text-sm text-slate-400">Customize your KrisYantra experience</p>
+                            <h1 className="text-2xl font-black text-slate-800">{t.title}</h1>
+                            <p className="text-sm text-slate-400">{t.subtitle}</p>
                         </div>
                     </div>
                 </motion.div>
@@ -117,18 +119,18 @@ const Settings = () => {
                 <div className="space-y-5">
 
                     {/* ═══ APPEARANCE ═══ */}
-                    <SectionCard title="Appearance" icon={Monitor}>
+                    <SectionCard title={t.sections?.appearance || "Appearance"} icon={Monitor}>
                         <SettingRow
                             icon={isDark ? Moon : Sun}
-                            label="Dark Mode"
-                            description={isDark ? 'Currently using dark theme' : 'Currently using light theme'}
+                            label={t.labels?.darkMode || "Dark Mode"}
+                            description={isDark ? (t.labels?.darkDesc || 'Currently using dark theme') : (t.labels?.lightDesc || 'Currently using light theme')}
                         >
                             <ToggleSwitch enabled={isDark} onToggle={toggleTheme} />
                         </SettingRow>
                         <SettingRow
                             icon={Thermometer}
-                            label="Temperature Unit"
-                            description="Used across weather displays"
+                            label={t.labels?.tempUnit || "Temperature Unit"}
+                            description={t.labels?.tempDesc || "Used across weather displays"}
                         >
                             <select
                                 value={settings.temperatureUnit}
@@ -141,8 +143,8 @@ const Settings = () => {
                         </SettingRow>
                         <SettingRow
                             icon={Globe}
-                            label="App Language"
-                            description="Choose your preferred language"
+                            label={t.labels?.appLang || "App Language"}
+                            description={t.labels?.langDesc || "Choose your preferred language"}
                         >
                             <button
                                 onClick={toggleLanguage}
@@ -154,11 +156,11 @@ const Settings = () => {
                     </SectionCard>
 
                     {/* ═══ LOCATION ═══ */}
-                    <SectionCard title="Location" icon={MapPin}>
+                    <SectionCard title={t.sections?.location || "Location"} icon={MapPin}>
                         <SettingRow
                             icon={Globe}
-                            label="Auto-Detect Location"
-                            description="Use browser geolocation for weather & farming data"
+                            label={t.labels?.autoLoc || "Auto-Detect Location"}
+                            description={t.labels?.autoLocDesc || "Use browser geolocation for weather & farming data"}
                         >
                             <ToggleSwitch
                                 enabled={settings.autoDetectLocation}
@@ -167,7 +169,7 @@ const Settings = () => {
                         </SettingRow>
                         <SettingRow
                             icon={MapPin}
-                            label="Default Location"
+                            label={t.labels?.defLoc || "Default Location"}
                             description={settings.defaultLocation?.name || 'New Delhi, India'}
                         >
                             <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full">
@@ -177,11 +179,11 @@ const Settings = () => {
                     </SectionCard>
 
                     {/* ═══ SECURITY ═══ */}
-                    <SectionCard title="Security" icon={Shield}>
+                    <SectionCard title={t.sections?.security || "Security"} icon={Shield}>
                         <SettingRow
                             icon={Lock}
-                            label="Change Password"
-                            description="Update your account password"
+                            label={t.labels?.changePass || "Change Password"}
+                            description={t.labels?.passDesc || "Update your account password"}
                             onClick={() => setShowPasswordForm(!showPasswordForm)}
                         />
 
@@ -197,7 +199,7 @@ const Settings = () => {
                                         <div className="relative">
                                             <input
                                                 type={showPassword ? 'text' : 'password'}
-                                                placeholder="Current Password"
+                                                placeholder={t.placeholders?.currentPass || "Current Password"}
                                                 value={passwordData.current}
                                                 onChange={(e) => setPasswordData({ ...passwordData, current: e.target.value })}
                                                 className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-500"
@@ -205,14 +207,14 @@ const Settings = () => {
                                         </div>
                                         <input
                                             type={showPassword ? 'text' : 'password'}
-                                            placeholder="New Password"
+                                            placeholder={t.placeholders?.newPass || "New Password"}
                                             value={passwordData.new}
                                             onChange={(e) => setPasswordData({ ...passwordData, new: e.target.value })}
                                             className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-500"
                                         />
                                         <input
                                             type={showPassword ? 'text' : 'password'}
-                                            placeholder="Confirm New Password"
+                                            placeholder={t.placeholders?.confirmPass || "Confirm New Password"}
                                             value={passwordData.confirm}
                                             onChange={(e) => setPasswordData({ ...passwordData, confirm: e.target.value })}
                                             className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-500"
@@ -223,13 +225,13 @@ const Settings = () => {
                                                 className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-600"
                                             >
                                                 {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
-                                                {showPassword ? 'Hide' : 'Show'}
+                                                {showPassword ? (t.actions?.hide || 'Hide') : (t.actions?.show || 'Show')}
                                             </button>
                                             <button
                                                 onClick={handlePasswordChange}
                                                 className="bg-emerald-600 text-white text-sm font-bold px-5 py-2 rounded-xl hover:bg-emerald-700 transition-colors flex items-center gap-2"
                                             >
-                                                <Save size={14} /> Update
+                                                <Save size={14} /> {t.actions?.update || "Update"}
                                             </button>
                                         </div>
                                     </div>
@@ -239,8 +241,8 @@ const Settings = () => {
 
                         <SettingRow
                             icon={Shield}
-                            label="Two-Factor Authentication"
-                            description={settings.twoFactorEnabled ? 'Active — Extra layer of security' : 'Disabled — Enable for extra protection'}
+                            label={t.labels?.twoFactor || "Two-Factor Authentication"}
+                            description={settings.twoFactorEnabled ? (t.labels?.twoFactorDesc || 'Active — Extra layer of security') : (t.labels?.twoFactorOff || 'Disabled — Enable for extra protection')}
                         >
                             <ToggleSwitch
                                 enabled={settings.twoFactorEnabled}
@@ -256,8 +258,8 @@ const Settings = () => {
 
                         <SettingRow
                             icon={Mail}
-                            label="Login Notifications"
-                            description="Get email alerts for new logins"
+                            label={t.labels?.loginNotif || "Login Notifications"}
+                            description={t.labels?.loginNotifDesc || "Get email alerts for new logins"}
                         >
                             <ToggleSwitch
                                 enabled={settings.loginNotifications}
@@ -267,36 +269,22 @@ const Settings = () => {
                     </SectionCard>
 
                     {/* ═══ DATA & PRIVACY ═══ */}
-                    <SectionCard title="Data & Privacy" icon={Shield}>
-                        <SettingRow
-                            icon={Download}
-                            label="Export My Data"
-                            description="Download a copy of your records (JSON)"
-                            onClick={() => {
-                                const data = JSON.stringify({ user, plots: [], history: [] }, null, 2);
-                                const blob = new Blob([data], { type: 'application/json' });
-                                const url = URL.createObjectURL(blob);
-                                const a = document.createElement('a');
-                                a.href = url;
-                                a.download = `krishyantra_data_${new Date().toISOString().split('T')[0]}.json`;
-                                a.click();
-                                showToast('Data export started!', 'success');
-                            }}
-                        />
+                    <SectionCard title={t.sections?.privacy || "Data & Privacy"} icon={Shield}>
+
                         <SettingRow
                             icon={Eye}
-                            label="Permission Guide"
-                            description="How we use Camera & Location"
+                            label={t.labels?.permGuide || "Permission Guide"}
+                            description={t.labels?.permDesc || "How we use Camera & Location"}
                             onClick={() => showToast('We use Camera for Disease Detection & Location for Precision Farming. See Privacy Policy.', 'info')}
                         />
                     </SectionCard>
 
                     {/* ═══ NOTIFICATIONS ═══ */}
-                    <SectionCard title="Notifications" icon={Bell}>
+                    <SectionCard title={t.sections?.notifications || "Notifications"} icon={Bell}>
                         <SettingRow
                             icon={Bell}
-                            label="Weather Alerts"
-                            description="Get notified about severe weather"
+                            label={t.labels?.weatherAlerts || "Weather Alerts"}
+                            description={t.labels?.weatherDesc || "Get notified about severe weather"}
                         >
                             <ToggleSwitch
                                 enabled={settings.weatherAlerts}
@@ -305,8 +293,8 @@ const Settings = () => {
                         </SettingRow>
                         <SettingRow
                             icon={Bell}
-                            label="Market Updates"
-                            description="Crop price change notifications"
+                            label={t.labels?.marketUpdates || "Market Updates"}
+                            description={t.labels?.marketDesc || "Crop price change notifications"}
                         >
                             <ToggleSwitch
                                 enabled={settings.marketUpdates}
@@ -315,8 +303,8 @@ const Settings = () => {
                         </SettingRow>
                         <SettingRow
                             icon={Bell}
-                            label="Crop Reminders"
-                            description="Seasonal farming reminders"
+                            label={t.labels?.cropReminders || "Crop Reminders"}
+                            description={t.labels?.cropDesc || "Seasonal farming reminders"}
                         >
                             <ToggleSwitch
                                 enabled={settings.cropReminders}
@@ -326,45 +314,57 @@ const Settings = () => {
                     </SectionCard>
 
                     {/* ═══ HELP & SUPPORT ═══ */}
-                    <SectionCard title="Help & Support" icon={HelpCircle}>
+                    <SectionCard title={t.sections?.support || "Help & Support"} icon={HelpCircle}>
                         <SettingRow
                             icon={MessageCircle}
-                            label="Contact Support"
-                            description="Get help from our team"
+                            label={t.labels?.contact || "Contact Support"}
+                            description={t.labels?.contactDesc || "Get help from our team"}
                             onClick={() => window.open('mailto:krishyantra2408@gmail.com', '_blank')}
                         />
                         <SettingRow
                             icon={FileText}
-                            label="FAQ"
-                            description="Frequently asked questions"
-                            onClick={() => showToast('FAQ page coming soon!', 'info')}
+                            label={t.labels?.faq || "FAQ"}
+                            description={t.labels?.faqDesc || "Frequently asked questions"}
+                            onClick={() => navigate('/faq')}
                         />
                         <SettingRow
                             icon={ExternalLink}
-                            label="Privacy Policy"
-                            description="How we handle your data"
+                            label={t.labels?.privacy || "Privacy Policy"}
+                            description={t.labels?.privacyDesc || "How we handle your data"}
                             onClick={() => navigate('/privacy-policy')}
                         />
                         <SettingRow
+                            icon={Shield}
+                            label={t.labels?.dataSafety || "Data Safety"}
+                            description={t.labels?.dataSafetyDesc || "How we protect your info"}
+                            onClick={() => navigate('/data-safety')}
+                        />
+                        <SettingRow
+                            icon={Scale}
+                            label={t.labels?.terms || "Terms of Service"}
+                            description={t.labels?.termsDesc || "User agreement and disclaimers"}
+                            onClick={() => navigate('/terms-of-service')}
+                        />
+                        <SettingRow
                             icon={Smartphone}
-                            label="App Version"
-                            description="KrisYantra Web v1.0.0"
+                            label={t.labels?.version || "App Version"}
+                            description="KrishYantra v1.0.0"
                         />
                     </SectionCard>
 
                     {/* ═══ DANGER ZONE ═══ */}
-                    <SectionCard title="Advanced & Security" icon={RotateCcw}>
+                    <SectionCard title={t.sections?.advanced || "Advanced & Security"} icon={RotateCcw}>
                         <SettingRow
                             icon={RotateCcw}
-                            label="Reset All Settings"
-                            description="Restore default preferences"
+                            label={t.labels?.reset || "Reset All Settings"}
+                            description={t.labels?.resetDesc || "Restore default preferences"}
                             onClick={handleReset}
                             danger
                         />
                         <SettingRow
                             icon={Trash2}
-                            label="Delete Account"
-                            description="Permanently remove your account and data"
+                            label={t.labels?.delete || "Delete Account"}
+                            description={t.labels?.deleteDesc || "Permanently remove your account and data"}
                             onClick={() => navigate('/delete-account')}
                             danger
                         />

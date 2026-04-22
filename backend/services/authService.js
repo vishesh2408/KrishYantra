@@ -98,6 +98,11 @@ export const loginUser = async ({ email, password, role }) => {
         throw new Error('Please verify your email first');
     }
 
+    // Specifically block demo account from advanced roles
+    if (email.toLowerCase() === 'tester@krishyantra.ai' && user.roles) {
+        user.roles = user.roles.filter(r => r !== 'admin' && r !== 'agronomist');
+    }
+
     // Handle multiple roles
     if (!role && user.roles && user.roles.length > 1) {
         return {
@@ -247,6 +252,11 @@ export const googleLogin = async (token, role) => {
         });
     }
 
+    // Specifically block demo account from advanced roles
+    if (email.toLowerCase() === 'tester@krishyantra.ai' && user.roles) {
+        user.roles = user.roles.filter(r => r !== 'admin' && r !== 'agronomist');
+    }
+
     // Handle multiple roles - Logic mirrored from loginUser
     if (!role && user.roles && user.roles.length > 1) {
         return {
@@ -272,4 +282,11 @@ export const googleLogin = async (token, role) => {
         user,
         role: selectedRole
     };
+};
+
+export const updateUserDetails = async (userId, fieldsToUpdate) => {
+    return await User.findByIdAndUpdate(userId, fieldsToUpdate, {
+        new: true,
+        runValidators: true
+    });
 };

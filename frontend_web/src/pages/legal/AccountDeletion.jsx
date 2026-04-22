@@ -8,11 +8,34 @@ const AccountDeletion = () => {
     const [reason, setReason] = useState('');
     const [submitted, setSubmitted] = useState(false);
 
-    const handleSubmit = (e) => {
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState(null);
+
+    const handleSubmit = async (e) => {
         e.preventDefault();
         if (confirmed && email) {
-            // In a real app, this would call the backend to queue account deletion
-            setSubmitted(true);
+            try {
+                setLoading(true);
+                setError(null);
+                const response = await fetch('/api/legal/delete-request', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    },
+                    body: JSON.stringify({ email, reason })
+                });
+                const data = await response.json();
+                if (data.success) {
+                    setSubmitted(true);
+                } else {
+                    setError(data.message || 'Failed to submit request.');
+                }
+            } catch (err) {
+                setError('Connection error. Please try again.');
+            } finally {
+                setLoading(false);
+            }
         }
     };
 
@@ -94,6 +117,12 @@ const AccountDeletion = () => {
                                 />
                             </div>
 
+                            {error && (
+                                <div className="p-4 bg-red-50 border border-red-100 rounded-2xl text-red-600 text-sm font-bold animate-pulse">
+                                    {error}
+                                </div>
+                            )}
+
                             <div className="flex items-start gap-3 p-4 bg-slate-50 rounded-2xl border border-slate-100 cursor-pointer hover:bg-slate-100 transition-colors" onClick={() => setConfirmed(!confirmed)}>
                                 <div className={`shrink-0 w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all ${confirmed ? 'bg-red-500 border-red-500' : 'bg-white border-slate-200'}`}>
                                     {confirmed && <ShieldCheck size={14} className="text-white" />}
@@ -105,10 +134,11 @@ const AccountDeletion = () => {
 
                             <button
                                 type="submit"
-                                disabled={!confirmed || !email}
-                                className={`w-full py-4 rounded-2xl font-black text-lg transition-all shadow-lg ${confirmed && email ? 'bg-red-500 text-white hover:bg-red-600 shadow-red-100' : 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none'}`}
+                                disabled={!confirmed || !email || loading}
+                                className={`w-full py-4 rounded-2xl font-black text-lg transition-all shadow-lg flex items-center justify-center gap-3 ${confirmed && email ? 'bg-red-500 text-white hover:bg-red-600 shadow-red-100' : 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none'}`}
                             >
-                                REQUEST DATA DELETION
+                                {loading && <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />}
+                                {loading ? 'SUBMITTING REQUEST...' : 'REQUEST DATA DELETION'}
                             </button>
                         </form>
 

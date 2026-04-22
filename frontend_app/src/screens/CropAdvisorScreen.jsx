@@ -21,16 +21,22 @@ import { API_URL } from '../config';
 import { Sprout, Thermometer, CloudRain, Droplets, CheckCircle, ChevronLeft, Download } from 'lucide-react-native';
 import PlotDropdown from '../components/common/PlotDropdown';
 import InputGroup from '../components/common/InputGroup';
+import { useLanguage } from '../context/LanguageContext';
 
 const CropAdvisorScreen = ({ navigation, route }) => {
     const isTab = route.name === 'CropAdvisorTab';
-    const { selectedPlotId } = usePlotContext();
+    
+    // 1. Context & Theme Hooks (consistent order)
     const { token } = useContext(AuthContext);
-    const [loading, setLoading] = useState(false);
-    const [result, setResult] = useState(null);
+    const { selectedPlotId } = usePlotContext();
     const { showToast } = useToast();
     const { colors, isDark } = useTheme();
     const { downloadReport } = usePdf();
+    const { translations } = useLanguage();
+    
+    // 2. State Hooks
+    const [loading, setLoading] = useState(false);
+    const [result, setResult] = useState(null);
     const [formData, setFormData] = useState({
         nitrogen: '',
         phosphorus: '',
@@ -41,6 +47,8 @@ const CropAdvisorScreen = ({ navigation, route }) => {
         rainfall: ''
     });
 
+    const t = translations?.cropAdvisor || {};
+
     const handleChange = useCallback((name, value) => {
         setFormData(prev => ({ ...prev, [name]: value }));
     }, []);
@@ -48,7 +56,7 @@ const CropAdvisorScreen = ({ navigation, route }) => {
     const handleSubmit = useCallback(async () => {
         // Validate
         if (Object.values(formData).some(val => val === '')) {
-            showToast("Please fill in all fields to get an accurate recommendation.", 'error');
+            showToast(t.validationError || "Please fill in all fields to get an accurate recommendation.", 'error');
             return;
         }
 
@@ -84,11 +92,11 @@ const CropAdvisorScreen = ({ navigation, route }) => {
             }
         } catch (error) {
             console.error("Prediction Error:", error);
-            showToast("Could not connect to the server.", 'error');
+            showToast(t.serverError || "Could not connect to the server.", 'error');
         } finally {
             setLoading(false);
         }
-    }, [formData, token]);
+    }, [formData, token, t]);
 
     if (result) {
         return (
@@ -97,17 +105,17 @@ const CropAdvisorScreen = ({ navigation, route }) => {
                     <View style={[styles.iconCircle, { backgroundColor: isDark ? '#064E3B' : '#D1FAE5' }]}>
                         <CheckCircle size={64} color="#059669" />
                     </View>
-                    <Text style={[styles.resultLabel, { color: colors.textSecondary }]}>Recommended Crop:</Text>
+                    <Text style={[styles.resultLabel, { color: colors.textSecondary }]}>{t.recommendedLabel || "Recommended Crop:"}</Text>
                     <Text style={[styles.resultValue, { color: colors.text }]}>{result}</Text>
                     <Text style={[styles.resultDesc, { color: colors.textSecondary }]}>
-                        Based on your soil and environmental inputs, this crop offers the highest yield potential.
+                        {t.resultDesc || "Based on your soil and environmental inputs, this crop offers the highest yield potential."}
                     </Text>
 
                     <TouchableOpacity
                         style={[styles.button, styles.secondaryButton]}
                         onPress={() => setResult(null)}
                     >
-                        <Text style={[styles.buttonText, { color: '#059669' }]}>Check Another</Text>
+                        <Text style={[styles.buttonText, { color: '#059669' }]}>{t.checkAnother || "Check Another"}</Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
@@ -116,19 +124,19 @@ const CropAdvisorScreen = ({ navigation, route }) => {
                             result: result,
                             advice: "Optimize your field for " + result + " based on current soil telemetry.",
                             inputs: {
-                                "Nitrogen (N)": formData.nitrogen,
-                                "Phosphorus (P)": formData.phosphorus,
-                                "Potassium (K)": formData.potassium,
-                                "pH Level": formData.ph,
-                                "Temperature": formData.temperature + "°C",
-                                "Humidity": formData.humidity + "%",
-                                "Rainfall": formData.rainfall + "mm"
+                                [t.nitrogen || "Nitrogen (N)"]: formData.nitrogen,
+                                [t.phosphorus || "Phosphorus (P)"]: formData.phosphorus,
+                                [t.potassium || "Potassium (K)"]: formData.potassium,
+                                [t.phLevel || "pH Level"]: formData.ph,
+                                [t.temp || "Temperature"]: formData.temperature + "°C",
+                                [t.humidity || "Humidity"]: formData.humidity + "%",
+                                [t.rainfall || "Rainfall"]: formData.rainfall + "mm"
                             }
                         }, 'crop')}
                     >
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                             <Download size={20} color="#FFF" />
-                            <Text style={styles.buttonText}>Download Report</Text>
+                            <Text style={styles.buttonText}>{t.downloadReport || "Download Report"}</Text>
                         </View>
                     </TouchableOpacity>
 
@@ -137,7 +145,7 @@ const CropAdvisorScreen = ({ navigation, route }) => {
                             style={styles.button}
                             onPress={() => navigation.goBack()}
                         >
-                            <Text style={styles.buttonText}>Back via Dashboard</Text>
+                            <Text style={styles.buttonText}>{t.backBtn || "Back via Dashboard"}</Text>
                         </TouchableOpacity>
                     )}
                 </View>
@@ -160,44 +168,44 @@ const CropAdvisorScreen = ({ navigation, route }) => {
                     <ChevronLeft size={24} color={colors.text} />
                 </TouchableOpacity>
                 <View style={{ flex: 1 }}>
-                    <Text style={[styles.title, { color: colors.text }]}>Crop <Text style={{ color: '#059669' }}>Advisor</Text></Text>
-                    <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>AI-powered crop recommendations</Text>
+                    <Text style={[styles.title, { color: colors.text }]}>{t.title?.split(' ')[0] || "Crop"} <Text style={{ color: '#059669' }}>{t.title?.split(' ')[1] || "Advisor"}</Text></Text>
+                    <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>{t.subtitle || "AI-powered crop recommendations"}</Text>
                 </View>
             </View>
 
             <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-                <Text style={[styles.subtitle, { color: colors.textSecondary }]}>Enter Soil & Climate Data</Text>
+                <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{t.enterData || "Enter Soil & Climate Data"}</Text>
 
                 {/* Plot Selection */}
                 <View style={[styles.section, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                    <Text style={[styles.sectionHeader, { color: colors.text }]}>Farm Plot (Optional)</Text>
+                    <Text style={[styles.sectionHeader, { color: colors.text }]}>{t.farmPlot || "Farm Plot (Optional)"}</Text>
                     <PlotDropdown />
                 </View>
 
                 <View style={[styles.section, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                    <Text style={[styles.sectionHeader, { color: colors.text }]}>Potassium (K), Nitrogen (N), Phosphorus (P)</Text>
+                    <Text style={[styles.sectionHeader, { color: colors.text }]}>{t.potassiumNP || "Potassium (K), Nitrogen (N), Phosphorus (P)"}</Text>
                     <View style={styles.row}>
-                        <InputGroup label="Nitrogen (N)" value={formData.nitrogen} onChange={v => handleChange('nitrogen', v)} />
-                        <InputGroup label="Phosphorus (P)" value={formData.phosphorus} onChange={v => handleChange('phosphorus', v)} />
-                        <InputGroup label="Potassium (K)" value={formData.potassium} onChange={v => handleChange('potassium', v)} />
+                        <InputGroup label={t.nitrogen || "Nitrogen (N)"} value={formData.nitrogen} onChange={v => handleChange('nitrogen', v)} />
+                        <InputGroup label={t.phosphorus || "Phosphorus (P)"} value={formData.phosphorus} onChange={v => handleChange('phosphorus', v)} />
+                        <InputGroup label={t.potassium || "Potassium (K)"} value={formData.potassium} onChange={v => handleChange('potassium', v)} />
                     </View>
                 </View>
 
                 <View style={[styles.section, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                    <Text style={[styles.sectionHeader, { color: colors.text }]}>Soil Condition</Text>
+                    <Text style={[styles.sectionHeader, { color: colors.text }]}>{t.soilCondition || "Soil Condition"}</Text>
                     <View style={styles.row}>
-                        <InputGroup label="pH Level" value={formData.ph} onChange={v => handleChange('ph', v)} />
+                        <InputGroup label={t.phLevel || "pH Level"} value={formData.ph} onChange={v => handleChange('ph', v)} />
                     </View>
                 </View>
 
                 <View style={[styles.section, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                    <Text style={[styles.sectionHeader, { color: colors.text }]}>Environment</Text>
+                    <Text style={[styles.sectionHeader, { color: colors.text }]}>{t.environment || "Environment"}</Text>
                     <View style={styles.row}>
-                        <InputGroup label="Temp (°C)" icon={<Thermometer size={16} color={colors.textSecondary} />} value={formData.temperature} onChange={v => handleChange('temperature', v)} />
-                        <InputGroup label="Humidity (%)" icon={<Droplets size={16} color={colors.textSecondary} />} value={formData.humidity} onChange={v => handleChange('humidity', v)} />
+                        <InputGroup label={t.temp || "Temp (°C)"} icon={<Thermometer size={16} color={colors.textSecondary} />} value={formData.temperature} onChange={v => handleChange('temperature', v)} />
+                        <InputGroup label={t.humidity || "Humidity (%)"} icon={<Droplets size={16} color={colors.textSecondary} />} value={formData.humidity} onChange={v => handleChange('humidity', v)} />
                     </View>
                     <View style={[styles.row, { marginTop: 12 }]}>
-                        <InputGroup label="Rainfall (mm)" icon={<CloudRain size={16} color={colors.textSecondary} />} value={formData.rainfall} onChange={v => handleChange('rainfall', v)} style={{ flex: 0.5 }} />
+                        <InputGroup label={t.rainfall || "Rainfall (mm)"} icon={<CloudRain size={16} color={colors.textSecondary} />} value={formData.rainfall} onChange={v => handleChange('rainfall', v)} style={{ flex: 0.5 }} />
                     </View>
                 </View>
 
@@ -206,7 +214,7 @@ const CropAdvisorScreen = ({ navigation, route }) => {
                     onPress={handleSubmit}
                     disabled={loading}
                 >
-                    {loading ? <ActivityIndicator color="#FFF" /> : <Text style={styles.buttonText}>Get Recommendation</Text>}
+                    {loading ? <ActivityIndicator color="#FFF" /> : <Text style={styles.buttonText}>{t.getBtn || "Get Recommendation"}</Text>}
                 </TouchableOpacity>
             </ScrollView>
         </SafeAreaView>

@@ -1,101 +1,109 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# 📱 KrishYantra Native Mobile App
 
-# Getting Started
+The **KrishYantra Mobile Application** is a high-performance, cross-platform Android application built with **React Native**. Designed for field-level agricultural intelligence, it empowers farmers with real-time AI diagnostics, predictive analytics, and expert support directly from their smartphones.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+---
 
-## Step 1: Start Metro
+## 🚀 Key Features
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+*   **📸 Visual Disease Diagnostic:** Integrates with the native camera to capture and classify crop diseases on-the-spot.
+*   **📊 Mobile Analytics Suite:** On-the-go soil health and yield visualizations powered by **React Native Chart Kit**.
+*   **📡 Off-Grid Persistence:** Securely stores agricultural history and session tokens using **Async Storage**.
+*   **☁️ Field Weather Telemetry:** Real-time, location-based 3-day and hourly weather forecasting.
+*   **💬 Instant Expert Connection:** Real-time chat with human Agronomists via **Socket.io** optimized for mobile networks.
+*   **🔐 Native Google Sign-In:** Secure, one-tap authentication for rural accessibility.
+*   **🌓 Tailored UI (Tailwind):** Modern, high-performance UI styled with **twrnc** (Tailwind for React Native).
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+---
 
-```sh
-# Using npm
-npm start
+## 🛠️ Tech Stack
 
-# OR using Yarn
-yarn start
+*   **Framework:** React Native 0.83 / React 19
+*   **Navigation:** React Navigation v7 (Bottom Tabs & Native Stack)
+*   **Styling:** twrnc (Tailwind CSS logic for Native)
+*   **Charts:** React Native Chart Kit
+*   **Icons:** Lucide React Native
+*   **Storage:** @react-native-async-storage/async-storage
+*   **Hardware Integration:** react-native-image-picker (Camera)
+*   **Networking:** Axios & Socket.io-client
+
+---
+
+## 📦 Installation & Setup
+
+### 1. Prerequisite
+*   Node.js v20+
+*   Java Development Kit (JDK) 17+
+*   Android Studio & Android SDK (for Android builds)
+
+### 2. Clone and Navigate
+```bash
+cd frontend_app
 ```
 
-## Step 2: Build and run your app
-
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
-
-### Android
-
-```sh
-# Option 1: Run on any connected device/default emulator
-npm run android
-
-# Option 2: Run specifically on Pixel 3 Emulator
-# Step A: Start the emulator first
-emulator -avd Pixel_3 -no-snapshot-load
-
-# Step B: Deploy the app to the emulator (once it's booted)
-npx react-native run-android --deviceId emulator-5554
+### 3. Install Dependencies
+```bash
+npm install
 ```
 
-### iOS
-
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
-
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
-
-```sh
-bundle install
+### 4. Setup Environment Variables
+Create a `.env` file in the root directory:
+```env
+API_URL=http://your-server-ip:5000/api
+GOOGLE_WEB_CLIENT_ID=your_google_id
+SOCKET_URL=http://your-server-ip:5000
 ```
 
-Then, and every time you update your native dependencies, run:
+---
 
-```sh
-bundle exec pod install
-```
+## 🏃 Running the Application
 
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
+### 📱 Running on Android Emulator (Recommended)
 
-```sh
-# Using npm
-npm run ios
+1. **Check Available Emulators:**
+   ```bash
+   emulator -list-avds
+   ```
+2. **Start the Emulator (e.g., Pixel 3):**
+   ```bash
+   emulator -avd Pixel_3
+   ```
+   *Note: If your name is different (e.g., `Pixel_3_API_30`), use the exact name from Step 1.*
 
-# OR using Yarn
-yarn ios
-```
+3. **Verify Emulator Status:**
+   ```bash
+   adb devices
+   ```
+   *Expect output:* `emulator-5554 device`
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
+4. **Start the React Native App:**
+   ```bash
+   npm run android
+   # OR
+   npx react-native run-android --avd Pixel_3
+   ```
 
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
+---
 
-## Step 3: Modify your app
+### ⚡ Troubleshooting & Pro-Tips
 
-Now that you have successfully run the app, let's make changes!
+*   **Emulator Not Found:** Ensure the Android SDK emulator path is in your System Path:
+    `C:\Users\hp\AppData\Local\Android\Sdk\emulator`
+*   **Stuck on Loading:** Run `npx react-native start --reset-cache` to clear Metro bundling issues.
+*   **Optimal Workflow:** Always run the bundler and the android launcher in separate terminals:
+    *   **Terminal 1:** `npx react-native start`
+    *   **Terminal 2:** `npx react-native run-android`
 
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
+---
 
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
+## 🛠️ Build & Deployment
 
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
+*   **Android Build (APK/AAB):**
+    ```bash
+    cd android && ./gradlew assembleRelease
+    ```
+*   **Optimization:** Configured with ProGuard and hermes-engine for reduced APK size and high-speed execution.
 
-## Congratulations! :tada:
+---
 
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+**© 2026 KrishYantra Project. All Rights Reserved.**

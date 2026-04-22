@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { CheckCircle, XCircle, Edit3, Loader2, MessageCircle, FileText, BarChart3, Search, Activity } from 'lucide-react';
+import { CheckCircle, XCircle, Edit3, Loader2, MessageCircle, FileText, BarChart3, Search, Activity, TrendingUp, Plus, Trash2, Save, X, Bug, FlaskConical } from 'lucide-react';
 import SkeletonLoader from '../../../components/common/SkeletonLoader';
 import expertService from '../../agronomist/services/expertService';
+import verifiedQueryService from '../../../services/verifiedQueryService';
 import axios from 'axios';
 import { useToast } from '../../../context/ToastContext';
 import RegionalProductivityChart from '../components/charts/RegionalProductivityChart';
@@ -140,32 +141,76 @@ const ReviewCard = ({ item, type, onAction, loadingId }) => {
     );
 };
 
-const QueryCard = ({ query, onAnswer }) => {
-    const [answer, setAnswer] = useState('');
+const QueryCard = ({ query, onAnswer, onDelete, queryTab }) => {
+    const [answer, setAnswer] = useState(query.answer || '');
+    const [isEditing, setIsEditing] = useState(false);
+    const isAnswered = queryTab === 'answered';
+
+    const handleSubmit = () => {
+        onAnswer(query._id, answer, isAnswered);
+        setIsEditing(false);
+    };
 
     return (
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 mb-4">
+        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 mb-4 transition-all">
             <div className="flex justify-between mb-2">
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Query from {query.farmerId?.name}</span>
+                <span className={`text-xs font-bold uppercase tracking-wider ${isAnswered ? 'text-emerald-600' : 'text-slate-500'}`}>
+                    {isAnswered ? 'Answered Query from' : 'Query from'} {query.farmerId?.name}
+                </span>
                 <span className="text-[10px] text-slate-400">{new Date(query.createdAt).toLocaleDateString()}</span>
             </div>
             <p className="text-slate-800 font-medium mb-4 text-lg">"{query.question}"</p>
 
-            <div className="flex gap-2">
-                <input
-                    className="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-4 py-2 text-sm outline-none focus:border-emerald-500"
-                    placeholder="Type your answer here..."
-                    value={answer}
-                    onChange={(e) => setAnswer(e.target.value)}
-                />
-                <button
-                    onClick={() => onAnswer(query._id, answer)}
-                    disabled={!answer}
-                    className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-bold disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                >
-                    Reply
-                </button>
-            </div>
+            {isAnswered && !isEditing && (
+                <div className="bg-emerald-50/50 p-4 border border-emerald-100 rounded-lg mb-4">
+                    <div className="flex items-center gap-2 mb-2">
+                        <CheckCircle size={14} className="text-emerald-500" />
+                        <span className="text-[10px] font-black uppercase tracking-widest text-emerald-600">Your Reply</span>
+                    </div>
+                    <p className="text-sm font-semibold text-emerald-900 leading-relaxed">{query.answer}</p>
+                </div>
+            )}
+
+            {(!isAnswered || isEditing) ? (
+                <div className="flex gap-2">
+                    <input
+                        className="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-4 py-2 text-sm outline-none focus:border-emerald-500"
+                        placeholder="Type your answer here..."
+                        value={answer}
+                        onChange={(e) => setAnswer(e.target.value)}
+                    />
+                    <button
+                        onClick={handleSubmit}
+                        disabled={!answer}
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-bold disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+                    >
+                        {isEditing ? 'Save Edit' : 'Reply'}
+                    </button>
+                    {isEditing && (
+                        <button
+                            onClick={() => { setIsEditing(false); setAnswer(query.answer || ''); }}
+                            className="bg-slate-100 hover:bg-slate-200 text-slate-600 px-4 py-2 rounded-lg text-sm font-bold transition-colors"
+                        >
+                            Cancel
+                        </button>
+                    )}
+                </div>
+            ) : (
+                <div className="flex gap-2 justify-end">
+                    <button
+                        onClick={() => setIsEditing(true)}
+                        className="bg-slate-100 hover:bg-slate-200 text-slate-600 px-4 py-2 rounded-lg text-sm font-bold transition-colors flex items-center gap-2"
+                    >
+                        <Edit3 size={14} /> Edit Reply
+                    </button>
+                    <button
+                        onClick={() => onDelete(query._id)}
+                        className="bg-red-50 hover:bg-red-100 text-red-600 px-3 py-2 rounded-lg text-sm font-bold transition-colors flex items-center justify-center"
+                    >
+                        <Trash2 size={16} />
+                    </button>
+                </div>
+            )}
         </div>
     );
 };
@@ -176,6 +221,12 @@ const AgronomistDashboard = () => {
     const [activeSection, setActiveSection] = useState('dashboard'); // 'dashboard' | 'queries' | 'reports'
     const [pendingData, setPendingData] = useState({ soil: [], yield: [], fertilizer: [], disease: [] });
     const [queries, setQueries] = useState([]);
+    const [answeredQueries, setAnsweredQueries] = useState([]);
+    const [queryTab, setQueryTab] = useState('pending'); // 'pending' | 'answered'
+    const [verifiedQueries, setVerifiedQueries] = useState([]);
+    const [newVerifiedQuery, setNewVerifiedQuery] = useState({ question: '', answer: '', category: 'general', trendScore: 50 });
+    const [isAddVerifiedOpen, setIsAddVerifiedOpen] = useState(false);
+    const [expertStats, setExpertStats] = useState({ totalValidations: 0, verifiedContributions: 0, accuracyRate: 0, lastAudit: 'N/A' });
     const [loading, setLoading] = useState(true);
     const [actionLoading, setActionLoading] = useState(null);
     const [activeTab, setActiveTab] = useState('soil'); // Sub-tab for Dashboard
@@ -197,12 +248,34 @@ const AgronomistDashboard = () => {
         setLoading(true);
         try {
             const token = localStorage.getItem('token');
-            const res = await axios.get('http://localhost:5000/api/queries/pending', {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            setQueries(res.data.data);
+            const pdRes = await axios.get('http://localhost:5000/api/queries/pending', { headers: { Authorization: `Bearer ${token}` } });
+            setQueries(pdRes.data.data);
+            
+            const ansRes = await axios.get('http://localhost:5000/api/queries/answered', { headers: { Authorization: `Bearer ${token}` } });
+            setAnsweredQueries(ansRes.data.data);
         } catch (err) {
             console.error(err);
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    const fetchVerifiedQueries = useCallback(async () => {
+        try {
+            const res = await verifiedQueryService.getQueries();
+            setVerifiedQueries(res.data.data);
+        } catch (err) {
+            console.error("Failed to fetch verified queries", err);
+        }
+    }, []);
+
+    const fetchExpertStats = useCallback(async () => {
+        setLoading(true);
+        try {
+            const data = await expertService.getExpertStats();
+            setExpertStats(data);
+        } catch (error) {
+            console.error("Fetch Expert Stats Error:", error);
         } finally {
             setLoading(false);
         }
@@ -211,7 +284,9 @@ const AgronomistDashboard = () => {
     useEffect(() => {
         if (activeSection === 'dashboard') fetchDashboardData();
         if (activeSection === 'queries') fetchQueries();
-    }, [activeSection, fetchDashboardData, fetchQueries]);
+        if (activeSection === 'verified') fetchVerifiedQueries();
+        if (activeSection === 'reports') fetchExpertStats();
+    }, [activeSection, fetchDashboardData, fetchQueries, fetchVerifiedQueries, fetchExpertStats]);
 
     const handleReviewAction = async (type, id, status, feedback, correction) => {
         setActionLoading(id);
@@ -226,16 +301,64 @@ const AgronomistDashboard = () => {
         }
     };
 
-    const handleAnswerQuery = async (id, answer) => {
+    const handleAnswerQuery = async (id, answer, isEditing = false) => {
         try {
             const token = localStorage.getItem('token');
-            await axios.put(`http://localhost:5000/api/queries/${id}/answer`, { answer }, {
+            const res = await axios.put(`http://localhost:5000/api/queries/${id}/answer`, { answer }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
-            setQueries(prev => prev.filter(q => q._id !== id));
-            showToast('Reply sent successfully', 'success');
-        } catch (err) {
+            
+            if (isEditing) {
+                setAnsweredQueries(prev => prev.map(q => q._id === id ? res.data.data : q));
+                showToast('Reply updated successfully!', 'success');
+            } else {
+                setQueries(prev => prev.filter(q => q._id !== id));
+                setAnsweredQueries(prev => [res.data.data, ...prev]);
+                showToast('Reply sent successfully!', 'success');
+            }
+        } catch (error) {
             showToast('Failed to send reply', 'error');
+        }
+    };
+    
+    const handleDeleteAnswer = async (id) => {
+        if (!window.confirm("Undo reply? This will return the question to the pending queue.")) return;
+        
+        try {
+            const token = localStorage.getItem('token');
+            const res = await axios.delete(`http://localhost:5000/api/queries/${id}/answer`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            
+            setAnsweredQueries(prev => prev.filter(q => q._id !== id));
+            setQueries(prev => [...prev, res.data.data]);
+            showToast('Reply undid and moved to pending.', 'info');
+        } catch (error) {
+            showToast('Failed to undo reply.', 'error');
+        }
+    };
+
+    const handleSaveVerifiedQuery = async (e) => {
+        e.preventDefault();
+        try {
+            const res = await verifiedQueryService.createQuery(newVerifiedQuery);
+            setVerifiedQueries(prev => [res.data.data, ...prev]);
+            setNewVerifiedQuery({ question: '', answer: '', category: 'general', trendScore: 50 });
+            setIsAddVerifiedOpen(false);
+            showToast('Trending Query Added!', 'success');
+        } catch (err) {
+            showToast('Failed to add query', 'error');
+        }
+    };
+
+    const handleDeleteVerifiedQuery = async (id) => {
+        if (!confirm('Are you sure you want to delete this verified query?')) return;
+        try {
+            await verifiedQueryService.deleteQuery(id);
+            setVerifiedQueries(prev => prev.filter(q => q._id !== id));
+            showToast('Query Deleted', 'success');
+        } catch (err) {
+            showToast('Failed to delete query', 'error');
         }
     };
 
@@ -243,6 +366,7 @@ const AgronomistDashboard = () => {
         { id: 'dashboard', label: 'Dashboard', icon: <BarChart3 size={20} /> },
         { id: 'analytics', label: 'Agricultural Analytics', icon: <Activity size={20} /> },
         { id: 'queries', label: 'Farmer Queries', icon: <Search size={20} /> },
+        { id: 'verified', label: 'Chatbot Q&A', icon: <TrendingUp size={20} /> },
         { id: 'reports', label: 'My Reports', icon: <FileText size={20} /> }
     ];
 
@@ -381,29 +505,231 @@ const AgronomistDashboard = () => {
                             </div>
                         </div>
 
+                        <div className="flex gap-4 mb-6 border-b border-slate-200">
+                            <button
+                                onClick={() => setQueryTab('pending')}
+                                className={`pb-3 px-2 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 ${queryTab === 'pending' ? 'border-amber-500 text-amber-600' : 'border-transparent text-slate-500'}`}
+                            >
+                                Pending {queries.length > 0 && <span className="bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full text-xs">{queries.length}</span>}
+                            </button>
+                            <button
+                                onClick={() => setQueryTab('answered')}
+                                className={`pb-3 px-2 text-sm font-bold border-b-2 transition-colors ${queryTab === 'answered' ? 'border-emerald-500 text-emerald-600' : 'border-transparent text-slate-500'}`}
+                            >
+                                Answered History
+                            </button>
+                        </div>
+
                         {loading ? (
                             <SkeletonLoader count={3} />
-                        ) : queries.length > 0 ? (
-                            queries.map(q => <QueryCard key={q._id} query={q} onAnswer={handleAnswerQuery} />)
+                        ) : queryTab === 'pending' ? (
+                            queries.length > 0 ? (
+                                queries.map(q => <QueryCard key={q._id} query={q} onAnswer={handleAnswerQuery} onDelete={handleDeleteAnswer} queryTab={queryTab} />)
+                            ) : (
+                                <div className="text-center py-20 bg-white rounded-xl border border-slate-100 text-slate-400 mt-4">
+                                    <Search size={48} className="mx-auto mb-3 opacity-20" />
+                                    <p>No new queries found.</p>
+                                </div>
+                            )
                         ) : (
-                            <div className="text-center py-20 bg-white rounded-xl border border-slate-100 text-slate-400">
-                                <Search size={48} className="mx-auto mb-3 opacity-20" />
-                                <p>No new queries found.</p>
-                            </div>
+                            answeredQueries.length > 0 ? (
+                                answeredQueries.map(q => <QueryCard key={q._id} query={q} onAnswer={handleAnswerQuery} onDelete={handleDeleteAnswer} queryTab={queryTab} />)
+                            ) : (
+                                <div className="text-center py-20 bg-white rounded-xl border border-slate-100 text-slate-400 mt-4">
+                                    <CheckCircle size={48} className="mx-auto mb-3 opacity-20" />
+                                    <p>No answered queries found.</p>
+                                </div>
+                            )
                         )}
                     </div>
                 )}
 
+                {activeSection === 'verified' && (
+                    <div className="space-y-6">
+                        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                            <div className="flex justify-between items-center mb-6">
+                                <div>
+                                    <h2 className="text-xl font-black text-slate-800">Global Chatbot Research Q&A</h2>
+                                    <p className="text-sm text-slate-500">Manage verified trending questions that appear in the chatbot for all farmers.</p>
+                                </div>
+                                <button
+                                    onClick={() => setIsAddVerifiedOpen(!isAddVerifiedOpen)}
+                                    className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl font-bold transition-all shadow-lg shadow-emerald-100"
+                                >
+                                    {isAddVerifiedOpen ? <X size={18} /> : <Plus size={18} />}
+                                    {isAddVerifiedOpen ? 'Cancel' : 'Add Trending Query'}
+                                </button>
+                            </div>
+
+                            {isAddVerifiedOpen && (
+                                <form onSubmit={handleSaveVerifiedQuery} className="bg-slate-50 p-6 rounded-2xl border border-slate-200 mb-8 animate-in fade-in slide-in-from-top-4 duration-300">
+                                    <div className="grid md:grid-cols-2 gap-4 mb-4">
+                                        <div className="space-y-1">
+                                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Question for Chatbot</label>
+                                            <input
+                                                type="text"
+                                                className="w-full p-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all"
+                                                placeholder="e.g. What are the best crops for Monsoon?"
+                                                value={newVerifiedQuery.question}
+                                                onChange={e => setNewVerifiedQuery({ ...newVerifiedQuery, question: e.target.value })}
+                                                required
+                                            />
+                                        </div>
+                                        <div className="space-y-1">
+                                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Category & Priority</label>
+                                            <div className="flex gap-2">
+                                                <select
+                                                    className="flex-1 p-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/20 outline-none appearance-none"
+                                                    value={newVerifiedQuery.category}
+                                                    onChange={e => setNewVerifiedQuery({ ...newVerifiedQuery, category: e.target.value })}
+                                                >
+                                                    <option value="general">General</option>
+                                                    <option value="soil">Soil</option>
+                                                    <option value="crop">Crop</option>
+                                                    <option value="market">Market</option>
+                                                </select>
+                                                <input
+                                                    type="number"
+                                                    className="w-24 p-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/20 outline-none"
+                                                    placeholder="Score"
+                                                    value={newVerifiedQuery.trendScore}
+                                                    onChange={e => setNewVerifiedQuery({ ...newVerifiedQuery, trendScore: parseInt(e.target.value) || 0 })}
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="space-y-1 mb-6">
+                                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Verified Expert Answer</label>
+                                        <textarea
+                                            className="w-full p-3 bg-white border border-slate-200 rounded-xl h-24 resize-none focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all"
+                                            placeholder="Provide the scientific or expert answer here..."
+                                            value={newVerifiedQuery.answer}
+                                            onChange={e => setNewVerifiedQuery({ ...newVerifiedQuery, answer: e.target.value })}
+                                            required
+                                        />
+                                    </div>
+                                    <div className="flex justify-end gap-3">
+                                        <button
+                                            type="submit"
+                                            className="bg-slate-900 hover:bg-black text-white px-8 py-3 rounded-xl font-bold flex items-center gap-2 transition-all"
+                                        >
+                                            <Save size={18} /> Save & Publish Globally
+                                        </button>
+                                    </div>
+                                </form>
+                            )}
+
+                            <div className="overflow-hidden rounded-xl border border-slate-100">
+                                <table className="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr className="bg-slate-50 border-b border-slate-100">
+                                            <th className="p-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Question & Verified Answer</th>
+                                            <th className="p-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Category</th>
+                                            <th className="p-4 text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">Trend Score</th>
+                                            <th className="p-4 text-[10px] font-black text-slate-400 uppercase tracking-widest text-right">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-50">
+                                        {verifiedQueries.map((q) => (
+                                            <tr key={q._id} className="hover:bg-slate-50 transition-colors">
+                                                <td className="p-4">
+                                                    <div className="font-bold text-slate-700 mb-1">{q.question}</div>
+                                                    <div className="text-xs text-slate-500 line-clamp-1">{q.answer}</div>
+                                                </td>
+                                                <td className="p-4">
+                                                    <span className="px-2 py-1 bg-blue-50 text-blue-600 rounded text-[10px] font-bold uppercase border border-blue-100">{q.category}</span>
+                                                </td>
+                                                <td className="p-4 text-center">
+                                                    <div className="flex items-center justify-center gap-1 text-emerald-600 font-bold">
+                                                        <TrendingUp size={12} /> {q.trendScore || 0}
+                                                    </div>
+                                                </td>
+                                                <td className="p-4 text-right">
+                                                    <button
+                                                        onClick={() => handleDeleteVerifiedQuery(q._id)}
+                                                        className="p-2 text-slate-400 hover:text-red-500 transition-colors"
+                                                    >
+                                                        <Trash2 size={16} />
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                        {verifiedQueries.length === 0 && !loading && (
+                                            <tr>
+                                                <td colSpan="4" className="p-12 text-center text-slate-400 italic">No verified research queries found.</td>
+                                            </tr>
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
                 {activeSection === 'reports' && (
-                    <div className="bg-white rounded-xl border border-slate-200 p-8 text-center">
-                        <FileText size={48} className="mx-auto mb-4 text-slate-200" />
-                        <h3 className="text-lg font-bold text-slate-700 mb-2">My Activity Reports</h3>
-                        <p className="text-slate-400 max-w-md mx-auto mb-6">
-                            View a history of all the recommendations you have validated, corrected, or rejected over time.
-                        </p>
-                        <button className="bg-slate-900 text-white px-6 py-3 rounded-lg font-bold text-sm hover:bg-slate-800 transition-colors">
-                            Download Report (CSV)
-                        </button>
+                    <div className="space-y-8 animate-in fade-in duration-500 max-w-5xl">
+                        {/* Performance Pulse Header */}
+                        <div className="flex justify-between items-center bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                            <h2 className="text-xl font-black text-slate-800">Performance Pulse</h2>
+                            <div className="flex items-center gap-2 bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider">
+                                <TrendingUp size={14} /> LIVE Insights
+                            </div>
+                        </div>
+
+                        {/* Top Stats Grid */}
+                        <div className="grid md:grid-cols-2 gap-6">
+                            <div className="bg-white p-6 rounded-2xl border-l-4 border-l-emerald-500 shadow-sm">
+                                <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Validated</div>
+                                <div className="text-4xl font-black text-slate-800">{expertStats.totalValidations}</div>
+                                <div className="text-xs text-slate-500 mt-2 font-medium">Total Queries</div>
+                            </div>
+                            <div className="bg-white p-6 rounded-2xl border-l-4 border-l-blue-500 shadow-sm">
+                                <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Accuracy</div>
+                                <div className="text-4xl font-black text-slate-800">{expertStats.accuracyRate}%</div>
+                                <div className="text-xs text-slate-500 mt-2 font-medium">Model Alignment</div>
+                            </div>
+                        </div>
+
+                        {/* Recent Activity List */}
+                        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                            <h3 className="text-lg font-black text-slate-800 mb-6">Recent Industry Activity</h3>
+
+                            {loading ? (
+                                <SkeletonLoader count={3} />
+                            ) : expertStats.recentActivities && expertStats.recentActivities.length > 0 ? (
+                                <div className="space-y-4">
+                                    {expertStats.recentActivities.map((activity, index) => (
+                                        <div key={index} className="flex items-center gap-4 bg-slate-50 p-4 rounded-xl border border-slate-100 hover:border-emerald-200 transition-colors">
+                                            <div className={`p-4 rounded-xl ${
+                                                activity.type === 'Soil Analysis' ? 'bg-emerald-100 text-emerald-600' :
+                                                activity.type === 'Yield Forecast' ? 'bg-blue-100 text-blue-600' :
+                                                'bg-violet-100 text-violet-600'
+                                            }`}>
+                                                {activity.type === 'Soil Analysis' ? <FlaskConical size={24} /> :
+                                                 activity.type === 'Yield Forecast' ? <TrendingUp size={24} /> :
+                                                 <Bug size={24} />}
+                                            </div>
+                                            <div className="flex-1">
+                                                <h4 className="font-bold text-slate-800 text-sm mb-1">{activity.title}</h4>
+                                                <p className="text-xs text-slate-500 line-clamp-2">
+                                                    {activity.desc || "Verified technical parameters and provided corrective guidance."}
+                                                </p>
+                                            </div>
+                                            <div className="text-right">
+                                                <div className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider mb-1">Verified</div>
+                                                <div className="text-xs text-slate-400">{new Date(activity.date).toLocaleDateString()}</div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className="bg-amber-50 border border-amber-200 border-dashed rounded-xl p-6 text-center">
+                                    <p className="text-sm font-medium text-amber-800 italic">
+                                        No recent validation activity recorded. Start validating pending queries to generate insights.
+                                    </p>
+                                </div>
+                            )}
+                        </div>
                     </div>
                 )}
             </div>

@@ -1,27 +1,23 @@
-import axios from 'axios';
 import { API_URL } from '../config';
 
-// Create a configured axios instance
-// Ideally, you would use an auth interceptor like in AuthContext, 
-// but for simplicity we'll pass the token in parameters or reuse the global context if possible.
-// Here we assume the caller handles the token or we access it from secure storage if needed.
-// For now, I will accept token as an argument or just use the public endpoint if unprotected.
-// But market routes are protected. Ideally we need to export `getToken` helper, but keeping it simple:
-
-export const marketService = {
+const marketService = {
   getPrices: async (token, filters = {}) => {
     try {
-        const params = {};
-        if (filters.state) params.state = filters.state;
-        if (filters.district) params.district = filters.district;
-        if (filters.market) params.market = filters.market;
-        if (filters.commodity) params.commodity = filters.commodity;
+        const queryParams = new URLSearchParams();
+        if (filters.state) queryParams.append('state', filters.state);
+        if (filters.district) queryParams.append('district', filters.district);
+        if (filters.market) queryParams.append('market', filters.market);
+        if (filters.commodity) queryParams.append('commodity', filters.commodity);
 
-        const response = await axios.get(`${API_URL}/market/prices`, { 
-            params,
-            headers: { Authorization: `Bearer ${token}` }
+        const response = await fetch(`${API_URL}/market/prices?${queryParams.toString()}`, {
+            method: 'GET',
+            headers: { 
+              'Authorization': `Bearer ${token}`,
+              'Content-Type': 'application/json'
+            }
         });
-        return response.data;
+        const data = await response.json();
+        return data;
     } catch (error) {
         console.error("Market Prices Fetch Error", error);
         return { success: false, data: [] };
@@ -30,10 +26,15 @@ export const marketService = {
 
   getNews: async (token) => {
     try {
-        const response = await axios.get(`${API_URL}/market/news`, {
-            headers: { Authorization: `Bearer ${token}` }
+        const response = await fetch(`${API_URL}/market/news`, {
+            method: 'GET',
+            headers: { 
+              'Authorization': `Bearer ${token}`,
+              'Content-Type': 'application/json'
+            }
         });
-        return response.data;
+        const data = await response.json();
+        return data;
     } catch (error) {
         console.error("Market News Fetch Error", error);
         return { success: false, data: [] };
@@ -42,14 +43,22 @@ export const marketService = {
 
   predictPrice: async (token, data) => {
     try {
-        // data: { commodity, current_price, state }
-        const response = await axios.post(`${API_URL}/ai/price-prediction`, data, {
-            headers: { Authorization: `Bearer ${token}` }
+        const response = await fetch(`${API_URL}/ai/price-prediction`, {
+            method: 'POST',
+            headers: { 
+              'Authorization': `Bearer ${token}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(data)
         });
-        return response.data;
+        const result = await response.json();
+        return result;
     } catch (error) {
         console.error("Price Prediction Error", error);
         throw error;
     }
   }
 };
+
+export default marketService;
+export { marketService };

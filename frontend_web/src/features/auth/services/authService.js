@@ -27,6 +27,10 @@ const authService = {
   
   googleLogin: async (token, role) => {
     return await api.post('/auth/google', { token, role });
+  },
+
+  updateDetails: async (data) => {
+    return await api.put('/auth/updatedetails', data);
   }
 };
 

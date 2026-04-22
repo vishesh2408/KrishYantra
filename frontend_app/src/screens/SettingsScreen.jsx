@@ -3,11 +3,12 @@ import {
     View, Text, StyleSheet, ScrollView, TouchableOpacity,
     Switch, TextInput, Alert, Linking, StatusBar
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
     Settings, Moon, Sun, MapPin, Shield, HelpCircle,
     Bell, Thermometer, Lock, ChevronRight, RotateCcw, Globe,
     Mail, Eye, EyeOff, Save, ExternalLink, MessageCircle,
-    FileText, Smartphone, Fingerprint, ArrowLeft
+    FileText, Smartphone, Fingerprint, ArrowLeft, ShieldCheck, Users
 } from 'lucide-react-native';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -17,36 +18,61 @@ import { useToast } from '../context/ToastContext';
 const SettingsScreen = ({ navigation }) => {
     const { theme, toggleTheme, isDark, colors } = useTheme();
     const { translations, toggleLanguage, language } = useLanguage();
+    const st = translations?.settings || {};
     const { settings, updateSetting, resetSettings } = useSettings();
     const { showToast } = useToast();
     const [showPasswordForm, setShowPasswordForm] = useState(false);
     const [passwordData, setPasswordData] = useState({ current: '', new: '', confirm: '' });
     const [showPassword, setShowPassword] = useState(false);
 
-    const handlePasswordChange = useCallback(() => {
+    const handlePasswordChange = useCallback(async () => {
+        if (!passwordData.current || !passwordData.new) {
+            showToast(st.alerts?.fillFields || 'Please fill all fields', 'error');
+            return;
+        }
         if (passwordData.new !== passwordData.confirm) {
-            showToast('Passwords do not match', 'error');
+            showToast(st.alerts?.passMatch || 'Passwords do not match', 'error');
             return;
         }
         if (passwordData.new.length < 8) {
-            showToast('Password must be at least 8 characters', 'error');
+            showToast(st.alerts?.passLength || 'Password must be at least 8 characters', 'error');
             return;
         }
-        showToast('Password changed successfully!', 'success');
-        setShowPasswordForm(false);
-        setPasswordData({ current: '', new: '', confirm: '' });
+
+        try {
+            const token = await AsyncStorage.getItem('token');
+            const { API_URL } = require('../config');
+            const axios = require('axios');
+            
+            const res = await axios.put(`${API_URL}/auth/updatepassword`, 
+                { 
+                    currentPassword: passwordData.current, 
+                    newPassword: passwordData.new 
+                },
+                { headers: { Authorization: `Bearer ${token}` } }
+            );
+
+            if (res.data.success) {
+                showToast(st.alerts?.passSuccess || 'Password updated successfully!', 'success');
+                setShowPasswordForm(false);
+                setPasswordData({ current: '', new: '', confirm: '' });
+            }
+        } catch (err) {
+            const msg = err.response?.data?.error || 'Password update failed';
+            showToast(msg, 'error');
+        }
     }, [passwordData, showToast]);
 
     const handleReset = useCallback(() => {
         Alert.alert(
-            'Reset Settings',
-            'This will restore all settings to their defaults. Are you sure?',
+            st.alerts?.resetTitle || 'Reset Settings',
+            st.alerts?.resetMsg || 'This will restore all settings to their defaults. Are you sure?',
             [
-                { text: 'Cancel', style: 'cancel' },
+                { text: translations?.common?.close || 'Cancel', style: 'cancel' },
                 {
-                    text: 'Reset', style: 'destructive', onPress: () => {
+                    text: st.alerts?.resetBtn || 'Reset', style: 'destructive', onPress: () => {
                         resetSettings();
-                        showToast('Settings reset to defaults', 'info');
+                        showToast(st.alerts?.resetDone || 'Settings reset to defaults', 'info');
                     }
                 }
             ]
@@ -93,19 +119,19 @@ const SettingsScreen = ({ navigation }) => {
                     <Settings size={22} color="#FFF" />
                 </View>
                 <View>
-                    <Text style={[styles.headerTitle, { color: colors.text }]}>Settings</Text>
-                    <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>Customize your experience</Text>
+                    <Text style={[styles.headerTitle, { color: colors.text }]}>{st.title || 'Settings'}</Text>
+                    <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>{st.subtitle || 'Customize your experience'}</Text>
                 </View>
             </View>
 
             <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
                 {/* ═══ APPEARANCE ═══ */}
                 <View style={[styles.sectionCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                    <SectionHeader title="APPEARANCE" icon={Moon} />
+                    <SectionHeader title={st.sections?.appearance || "APPEARANCE"} icon={Moon} />
                     <SettingRow
                         icon={isDark ? Moon : Sun}
-                        label="Dark Mode"
-                        description={isDark ? 'Dark theme active' : 'Light theme active'}
+                        label={st.labels?.darkMode || "Dark Mode"}
+                        description={isDark ? (st.labels?.darkActive || 'Dark theme active') : (st.labels?.lightActive || 'Light theme active')}
                     >
                         <Switch
                             value={isDark}
@@ -116,8 +142,8 @@ const SettingsScreen = ({ navigation }) => {
                     </SettingRow>
                     <SettingRow
                         icon={Globe}
-                        label="App Language"
-                        description={language === 'en' ? 'Current: English' : 'वर्तमान: हिन्दी'}
+                        label={st.labels?.appLang || "App Language"}
+                        description={(st.labels?.currentLang || "Current: {lang}").replace('{lang}', language === 'en' ? 'English' : 'हिन्दी')}
                         onPress={toggleLanguage}
                     >
                         <View style={[styles.badge, { backgroundColor: colors.primaryLight }]}>
@@ -128,7 +154,7 @@ const SettingsScreen = ({ navigation }) => {
                     </SettingRow>
                     <SettingRow
                         icon={Thermometer}
-                        label="Temperature Unit"
+                        label={st.labels?.tempUnit || "Temperature Unit"}
                         description={settings.temperatureUnit === 'celsius' ? '°C Celsius' : '°F Fahrenheit'}
                         onPress={() => updateSetting('temperatureUnit', settings.temperatureUnit === 'celsius' ? 'fahrenheit' : 'celsius')}
                     >
@@ -142,11 +168,11 @@ const SettingsScreen = ({ navigation }) => {
 
                 {/* ═══ LOCATION ═══ */}
                 <View style={[styles.sectionCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                    <SectionHeader title="LOCATION" icon={MapPin} />
+                    <SectionHeader title={st.sections?.location || "LOCATION"} icon={MapPin} />
                     <SettingRow
                         icon={Globe}
-                        label="Auto-Detect Location"
-                        description="Use GPS for weather & farming data"
+                        label={st.labels?.autoLoc || "Auto-Detect Location"}
+                        description={st.labels?.autoLocDesc || "Use GPS for weather & farming data"}
                     >
                         <Switch
                             value={settings.autoDetectLocation}
@@ -157,7 +183,7 @@ const SettingsScreen = ({ navigation }) => {
                     </SettingRow>
                     <SettingRow
                         icon={MapPin}
-                        label="Default Location"
+                        label={st.labels?.defLoc || "Default Location"}
                         description={settings.defaultLocation?.name || 'New Delhi, India'}
                     >
                         <View style={[styles.badge, { backgroundColor: colors.primaryLight }]}>
@@ -170,11 +196,11 @@ const SettingsScreen = ({ navigation }) => {
 
                 {/* ═══ SECURITY ═══ */}
                 <View style={[styles.sectionCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                    <SectionHeader title="SECURITY" icon={Shield} />
+                    <SectionHeader title={st.sections?.security || "SECURITY"} icon={Shield} />
                     <SettingRow
                         icon={Lock}
-                        label="Change Password"
-                        description="Update your account password"
+                        label={st.labels?.changePass || "Change Password"}
+                        description={st.labels?.changePassDesc || "Update your account password"}
                         onPress={() => setShowPasswordForm(!showPasswordForm)}
                     />
 
@@ -182,7 +208,7 @@ const SettingsScreen = ({ navigation }) => {
                         <View style={[styles.passwordForm, { backgroundColor: colors.inputBg }]}>
                             <TextInput
                                 style={[styles.input, { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text }]}
-                                placeholder="Current Password"
+                                placeholder={st.passForm?.current || "Current Password"}
                                 placeholderTextColor={colors.textSecondary}
                                 secureTextEntry={!showPassword}
                                 value={passwordData.current}
@@ -190,7 +216,7 @@ const SettingsScreen = ({ navigation }) => {
                             />
                             <TextInput
                                 style={[styles.input, { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text }]}
-                                placeholder="New Password"
+                                placeholder={st.passForm?.new || "New Password"}
                                 placeholderTextColor={colors.textSecondary}
                                 secureTextEntry={!showPassword}
                                 value={passwordData.new}
@@ -198,7 +224,7 @@ const SettingsScreen = ({ navigation }) => {
                             />
                             <TextInput
                                 style={[styles.input, { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text }]}
-                                placeholder="Confirm New Password"
+                                placeholder={st.passForm?.confirm || "Confirm New Password"}
                                 placeholderTextColor={colors.textSecondary}
                                 secureTextEntry={!showPassword}
                                 value={passwordData.confirm}
@@ -208,12 +234,12 @@ const SettingsScreen = ({ navigation }) => {
                                 <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={styles.showPassBtn}>
                                     {showPassword ? <EyeOff size={14} color={colors.textSecondary} /> : <Eye size={14} color={colors.textSecondary} />}
                                     <Text style={[styles.showPassText, { color: colors.textSecondary }]}>
-                                        {showPassword ? 'Hide' : 'Show'}
+                                        {showPassword ? (st.passForm?.hide || 'Hide') : (st.passForm?.show || 'Show')}
                                     </Text>
                                 </TouchableOpacity>
                                 <TouchableOpacity onPress={handlePasswordChange} style={styles.updateBtn}>
                                     <Save size={14} color="#FFF" />
-                                    <Text style={styles.updateBtnText}>Update</Text>
+                                    <Text style={styles.updateBtnText}>{st.passForm?.update || 'Update'}</Text>
                                 </TouchableOpacity>
                             </View>
                         </View>
@@ -221,8 +247,8 @@ const SettingsScreen = ({ navigation }) => {
 
                     <SettingRow
                         icon={Fingerprint}
-                        label="Biometric Lock"
-                        description="Use fingerprint/face to unlock"
+                        label={st.labels?.biometric || "Biometric Lock"}
+                        description={st.labels?.biometricDesc || "Use fingerprint/face to unlock"}
                     >
                         <Switch
                             value={settings.biometricLock}
@@ -237,8 +263,8 @@ const SettingsScreen = ({ navigation }) => {
 
                     <SettingRow
                         icon={Shield}
-                        label="Two-Factor Auth"
-                        description={settings.twoFactorEnabled ? 'Active' : 'Disabled'}
+                        label={st.labels?.twoFactor || "Two-Factor Auth"}
+                        description={st.labels?.twoFactorDesc || (settings.twoFactorEnabled ? 'Active' : 'Disabled')}
                     >
                         <Switch
                             value={settings.twoFactorEnabled}
@@ -253,8 +279,8 @@ const SettingsScreen = ({ navigation }) => {
 
                     <SettingRow
                         icon={Mail}
-                        label="Login Notifications"
-                        description="Email alerts for new logins"
+                        label={st.labels?.loginNotif || "Login Notifications"}
+                        description={st.labels?.loginNotifDesc || "Email alerts for new logins"}
                     >
                         <Switch
                             value={settings.loginNotifications}
@@ -267,8 +293,8 @@ const SettingsScreen = ({ navigation }) => {
 
                 {/* ═══ NOTIFICATIONS ═══ */}
                 <View style={[styles.sectionCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                    <SectionHeader title="NOTIFICATIONS" icon={Bell} />
-                    <SettingRow icon={Bell} label="Push Notifications" description="Allow push notifications">
+                    <SectionHeader title={st.sections?.notifications || "NOTIFICATIONS"} icon={Bell} />
+                    <SettingRow icon={Bell} label={st.labels?.pushNotif || "Push Notifications"} description={st.labels?.pushNotifDesc || "Allow push notifications"}>
                         <Switch
                             value={settings.pushNotifications}
                             onValueChange={() => updateSetting('pushNotifications', !settings.pushNotifications)}
@@ -276,7 +302,7 @@ const SettingsScreen = ({ navigation }) => {
                             thumbColor={settings.pushNotifications ? '#10B981' : '#FFF'}
                         />
                     </SettingRow>
-                    <SettingRow icon={Bell} label="Weather Alerts" description="Severe weather notifications">
+                    <SettingRow icon={Bell} label={st.labels?.weatherAlerts || "Weather Alerts"} description={st.labels?.weatherAlertsDesc || "Severe weather notifications"}>
                         <Switch
                             value={settings.weatherAlerts}
                             onValueChange={() => updateSetting('weatherAlerts', !settings.weatherAlerts)}
@@ -284,7 +310,7 @@ const SettingsScreen = ({ navigation }) => {
                             thumbColor={settings.weatherAlerts ? '#10B981' : '#FFF'}
                         />
                     </SettingRow>
-                    <SettingRow icon={Bell} label="Market Updates" description="Crop price changes">
+                    <SettingRow icon={Bell} label={st.labels?.marketUpdates || "Market Updates"} description={st.labels?.marketUpdatesDesc || "Crop price changes"}>
                         <Switch
                             value={settings.marketUpdates}
                             onValueChange={() => updateSetting('marketUpdates', !settings.marketUpdates)}
@@ -292,7 +318,7 @@ const SettingsScreen = ({ navigation }) => {
                             thumbColor={settings.marketUpdates ? '#10B981' : '#FFF'}
                         />
                     </SettingRow>
-                    <SettingRow icon={Bell} label="Crop Reminders" description="Seasonal farming reminders">
+                    <SettingRow icon={Bell} label={st.labels?.cropReminders || "Crop Reminders"} description={st.labels?.cropRemindersDesc || "Seasonal farming reminders"}>
                         <Switch
                             value={settings.cropReminders}
                             onValueChange={() => updateSetting('cropReminders', !settings.cropReminders)}
@@ -304,45 +330,63 @@ const SettingsScreen = ({ navigation }) => {
 
                 {/* ═══ HELP ═══ */}
                 <View style={[styles.sectionCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                    <SectionHeader title="HELP & SUPPORT" icon={HelpCircle} />
+                    <SectionHeader title={st.sections?.help || "HELP & SUPPORT"} icon={HelpCircle} />
                     <SettingRow
                         icon={MessageCircle}
-                        label="Contact Support"
-                        description="Get help from our team"
+                        label={st.labels?.contactSupport || "Contact Support"}
+                        description={st.labels?.contactSupportDesc || "Get help from our team"}
                         onPress={() => Linking.openURL('mailto:krishyantra2408@gmail.com')}
                     />
                     <SettingRow
                         icon={FileText}
-                        label="FAQ"
-                        description="Frequently asked questions"
-                        onPress={() => showToast('FAQ coming soon!', 'info')}
+                        label={st.labels?.faq || "FAQ"}
+                        description={st.labels?.faqDesc || "Frequently asked questions"}
+                        onPress={() => navigation.navigate('FAQ')}
                     />
                     <SettingRow
                         icon={ExternalLink}
-                        label="Privacy Policy"
-                        description="How we handle your data"
-                        onPress={() => showToast('Privacy Policy coming soon!', 'info')}
+                        label={st.labels?.privacy || "Privacy Policy"}
+                        description={st.labels?.privacyDesc || "How we handle your data"}
+                        onPress={() => navigation.navigate('PrivacyPolicy')}
+                    />
+                    <SettingRow
+                        icon={ShieldCheck}
+                        label={st.labels?.dataSafety || "Data Safety"}
+                        description={st.labels?.dataSafetyDesc || "How we protect your info"}
+                        onPress={() => navigation.navigate('DataSafety')}
+                    />
+                    <SettingRow
+                        icon={Users}
+                        label={st.labels?.target || "Target Audience"}
+                        description={st.labels?.targetDesc || "Who this app is for"}
+                        onPress={() => navigation.navigate('TargetAudience')}
+                    />
+                    <SettingRow
+                        icon={FileText}
+                        label={st.labels?.terms || "Terms of Service"}
+                        description={st.labels?.termsDesc || "User agreement and disclaimers"}
+                        onPress={() => navigation.navigate('TermsOfService')}
                     />
                     <SettingRow
                         icon={Smartphone}
-                        label="App Version"
-                        description="KrisYantra Mobile v1.0.0"
+                        label={st.labels?.version || "App Version"}
+                        description="KrishYantra Mobile v1.0.0"
                     />
                 </View>
 
                 {/* ═══ DANGER ZONE ═══ */}
                 <View style={[styles.sectionCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                    <SectionHeader title="ADVANCED" icon={RotateCcw} />
+                    <SectionHeader title={st.sections?.advanced || "ADVANCED"} icon={RotateCcw} />
                     <SettingRow
                         icon={RotateCcw}
-                        label="Reset All Settings"
-                        description="Restore default preferences"
+                        label={st.labels?.resetAll || "Reset All Settings"}
+                        description={st.labels?.resetAllDesc || "Restore default preferences"}
                         onPress={handleReset}
                         danger
                     />
                 </View>
 
-                <View style={{ height: 40 }} />
+                <View style={{ height: 20 }} />
             </ScrollView>
         </View>
     );

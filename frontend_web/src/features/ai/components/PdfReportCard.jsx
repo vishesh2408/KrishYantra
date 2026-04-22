@@ -79,13 +79,14 @@ const PdfReportCard = ({ data, type, image, id }) => {
             <div style={{ marginBottom: '40px', padding: '30px', borderRadius: '30px', backgroundColor: theme.highlight, border: `1px solid ${theme.accent}30`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
                     <div style={{ padding: '16px', borderRadius: '20px', backgroundColor: theme.white, boxShadow: `0 10px 20px ${theme.shadow}` }}>
-                        <Microscope size={40} color={theme.primary} />
+                        {type === 'chat' ? <FileText size={40} color={theme.primary} /> : <Microscope size={40} color={theme.primary} />}
                     </div>
                     <div>
                         <h2 style={{ fontSize: '28px', fontWeight: '900', letterSpacing: '-0.02em', margin: 0, color: theme.primary }}>
                             {type === 'disease' ? 'Phytopathology Diagnostic' :
                              type === 'yield' ? 'Annual Harvest Forecast' :
                              type === 'crop' ? 'Agronomic Suitability' : 
+                             type === 'chat' ? 'Verified Expert Research' :
                              'Intelligence Analysis'}
                         </h2>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' }}>
@@ -100,70 +101,90 @@ const PdfReportCard = ({ data, type, image, id }) => {
             </div>
 
             {/* --- CONTENT AREA --- */}
-            <div style={{ display: 'flex', gap: '40px' }}>
-                
-                {/* Visuals Column */}
-                <div style={{ flex: '1.2', display: 'flex', flexDirection: 'column', gap: '40px' }}>
-                    {type === 'disease' && image && (
+            {type === 'chat' ? (
+                <div style={{ padding: '40px', borderRadius: '40px', backgroundColor: theme.white, border: `1px solid ${theme.border}`, boxShadow: `0 25px 50px -12px ${theme.shadow}` }}>
+                    <div style={{ marginBottom: '30px' }}>
+                        <p style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.2em', color: theme.muted, marginBottom: '12px' }}>RESEARCH QUERY</p>
+                        <h3 style={{ fontSize: '24px', fontWeight: '900', lineHeight: '1.3', color: theme.primary, margin: 0 }}>
+                            {data.question}?
+                        </h3>
+                    </div>
+
+                    <div style={{ padding: '30px', borderRadius: '24px', backgroundColor: theme.surface, borderLeft: `8px solid ${theme.secondary}` }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
+                            <Bot size={18} color={theme.primary} />
+                            <span style={{ fontSize: '11px', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '0.1em', color: theme.primary }}>KrishYantra AI Response</span>
+                        </div>
+                        <p style={{ fontSize: '14px', fontWeight: '500', lineHeight: '1.8', color: theme.body, margin: 0, whiteSpace: 'pre-wrap' }}>
+                            {data.answer}
+                        </p>
+                    </div>
+                </div>
+            ) : (
+                <div style={{ display: 'flex', gap: '40px' }}>
+                    {/* Visuals Column */}
+                    <div style={{ flex: '1.2', display: 'flex', flexDirection: 'column', gap: '40px' }}>
+                        {type === 'disease' && image && (
+                            <div>
+                                <h3 style={{ fontSize: '11px', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '0.2em', color: theme.muted, marginBottom: '16px' }}>Laboratory Specimen</h3>
+                                <div style={{ borderRadius: '24px', overflow: 'hidden', border: `4px solid ${theme.white}`, boxShadow: `0 20px 40px ${theme.shadow}`, height: '240px' }}>
+                                    <img src={image} alt="Specimen" style={{ width: '100%', height: '100%', objectCover: 'cover' }} crossOrigin="anonymous" />
+                                </div>
+                            </div>
+                        )}
+
                         <div>
-                            <h3 style={{ fontSize: '11px', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '0.2em', color: theme.muted, marginBottom: '16px' }}>Laboratory Specimen</h3>
-                            <div style={{ borderRadius: '24px', overflow: 'hidden', border: `4px solid ${theme.white}`, boxShadow: `0 20px 40px ${theme.shadow}`, height: '240px' }}>
-                                <img src={image} alt="Specimen" style={{ width: '100%', height: '100%', objectCover: 'cover' }} crossOrigin="anonymous" />
+                            <h3 style={{ fontSize: '11px', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '0.2em', color: theme.muted, marginBottom: '16px' }}>Analyzed Parameters</h3>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                                {Object.entries(data.inputs || {}).map(([key, val]) => (
+                                    <div key={key} style={{ display: 'flex', justifyContent: 'space-between', padding: '14px', borderRadius: '12px', backgroundColor: theme.surface, border: `1px solid ${theme.border}`, borderLeft: `4px solid ${theme.secondary}` }}>
+                                        <span style={{ fontSize: '10px', fontWeight: '900', textTransform: 'uppercase', color: theme.dim }}>{key.replace('_', ' ')}</span>
+                                        <span style={{ fontSize: '12px', fontWeight: '800', color: theme.body }}>{val}</span>
+                                    </div>
+                                ))}
                             </div>
                         </div>
-                    )}
+                    </div>
 
-                    <div>
-                        <h3 style={{ fontSize: '11px', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '0.2em', color: theme.muted, marginBottom: '16px' }}>Analyzed Parameters</h3>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                            {Object.entries(data.inputs || {}).map(([key, val]) => (
-                                <div key={key} style={{ display: 'flex', justifyContent: 'space-between', padding: '14px', borderRadius: '12px', backgroundColor: theme.surface, border: `1px solid ${theme.border}`, borderLeft: `4px solid ${theme.secondary}` }}>
-                                    <span style={{ fontSize: '10px', fontWeight: '900', textTransform: 'uppercase', color: theme.dim }}>{key.replace('_', ' ')}</span>
-                                    <span style={{ fontSize: '12px', fontWeight: '800', color: theme.body }}>{val}</span>
-                                </div>
-                            ))}
+                    {/* Conclusion Column */}
+                    <div style={{ flex: '1.8' }}>
+                        <div style={{ padding: '40px', borderRadius: '40px', backgroundColor: theme.white, border: `1px solid ${theme.border}`, boxShadow: `0 25px 50px -12px ${theme.shadow}`, height: '100%', boxSizing: 'border-box' }}>
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '6px 16px', borderRadius: '20px', fontSize: '10px', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '0.1em', color: theme.primary, backgroundColor: theme.highlight, marginBottom: '40px' }}>
+                                <Activity size={12} /> System Status: Online
+                            </div>
+
+                            <div style={{ marginBottom: '40px' }}>
+                                <p style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.2em', color: theme.muted, marginBottom: '12px' }}>AI Detection Result</p>
+                                <h4 style={{ fontSize: '42px', fontWeight: '900', lineHeight: '1.1', letterSpacing: '-0.04em', margin: 0, color: theme.primary }}>
+                                    {data.result || data.prediction || "N/A"}
+                                </h4>
+                                
+                                {data.confidence && (
+                                    <div style={{ marginTop: '24px' }}>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '8px' }}>
+                                            <span style={{ fontSize: '10px', fontWeight: '900', textTransform: 'uppercase', color: theme.muted }}>Certainty</span>
+                                            <span style={{ fontSize: '18px', fontWeight: '900', color: theme.primary }}>{(data.confidence * 100).toFixed(1)}%</span>
+                                        </div>
+                                        <div style={{ height: '8px', width: '100%', backgroundColor: theme.surface, borderRadius: '4px', overflow: 'hidden' }}>
+                                            <div style={{ height: '100%', backgroundColor: theme.secondary, width: `${data.confidence * 100}%` }} />
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div style={{ padding: '30px', borderRadius: '24px', backgroundColor: theme.surface, borderTop: `8px solid ${theme.secondary}` }}>
+                               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
+                                   <FileText size={18} color={theme.primary} />
+                                   <span style={{ fontSize: '11px', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '0.1em', color: theme.primary }}>Diagnostic Advisory</span>
+                               </div>
+                               <p style={{ fontSize: '13px', fontWeight: '700', lineHeight: '1.6', color: theme.body, fontStyle: 'italic', margin: 0 }}>
+                                   "{data.advice || data.treatment || "Standard agricultural protocols recommended."}"
+                               </p>
+                            </div>
                         </div>
                     </div>
                 </div>
-
-                {/* Conclusion Column */}
-                <div style={{ flex: '1.8' }}>
-                    <div style={{ padding: '40px', borderRadius: '40px', backgroundColor: theme.white, border: `1px solid ${theme.border}`, boxShadow: `0 25px 50px -12px ${theme.shadow}`, height: '100%', boxSizing: 'border-box' }}>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '6px 16px', borderRadius: '20px', fontSize: '10px', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '0.1em', color: theme.primary, backgroundColor: theme.highlight, marginBottom: '40px' }}>
-                            <Activity size={12} /> System Status: Online
-                        </div>
-
-                        <div style={{ marginBottom: '40px' }}>
-                            <p style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.2em', color: theme.muted, marginBottom: '12px' }}>AI Detection Result</p>
-                            <h4 style={{ fontSize: '42px', fontWeight: '900', lineHeight: '1.1', letterSpacing: '-0.04em', margin: 0, color: theme.primary }}>
-                                {data.result || data.prediction || "N/A"}
-                            </h4>
-                            
-                            {data.confidence && (
-                                <div style={{ marginTop: '24px' }}>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '8px' }}>
-                                        <span style={{ fontSize: '10px', fontWeight: '900', textTransform: 'uppercase', color: theme.muted }}>Certainty</span>
-                                        <span style={{ fontSize: '18px', fontWeight: '900', color: theme.primary }}>{(data.confidence * 100).toFixed(1)}%</span>
-                                    </div>
-                                    <div style={{ height: '8px', width: '100%', backgroundColor: theme.surface, borderRadius: '4px', overflow: 'hidden' }}>
-                                        <div style={{ height: '100%', backgroundColor: theme.secondary, width: `${data.confidence * 100}%` }} />
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-
-                        <div style={{ padding: '30px', borderRadius: '24px', backgroundColor: theme.surface, borderTop: `8px solid ${theme.secondary}` }}>
-                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-                               <FileText size={18} color={theme.primary} />
-                               <span style={{ fontSize: '11px', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '0.1em', color: theme.primary }}>Diagnostic Advisory</span>
-                           </div>
-                           <p style={{ fontSize: '13px', fontWeight: '700', lineHeight: '1.6', color: theme.body, fontStyle: 'italic', margin: 0 }}>
-                               "{data.advice || data.treatment || "Standard agricultural protocols recommended."}"
-                           </p>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            )}
 
             {/* --- FOOTER --- */}
             <div style={{ position: 'absolute', bottom: '60px', left: '60px', right: '60px', borderTop: `1px solid ${theme.border}`, paddingTop: '30px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>

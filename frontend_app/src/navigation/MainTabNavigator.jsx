@@ -10,10 +10,14 @@ import CropAdvisorScreen from '../screens/CropAdvisorScreen';
 import YieldPredictorScreen from '../screens/YieldPredictorScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 
+import { useLanguage } from '../context/LanguageContext';
+
 const Tab = createBottomTabNavigator();
 
 const MainTabNavigator = () => {
     const { colors, theme, isDark } = useTheme();
+    const { translations } = useLanguage();
+    const t = translations?.nav || {};
 
     return (
         <Tab.Navigator
@@ -37,7 +41,7 @@ const MainTabNavigator = () => {
                 name="HomeTab"
                 component={DashboardScreen}
                 options={{
-                    tabBarLabel: 'Home',
+                    tabBarLabel: t.home || 'Home',
                     tabBarIcon: ({ color, size }) => (
                         <Home size={size} color={color} />
                     ),
@@ -48,7 +52,7 @@ const MainTabNavigator = () => {
                 name="CropAdvisorTab"
                 component={CropAdvisorScreen}
                 options={{
-                    tabBarLabel: 'Crop Advisor',
+                    tabBarLabel: t.cropAdvisor || 'Crop Advisor',
                     tabBarIcon: ({ color, size }) => (
                         <Sprout size={size} color={color} />
                     ),
@@ -59,7 +63,7 @@ const MainTabNavigator = () => {
                 name="YieldPredictorTab"
                 component={YieldPredictorScreen}
                 options={{
-                    tabBarLabel: 'Predict Yield',
+                    tabBarLabel: t.yieldPredictor || 'Predict Yield',
                     tabBarIcon: ({ color, size }) => (
                         <TrendingUp size={size} color={color} />
                     ),
@@ -70,7 +74,7 @@ const MainTabNavigator = () => {
                 name="ProfileTab"
                 component={ProfileScreen}
                 options={{
-                    tabBarLabel: 'Profile',
+                    tabBarLabel: t.profile || 'Profile',
                     tabBarIcon: ({ focused }) => (
                         <View style={[
                             styles.profileIconContainer,

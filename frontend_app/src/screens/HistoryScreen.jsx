@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useContext, useCallback } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image, ActivityIndicator, Alert, Modal, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, Calendar, Leaf, Droplets, MapPin, Layers, AlertTriangle, Eye, EyeOff, Sprout, Wind, Thermometer, CloudRain, Download } from 'lucide-react-native';
+import { ChevronLeft, Calendar, Leaf, Droplets, MapPin, Layers, AlertTriangle, Eye, EyeOff, Sprout, Wind, Thermometer, CloudRain, Download, MessageCircle, CheckCircle } from 'lucide-react-native';
 import AuthContext from '../features/auth/context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { API_URL } from '../config';
@@ -15,27 +15,27 @@ import { useLanguage } from '../context/LanguageContext';
 const HistoryScreen = ({ navigation }) => {
     const { token } = useContext(AuthContext);
     const { colors, isDark } = useTheme();
-    const { translations } = useLanguage();
+    const { translations, language } = useLanguage();
     const [activeTab, setActiveTab] = useState('soil');
     const [loading, setLoading] = useState(false);
-    const [data, setData] = useState({ soil: [], yield: [], fertilizer: [], disease: [] });
+    const [data, setData] = useState({ soil: [], yield: [], fertilizer: [], disease: [], expert: [] });
     const { showToast } = useToast();
     const { downloadReport } = usePdf();
-
-    const t = translations || {};
+    const historyT = translations?.history || {};
+    const commonT = translations?.common || {};
 
     const fetchHistory = useCallback(async () => {
         setLoading(true);
         try {
-            // Fetch all concurrently using allSettled to prevent one failure from breaking all
             const results = await Promise.allSettled([
                 client.get('/soil'),
                 client.get('/yield'),
                 client.get('/ai/fertilizer-history'),
-                client.get('/ai/disease-history')
+                client.get('/ai/disease-history'),
+                client.get('/queries/my')
             ]);
 
-            const newData = { soil: [], yield: [], fertilizer: [], disease: [] };
+            const newData = { soil: [], yield: [], fertilizer: [], disease: [], expert: [] };
 
             // Process Soil Data
             if (results[0].status === 'fulfilled' && results[0].value.data.success) {
@@ -65,10 +65,17 @@ const HistoryScreen = ({ navigation }) => {
                 console.warn("Disease History Failed:", results[3].reason);
             }
 
+            // Process Expert Data
+            if (results[4].status === 'fulfilled' && results[4].value.data.success) {
+                newData.expert = results[4].value.data.data || [];
+            } else {
+                console.warn("Expert History Failed:", results[4].reason);
+            }
+
             setData(newData);
         } catch (error) {
             console.error("History Fetch Error:", error);
-            showToast("Failed to load history.", "error");
+            showToast(commonT.error || "Failed to load history.", "error");
         } finally {
             setLoading(false);
         }
@@ -92,16 +99,16 @@ const HistoryScreen = ({ navigation }) => {
                 <ChevronLeft size={24} color={colors.text} />
             </TouchableOpacity>
             <View style={{ flex: 1 }}>
-                <Text style={[styles.headerTitle, { color: colors.text }]}>{t.nav?.myActivity || 'Prediction History'}</Text>
-                <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>{t.dashboard?.cards?.activity?.desc || 'Track all your past AI analyses'}</Text>
+                <Text style={[styles.headerTitle, { color: colors.text }]}>{historyT.title || 'Prediction History'}</Text>
+                <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>{historyT.subtitle || 'Track all your past AI analyses'}</Text>
             </View>
         </View>
-    ), [colors, handleBack, t]);
+    ), [colors, handleBack, historyT]);
 
     const renderTabs = useCallback(() => (
         <View style={styles.tabContainer}>
-            {['soil', 'yield', 'fertilizer', 'disease'].map(tab => {
-                const tabLabel = t.aiTools?.tabs?.[tab] || (tab.charAt(0).toUpperCase() + tab.slice(1));
+            {['soil', 'yield', 'fertilizer', 'disease', 'expert'].map(tab => {
+                const tabLabel = historyT.tabs?.[tab] || (tab === 'expert' ? 'Agronomist' : tab.charAt(0).toUpperCase() + tab.slice(1));
                 return (
                     <TouchableOpacity
                         key={tab}
@@ -115,11 +122,11 @@ const HistoryScreen = ({ navigation }) => {
                 );
             })}
         </View>
-    ), [colors, activeTab, t]);
+    ), [colors, activeTab, historyT]);
 
     const renderCard = useCallback(({ item }) => (
-        <HistoryCard item={item} type={activeTab} colors={colors} isDark={isDark} downloadReport={downloadReport} />
-    ), [activeTab, colors, isDark, downloadReport]);
+        <HistoryCard item={item} type={activeTab} colors={colors} isDark={isDark} downloadReport={downloadReport} historyT={historyT} language={language} />
+    ), [activeTab, colors, isDark, downloadReport, historyT, language]);
 
     const renderContent = useCallback(() => {
         const currentData = data[activeTab];
@@ -131,7 +138,7 @@ const HistoryScreen = ({ navigation }) => {
         if (!currentData || currentData.length === 0) {
             return (
                 <View style={styles.emptyState}>
-                    <Text style={[styles.emptyText, { color: colors.textSecondary }]}>No records found.</Text>
+                    <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{historyT.noRecords || "No records found."}</Text>
                 </View>
             );
         }
@@ -156,144 +163,145 @@ const HistoryScreen = ({ navigation }) => {
     );
 };
 
-const HistoryCard = React.memo(({ item, type, colors, isDark, downloadReport }) => {
+const HistoryCard = React.memo(({ item, type, colors, isDark, downloadReport, historyT, language }) => {
     switch (type) {
-        case 'soil': return <SoilCard item={item} colors={colors} isDark={isDark} downloadReport={downloadReport} />;
-        case 'yield': return <YieldCard item={item} colors={colors} isDark={isDark} downloadReport={downloadReport} />;
-        case 'fertilizer': return <FertilizerCard item={item} colors={colors} isDark={isDark} downloadReport={downloadReport} />;
-        case 'disease': return <DiseaseCard item={item} colors={colors} isDark={isDark} downloadReport={downloadReport} />;
+        case 'soil': return <SoilCard item={item} colors={colors} isDark={isDark} downloadReport={downloadReport} historyT={historyT} language={language} />;
+        case 'yield': return <YieldCard item={item} colors={colors} isDark={isDark} downloadReport={downloadReport} historyT={historyT} language={language} />;
+        case 'fertilizer': return <FertilizerCard item={item} colors={colors} isDark={isDark} downloadReport={downloadReport} historyT={historyT} language={language} />;
+        case 'disease': return <DiseaseCard item={item} colors={colors} isDark={isDark} downloadReport={downloadReport} historyT={historyT} language={language} />;
+        case 'expert': return <ExpertCard item={item} colors={colors} isDark={isDark} />;
         default: return null;
     }
 });
 
 // --- Sub-components (Cards) ---
 
-const SoilCard = React.memo(({ item, colors, isDark, downloadReport }) => (
+const SoilCard = React.memo(({ item, colors, isDark, downloadReport, historyT, language }) => (
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <View style={[styles.cardHeader, { backgroundColor: isDark ? '#064E3B' : '#ECFDF5' }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Sprout size={18} color="#059669" />
-                <Text style={[styles.cardTitle, { color: isDark ? '#34D399' : '#047857' }]}>Crop Recommendation</Text>
+                <Text style={[styles.cardTitle, { color: isDark ? '#34D399' : '#047857' }]}>{historyT.cards?.soil || "Crop Recommendation"}</Text>
             </View>
-            <Text style={[styles.date, { color: colors.textSecondary }]}>{new Date(item.createdAt).toLocaleDateString()}</Text>
+            <Text style={[styles.date, { color: colors.textSecondary }]}>{new Date(item.createdAt).toLocaleDateString(language === 'hi' ? 'hi-IN' : 'en-US')}</Text>
         </View>
         <View style={styles.cardBody}>
             <Text style={[styles.resultMain, { color: colors.text }]}>{item.cropRecommended}</Text>
             <View style={styles.grid}>
-                <GridItem label="N" value={item.nitrogen} colors={colors} />
-                <GridItem label="P" value={item.phosphorus} colors={colors} />
-                <GridItem label="K" value={item.potassium} colors={colors} />
-                <GridItem label="pH" value={item.ph} colors={colors} />
-                <GridItem label="Temp" value={`${item.temperature}°C`} colors={colors} />
-                <GridItem label="Hum" value={`${item.humidity}%`} colors={colors} />
-                <GridItem label="Rain" value={`${item.rainfall}mm`} colors={colors} />
+                <GridItem label={historyT.labels?.n || "N"} value={item.nitrogen} colors={colors} />
+                <GridItem label={historyT.labels?.p || "P"} value={item.phosphorus} colors={colors} />
+                <GridItem label={historyT.labels?.k || "K"} value={item.potassium} colors={colors} />
+                <GridItem label={historyT.labels?.ph || "pH"} value={item.ph} colors={colors} />
+                <GridItem label={historyT.labels?.temp || "Temp"} value={`${item.temperature}°C`} colors={colors} />
+                <GridItem label={historyT.labels?.hum || "Hum"} value={`${item.humidity}%`} colors={colors} />
+                <GridItem label={historyT.labels?.rain || "Rain"} value={`${item.rainfall}mm`} colors={colors} />
             </View>
             <TouchableOpacity 
                 style={[styles.miniBtn, { backgroundColor: '#059669' }]}
                 onPress={() => downloadReport({
                     result: item.cropRecommended,
-                    advice: "Optimize your field for " + item.cropRecommended + " based on current soil telemetry.",
+                    advice: (historyT.advice?.soil || "Optimize your field for {crop} based on current soil telemetry.").replace('{crop}', item.cropRecommended),
                     inputs: {
-                        "Nitrogen (N)": item.nitrogen,
-                        "Phosphorus (P)": item.phosphorus,
-                        "Potassium (K)": item.potassium,
-                        "pH Level": item.ph,
-                        "Temperature": item.temperature + "°C",
-                        "Humidity": item.humidity + "%",
-                        "Rainfall": item.rainfall + "mm"
+                        [historyT.labels?.n || "Nitrogen (N)"]: item.nitrogen,
+                        [historyT.labels?.p || "Phosphorus (P)"]: item.phosphorus,
+                        [historyT.labels?.k || "Potassium (K)"]: item.potassium,
+                        [historyT.labels?.ph || "pH Level"]: item.ph,
+                        [historyT.labels?.temp || "Temperature"]: item.temperature + "°C",
+                        [historyT.labels?.hum || "Humidity"]: item.humidity + "%",
+                        [historyT.labels?.rain || "Rainfall"]: item.rainfall + "mm"
                     }
                 }, 'crop')}
             >
                 <Download size={14} color="#FFF" />
-                <Text style={[styles.miniBtnText, { color: '#FFF' }]}>Download Report</Text>
+                <Text style={[styles.miniBtnText, { color: '#FFF' }]}>{historyT.actions?.downloadReport || "Download Report"}</Text>
             </TouchableOpacity>
         </View>
     </View>
 ));
 
-const YieldCard = React.memo(({ item, colors, isDark, downloadReport }) => (
+const YieldCard = React.memo(({ item, colors, isDark, downloadReport, historyT, language }) => (
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <View style={[styles.cardHeader, { backgroundColor: isDark ? '#1E3A8A' : '#EFF6FF' }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Leaf size={18} color={isDark ? '#60A5FA' : '#2563EB'} />
-                <Text style={[styles.cardTitle, { color: isDark ? '#93C5FD' : '#1D4ED8' }]}>Yield Prediction</Text>
+                <Text style={[styles.cardTitle, { color: isDark ? '#93C5FD' : '#1D4ED8' }]}>{historyT.cards?.yield || "Yield Prediction"}</Text>
             </View>
-            <Text style={[styles.date, { color: colors.textSecondary }]}>{new Date(item.createdAt).toLocaleDateString()}</Text>
+            <Text style={[styles.date, { color: colors.textSecondary }]}>{new Date(item.createdAt).toLocaleDateString(language === 'hi' ? 'hi-IN' : 'en-US')}</Text>
         </View>
         <View style={styles.cardBody}>
-            <Text style={[styles.resultMain, { color: colors.text }]}>{item.predictedYield?.toFixed(2)} Tons</Text>
+            <Text style={[styles.resultMain, { color: colors.text }]}>{item.predictedYield?.toFixed(2)} {historyT.labels?.tons || "Tons"}</Text>
             <View style={styles.grid}>
-                <GridItem label="State" value={item.state} fullWidth colors={colors} />
-                <GridItem label="District" value={item.district} fullWidth colors={colors} />
-                <GridItem label="Crop" value={item.crop} colors={colors} />
-                <GridItem label="Season" value={item.season} colors={colors} />
-                <GridItem label="Year" value={item.year} colors={colors} />
-                <GridItem label="Area" value={`${item.area} Ha`} colors={colors} />
+                <GridItem label={historyT.labels?.state || "State"} value={item.state} fullWidth colors={colors} />
+                <GridItem label={historyT.labels?.district || "District"} value={item.district} fullWidth colors={colors} />
+                <GridItem label={historyT.labels?.crop || "Crop"} value={item.crop} colors={colors} />
+                <GridItem label={historyT.labels?.season || "Season"} value={item.season} colors={colors} />
+                <GridItem label={historyT.labels?.year || "Year"} value={item.year} colors={colors} />
+                <GridItem label={historyT.labels?.area || "Area"} value={`${item.area} Ha`} colors={colors} />
             </View>
             <TouchableOpacity 
                 style={[styles.miniBtn, { backgroundColor: '#059669' }]}
                 onPress={() => downloadReport({
-                    result: item.predictedYield?.toFixed(2) + " Tons",
-                    advice: "Harvest potential for " + item.crop + " in " + item.season + " season.",
+                    result: item.predictedYield?.toFixed(2) + (historyT.labels?.tons || " Tons"),
+                    advice: (historyT.advice?.yield || "Harvest potential for {crop} in {season} season.").replace('{crop}', item.crop).replace('{season}', item.season),
                     inputs: {
-                        "State": item.state,
-                        "District": item.district,
-                        "Crop": item.crop,
-                        "Season": item.season,
-                        "Year": item.year,
-                        "Area (Ha)": item.area
+                        [historyT.labels?.state || "State"]: item.state,
+                        [historyT.labels?.district || "District"]: item.district,
+                        [historyT.labels?.crop || "Crop"]: item.crop,
+                        [historyT.labels?.season || "Season"]: item.season,
+                        [historyT.labels?.year || "Year"]: item.year,
+                        [historyT.labels?.area || "Area (Ha)"]: item.area
                     }
                 }, 'yield')}
             >
                 <Download size={14} color="#FFF" />
-                <Text style={[styles.miniBtnText, { color: '#FFF' }]}>Download Report</Text>
+                <Text style={[styles.miniBtnText, { color: '#FFF' }]}>{historyT.actions?.downloadReport || "Download Report"}</Text>
             </TouchableOpacity>
         </View>
     </View>
 ));
 
-const FertilizerCard = React.memo(({ item, colors, isDark, downloadReport }) => (
+const FertilizerCard = React.memo(({ item, colors, isDark, downloadReport, historyT, language }) => (
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <View style={[styles.cardHeader, { backgroundColor: isDark ? '#0C4A6E' : '#F0F9FF' }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Layers size={18} color={isDark ? '#38BDF8' : '#0284C7'} />
-                <Text style={[styles.cardTitle, { color: isDark ? '#7DD3FC' : '#0369A1' }]}>Fertilizer Rec.</Text>
+                <Text style={[styles.cardTitle, { color: isDark ? '#7DD3FC' : '#0369A1' }]}>{historyT.cards?.fertilizer || "Fertilizer Rec."}</Text>
             </View>
-            <Text style={[styles.date, { color: colors.textSecondary }]}>{new Date(item.createdAt).toLocaleDateString()}</Text>
+            <Text style={[styles.date, { color: colors.textSecondary }]}>{new Date(item.createdAt).toLocaleDateString(language === 'hi' ? 'hi-IN' : 'en-US')}</Text>
         </View>
         <View style={styles.cardBody}>
             <Text style={[styles.resultMain, { color: colors.text, fontSize: 16 }]}>{item.fertilizerRecommended}</Text>
             <View style={styles.grid}>
-                <GridItem label="N" value={item.nitrogen} colors={colors} />
-                <GridItem label="P" value={item.phosphorus} colors={colors} />
-                <GridItem label="K" value={item.potassium} colors={colors} />
-                <GridItem label="Soil" value={item.soilType} colors={colors} />
-                <GridItem label="Crop" value={item.cropType} colors={colors} />
-                <GridItem label="Moist" value={`${item.moisture}%`} colors={colors} />
+                <GridItem label={historyT.labels?.n || "N"} value={item.nitrogen} colors={colors} />
+                <GridItem label={historyT.labels?.p || "P"} value={item.phosphorus} colors={colors} />
+                <GridItem label={historyT.labels?.k || "K"} value={item.potassium} colors={colors} />
+                <GridItem label={historyT.labels?.soil || "Soil"} value={item.soilType} colors={colors} />
+                <GridItem label={historyT.labels?.crop || "Crop"} value={item.cropType} colors={colors} />
+                <GridItem label={historyT.labels?.moist || "Moist"} value={`${item.moisture}%`} colors={colors} />
             </View>
             <TouchableOpacity 
                 style={[styles.miniBtn, { backgroundColor: '#059669' }]}
                 onPress={() => downloadReport({
                     result: item.fertilizerRecommended,
-                    advice: "Apply " + item.fertilizerRecommended + " to resolve current soil nutrient deficits.",
+                    advice: (historyT.advice?.fertilizer || "Apply {result} to resolve current soil nutrient deficits.").replace('{result}', item.fertilizerRecommended),
                     inputs: {
-                        "Nitrogen (N)": item.nitrogen,
-                        "Phosphorus (P)": item.phosphorus,
-                        "Potassium (K)": item.potassium,
-                        "Soil Type": item.soilType,
-                        "Crop Type": item.cropType,
-                        "Moisture": item.moisture + "%"
+                        [historyT.labels?.n || "Nitrogen (N)"]: item.nitrogen,
+                        [historyT.labels?.p || "Phosphorus (P)"]: item.phosphorus,
+                        [historyT.labels?.k || "Potassium (K)"]: item.potassium,
+                        [historyT.labels?.soil || "Soil Type"]: item.soilType,
+                        [historyT.labels?.crop || "Crop Type"]: item.cropType,
+                        [historyT.labels?.moist || "Moisture"]: item.moisture + "%"
                     }
                 }, 'fertilizer')}
             >
                 <Download size={14} color="#FFF" />
-                <Text style={[styles.miniBtnText, { color: '#FFF' }]}>Download Report</Text>
+                <Text style={[styles.miniBtnText, { color: '#FFF' }]}>{historyT.actions?.downloadReport || "Download Report"}</Text>
             </TouchableOpacity>
         </View>
     </View>
 ));
 
-const DiseaseCard = React.memo(({ item, colors, isDark, downloadReport }) => {
+const DiseaseCard = React.memo(({ item, colors, isDark, downloadReport, historyT, language }) => {
     const [showImage, setShowImage] = useState(false);
     const baseUrl = API_URL.replace(/\/api\/?$/, '').replace(/\/api\/.+$/, '');
     const imageUrl = item.imagePath ? `${baseUrl}/${item.imagePath.replace(/\\/g, '/')}` : null;
@@ -303,14 +311,14 @@ const DiseaseCard = React.memo(({ item, colors, isDark, downloadReport }) => {
             <View style={[styles.cardHeader, { backgroundColor: isDark ? '#450a0a' : '#FEF2F2' }]}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <AlertTriangle size={18} color={isDark ? '#F87171' : '#DC2626'} />
-                    <Text style={[styles.cardTitle, { color: isDark ? '#FECACA' : '#B91C1C' }]}>Disease Detection</Text>
+                    <Text style={[styles.cardTitle, { color: isDark ? '#FECACA' : '#B91C1C' }]}>{historyT.cards?.disease || "Disease Detection"}</Text>
                 </View>
-                <Text style={[styles.date, { color: colors.textSecondary }]}>{new Date(item.createdAt).toLocaleDateString()}</Text>
+                <Text style={[styles.date, { color: colors.textSecondary }]}>{new Date(item.createdAt).toLocaleDateString(language === 'hi' ? 'hi-IN' : 'en-US')}</Text>
             </View>
             <View style={styles.cardBody}>
                 <Text style={[styles.resultMain, { color: isDark ? '#F87171' : '#DC2626' }]}>{item.diseaseName}</Text>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
-                    <Text style={{ fontSize: 12, color: colors.textSecondary }}>Confidence: <Text style={{ fontWeight: 'bold' }}>{(item.confidence * 100).toFixed(1)}%</Text></Text>
+                    <Text style={{ fontSize: 12, color: colors.textSecondary }}>{historyT.labels?.confidence || "Confidence"}: <Text style={{ fontWeight: 'bold' }}>{(item.confidence * 100).toFixed(1)}%</Text></Text>
                 </View>
 
                 {item.description && (
@@ -326,7 +334,7 @@ const DiseaseCard = React.memo(({ item, colors, isDark, downloadReport }) => {
                             style={[styles.toggleBtn, { backgroundColor: colors.inputBg }]}
                         >
                             {showImage ? <EyeOff size={14} color={colors.textSecondary} /> : <Eye size={14} color={colors.textSecondary} />}
-                            <Text style={[styles.toggleText, { color: colors.textSecondary }]}>{showImage ? 'Hide Image' : 'Show Image'}</Text>
+                            <Text style={[styles.toggleText, { color: colors.textSecondary }]}>{showImage ? (historyT.actions?.hideImage || 'Hide Image') : (historyT.actions?.showImage || 'Show Image')}</Text>
                         </TouchableOpacity>
 
                         {showImage && (
@@ -350,7 +358,7 @@ const DiseaseCard = React.memo(({ item, colors, isDark, downloadReport }) => {
                             confidence: item.confidence,
                             advice: item.description,
                             inputs: {
-                                "Record Date": new Date(item.createdAt).toLocaleDateString(),
+                                [historyT.labels?.date || "Record Date"]: new Date(item.createdAt).toLocaleDateString(language === 'hi' ? 'hi-IN' : 'en-US'),
                                 "AI Node": "Mobile Diagnostic",
                                 "Diagnostic Code": "KY-PATH-X"
                             }
@@ -358,7 +366,7 @@ const DiseaseCard = React.memo(({ item, colors, isDark, downloadReport }) => {
                     }}
                 >
                     <Download size={14} color={isDark ? '#F87171' : '#DC2626'} />
-                    <Text style={[styles.miniBtnText, { color: isDark ? '#F87171' : '#DC2626' }]}>Download Report</Text>
+                    <Text style={[styles.miniBtnText, { color: isDark ? '#F87171' : '#DC2626' }]}>{historyT.actions?.downloadReport || "Download Report"}</Text>
                 </TouchableOpacity>
             </View>
         </View>
@@ -372,13 +380,41 @@ const GridItem = React.memo(({ label, value, fullWidth, colors }) => (
     </View>
 ));
 
+const ExpertCard = React.memo(({ item, colors, isDark }) => (
+    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[styles.cardHeader, { backgroundColor: isDark ? '#1E293B' : '#F1F5F9' }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <MessageCircle size={18} color="#059669" />
+                <Text style={[styles.cardTitle, { color: colors.text }]}>Agronomist Response</Text>
+            </View>
+            <Text style={[styles.date, { color: colors.textSecondary }]}>{new Date(item.createdAt).toLocaleDateString()}</Text>
+        </View>
+        <View style={styles.cardBody}>
+            <Text style={{ fontSize: 13, color: colors.textSecondary, marginBottom: 8, fontStyle: 'italic' }}>Your Question:</Text>
+            <Text style={{ fontSize: 15, fontWeight: '700', color: colors.text, marginBottom: 16 }}>"{item.question}"</Text>
+            
+            <View style={{ backgroundColor: isDark ? '#064E3B' : '#ECFDF5', padding: 16, borderRadius: 16 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+                    <CheckCircle size={16} color="#10B981" />
+                    <Text style={{ fontSize: 12, fontWeight: 'bold', color: '#10B981', textTransform: 'uppercase' }}>Expert Reply</Text>
+                </View>
+                {item.answer ? (
+                    <Text style={{ fontSize: 14, color: isDark ? '#FFF' : '#047857', fontWeight: '600', lineHeight: 22 }}>{item.answer}</Text>
+                ) : (
+                    <Text style={{ fontSize: 14, color: '#059669', fontStyle: 'italic' }}>Pending Expert Review...</Text>
+                )}
+            </View>
+        </View>
+    </View>
+));
+
 const styles = StyleSheet.create({
     container: { flex: 1 },
     header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 16, borderBottomWidth: 1, gap: 12 },
     backButton: { padding: 8, borderRadius: 12 },
     headerTitle: { fontSize: 22, fontWeight: '900', letterSpacing: -0.5 },
     headerSubtitle: { fontSize: 12, fontWeight: '600', marginTop: 2 },
-    tabContainer: { flexDirection: 'row', padding: 16, gap: 12 },
+    tabContainer: { flexDirection: 'row', padding: 16, gap: 8 },
     tab: { flex: 1, paddingVertical: 10, alignItems: 'center', justifyContent: 'center', borderRadius: 20 },
     activeTab: { backgroundColor: '#059669' },
     tabText: { fontSize: 13, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5 },

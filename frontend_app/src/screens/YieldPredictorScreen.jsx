@@ -16,21 +16,44 @@ import { usePlotContext } from '../context/PlotContext';
 import { API_URL } from '../config';
 import { TrendingUp, Scale, Sprout, CheckCircle, ChevronLeft, MapPin, Calendar, Layers, Download } from 'lucide-react-native';
 import { usePdf } from '../context/PdfContext';
+import { useToast } from '../context/ToastContext';
 import tw from 'twrnc';
 import Dropdown from '../components/common/Dropdown';
 import PlotDropdown from '../components/common/PlotDropdown';
 import InputGroup from '../components/common/InputGroup';
 
+import { useLanguage } from '../context/LanguageContext';
+
 const YieldPredictorScreen = ({ navigation, route }) => {
     const isTab = route.name === 'YieldPredictorTab';
-    const { plots, selectedPlotId } = usePlotContext();
+    
+    // 1. Context & Theme Hooks
     const { token } = useContext(AuthContext);
+    const { plots, selectedPlotId } = usePlotContext();
     const { showToast } = useToast();
     const { colors, isDark } = useTheme();
     const { downloadReport } = usePdf();
+    const { translations } = useLanguage();
+    const t = translations?.yieldPredictor || {};
+
+    // 2. State Hooks
     const [loading, setLoading] = useState(false);
     const [fetchingOptions, setFetchingOptions] = useState(true);
     const [result, setResult] = useState(null);
+    const [options, setOptions] = useState({
+        states: [],
+        districts: [],
+        seasons: [],
+        crops: []
+    });
+    const [formData, setFormData] = useState({
+        state: '',
+        district: '',
+        year: new Date().getFullYear().toString(),
+        season: '',
+        crop: '',
+        area: ''
+    });
 
     const handlePlotSelect = useCallback((plotId) => {
         if (plotId) {
@@ -44,22 +67,6 @@ const YieldPredictorScreen = ({ navigation, route }) => {
             }
         }
     }, [plots]);
-
-    const [options, setOptions] = useState({
-        states: [],
-        districts: [],
-        seasons: [],
-        crops: []
-    });
-
-    const [formData, setFormData] = useState({
-        state: '',
-        district: '',
-        year: new Date().getFullYear().toString(),
-        season: '',
-        crop: '',
-        area: ''
-    });
 
     useEffect(() => {
         const fetchOptions = async () => {
@@ -83,13 +90,13 @@ const YieldPredictorScreen = ({ navigation, route }) => {
                 }
             } catch (error) {
                 console.error("Failed to fetch options:", error);
-                showToast("Failed to load location data.", 'error');
+                showToast(t.errorOptions || "Failed to load location data.", 'error');
             } finally {
                 setFetchingOptions(false);
             }
         };
         fetchOptions();
-    }, [token]);
+    }, [token, t]);
 
     const handleChange = useCallback((name, value) => {
         setFormData(prev => ({ ...prev, [name]: value }));
@@ -103,7 +110,7 @@ const YieldPredictorScreen = ({ navigation, route }) => {
 
     const handleSubmit = useCallback(async () => {
         if (!formData.state || !formData.district || !formData.season || !formData.crop || !formData.area) {
-            showToast("Please fill in all fields.", 'error');
+            showToast(t.validationError || "Please fill in all fields.", 'error');
             return;
         }
 
@@ -137,15 +144,15 @@ const YieldPredictorScreen = ({ navigation, route }) => {
             if (data.success) {
                 setResult(data.data.predicted_production);
             } else {
-                showToast(data.error || "Failed to predict yield", 'error');
+                showToast(data.error || t.errorPredict || "Failed to predict yield", 'error');
             }
         } catch (error) {
             console.error(error);
-            showToast("Network request failed", 'error');
+            showToast(t.errorNetwork || "Network request failed", 'error');
         } finally {
             setLoading(false);
         }
-    }, [formData, token, selectedPlot]);
+    }, [formData, token, selectedPlotId, t]);
 
     if (result) {
         return (
@@ -154,19 +161,24 @@ const YieldPredictorScreen = ({ navigation, route }) => {
                     <View style={[tw`w-25 h-25 rounded-full justify-center items-center mb-6`, { backgroundColor: isDark ? '#064E3B' : '#D1FAE5' }]}>
                         <CheckCircle size={64} color="#059669" />
                     </View>
-                    <Text style={[tw`text-sm mb-2 font-bold tracking-widest uppercase`, { color: colors.textSecondary }]}>ESTIMATED YIELD:</Text>
+                    <Text style={[tw`text-sm mb-2 font-bold uppercase`, { letterSpacing: 2, color: colors.textSecondary }]}>{t.estimatedLabel || "ESTIMATED YIELD:"}</Text>
                     <Text style={[tw`text-5xl font-black mb-4 text-center`, { color: colors.text }]}>
-                        {typeof result === 'number' ? result.toFixed(2) : result} <Text style={[tw`text-2xl font-semibold`, { color: colors.textSecondary }]}>Tons</Text>
+                        {typeof result === 'number' ? result.toFixed(2) : result} <Text style={[tw`text-2xl font-semibold`, { color: colors.textSecondary }]}>{t.tons || "Tons"}</Text>
                     </Text>
                     <Text style={[tw`text-center text-base leading-6 mb-10`, { color: colors.textSecondary }]}>
-                        Predicted output for {formData.area} hectares of {formData.crop} in {formData.district}, {formData.state}.
+                        {t.resultDesc
+                            ?.replace('{area}', formData.area)
+                            ?.replace('{crop}', formData.crop)
+                            ?.replace('{district}', formData.district)
+                            ?.replace('{state}', formData.state) || 
+                            `Predicted output for ${formData.area} hectares of ${formData.crop} in ${formData.district}, ${formData.state}.`}
                     </Text>
 
                     <TouchableOpacity
                         style={[tw`border-2 p-5 rounded-2xl items-center justify-center w-full mb-4`, { borderColor: '#059669' }]}
                         onPress={() => setResult(null)}
                     >
-                        <Text style={tw`text-emerald-600 text-lg font-bold`}>New Prediction</Text>
+                        <Text style={tw`text-emerald-600 text-lg font-bold`}>{t.newPrediction || "New Prediction"}</Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
@@ -175,18 +187,18 @@ const YieldPredictorScreen = ({ navigation, route }) => {
                             result: (typeof result === 'number' ? result.toFixed(2) : result) + " Tons",
                             advice: "Harvest potential for " + formData.crop + " in " + formData.season + " season.",
                             inputs: {
-                                "State": formData.state,
-                                "District": formData.district,
-                                "Season": formData.season,
-                                "Crop Year": formData.year,
-                                "Crop Type": formData.crop,
-                                "Area (Ha)": formData.area
+                                [t.stateLabel || "State"]: formData.state,
+                                [t.districtLabel || "District"]: formData.district,
+                                [t.seasonLabel || "Season"]: formData.season,
+                                [t.yearLabel || "Crop Year"]: formData.year,
+                                [t.cropType || "Crop Type"]: formData.crop,
+                                [t.areaLabel?.split(' ')[0] || "Area"]: formData.area
                             }
                         }, 'yield')}
                     >
                         <View style={tw`flex-row items-center gap-2.5`}>
                             <Download size={20} color="#FFF" />
-                            <Text style={tw`text-white text-lg font-bold`}>Download Report</Text>
+                            <Text style={tw`text-white text-lg font-bold`}>{t.downloadReport || "Download Report"}</Text>
                         </View>
                     </TouchableOpacity>
 
@@ -195,7 +207,7 @@ const YieldPredictorScreen = ({ navigation, route }) => {
                             style={[tw`bg-emerald-600 p-5 rounded-2xl items-center justify-center w-full`]}
                             onPress={() => navigation.navigate('MainTabs', { screen: 'HomeTab' })}
                         >
-                            <Text style={tw`text-white text-lg font-bold`}>Go to Dashboard</Text>
+                            <Text style={tw`text-white text-lg font-bold`}>{t.goDashboard || "Go to Dashboard"}</Text>
                         </TouchableOpacity>
                     )}
                 </View>
@@ -218,32 +230,35 @@ const YieldPredictorScreen = ({ navigation, route }) => {
                     <ChevronLeft size={24} color={colors.text} />
                 </TouchableOpacity>
                 <View style={tw`flex-1`}>
-                    <Text style={[tw`text-2xl font-black tracking-tighter`, { color: colors.text }]}>Yield <Text style={tw`text-emerald-600`}>Predictor</Text></Text>
-                    <Text style={[tw`text-xs font-semibold mt-0.5`, { color: colors.textSecondary }]}>Forecast farm productivity with AI</Text>
+                    <Text style={[tw`text-2xl font-black`, { letterSpacing: -1, color: colors.text }]}>{t.title?.split(' ')[0] || "Yield"} <Text style={tw`text-emerald-600`}>{t.title?.split(' ')[1] || "Predictor"}</Text></Text>
+                    <Text style={[tw`text-xs font-semibold mt-0.5`, { color: colors.textSecondary }]}>{t.subtitle || "Forecast farm productivity with AI"}</Text>
                 </View>
             </View>
 
             <ScrollView contentContainerStyle={tw`p-5 pb-10`} showsVerticalScrollIndicator={false}>
                 {fetchingOptions ? (
-                    <SkeletonLoader count={3} />
+                    <View style={tw`items-center justify-center py-20`}>
+                        <ActivityIndicator size="large" color="#059669" />
+                        <Text style={[tw`mt-4 text-sm font-semibold`, { color: colors.textSecondary }]}>{t.loadingOptions || "Loading options..."}</Text>
+                    </View>
                 ) : (
                     <>
                         <View style={[tw`mb-6 p-4 rounded-3xl border shadow-sm elevation-2`, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                            <Text style={[tw`text-sm font-bold mb-4 uppercase tracking-wide`, { color: colors.text }]}>Farm Plot (Optional)</Text>
+                            <Text style={[tw`text-sm font-bold mb-4 uppercase`, { letterSpacing: 1, color: colors.text }]}>{t.farmPlot || "Farm Plot (Optional)"}</Text>
                             <PlotDropdown onSelect={handlePlotSelect} />
                         </View>
 
                         <View style={[tw`mb-6 p-4 rounded-3xl border shadow-sm elevation-2`, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                            <Text style={[tw`text-sm font-bold mb-4 uppercase tracking-wide`, { color: colors.text }]}>Location & Time</Text>
+                            <Text style={[tw`text-sm font-bold mb-4 uppercase`, { letterSpacing: 1, color: colors.text }]}>{t.locationTime || "Location & Time"}</Text>
                             <Dropdown
-                                label="State"
+                                label={t.stateLabel || "State"}
                                 value={formData.state}
                                 options={options.states || []}
                                 onSelect={handleStateChange}
                                 icon={<MapPin size={18} color={colors.textSecondary} />}
                             />
                             <Dropdown
-                                label="District"
+                                label={t.districtLabel || "District"}
                                 value={formData.district}
                                 options={options.districts}
                                 onSelect={(val) => handleChange('district', val)}
@@ -251,14 +266,14 @@ const YieldPredictorScreen = ({ navigation, route }) => {
                             />
                             <View style={tw`flex-row gap-3`}>
                                 <InputGroup
-                                    label="Crop Year"
+                                    label={t.yearLabel || "Crop Year"}
                                     value={formData.year}
                                     onChange={v => handleChange('year', v)}
                                     icon={<Calendar size={18} color={colors.textSecondary} />}
                                     style={tw`flex-1`}
                                 />
                                 <Dropdown
-                                    label="Season"
+                                    label={t.seasonLabel || "Season"}
                                     value={formData.season}
                                     options={options.seasons}
                                     onSelect={(val) => handleChange('season', val)}
@@ -269,16 +284,16 @@ const YieldPredictorScreen = ({ navigation, route }) => {
                         </View>
 
                         <View style={[tw`mb-6 p-4 rounded-3xl border shadow-sm elevation-2`, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                            <Text style={[tw`text-sm font-bold mb-4 uppercase tracking-wide`, { color: colors.text }]}>Crop Details</Text>
+                            <Text style={[tw`text-sm font-bold mb-4 uppercase`, { letterSpacing: 1, color: colors.text }]}>{t.cropDetails || "Crop Details"}</Text>
                             <Dropdown
-                                label="Crop Type"
+                                label={t.cropType || "Crop Type"}
                                 value={formData.crop}
                                 options={options.crops}
                                 onSelect={(val) => handleChange('crop', val)}
                                 icon={<Sprout size={18} color={colors.textSecondary} />}
                             />
                             <InputGroup
-                                label="Field Area (Hectares)"
+                                label={t.areaLabel || "Field Area (Hectares)"}
                                 value={formData.area}
                                 onChange={v => handleChange('area', v)}
                                 icon={<Scale size={18} color={colors.textSecondary} />}
@@ -293,7 +308,7 @@ const YieldPredictorScreen = ({ navigation, route }) => {
                         >
                             {loading ? <ActivityIndicator color="#FFF" /> : (
                                 <View style={tw`flex-row items-center gap-2`}>
-                                    <Text style={tw`text-white text-lg font-bold`}>Predict Yield</Text>
+                                    <Text style={tw`text-white text-lg font-bold`}>{t.predictBtn || "Predict Yield"}</Text>
                                     <TrendingUp size={20} color="#FFF" />
                                 </View>
                             )}

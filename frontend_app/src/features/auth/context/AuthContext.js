@@ -1,15 +1,20 @@
-import React, { createContext, useState, useEffect } from 'react';
+import React, { createContext, useState, useEffect, useRef } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
-import { GOOGLE_WEB_CLIENT_ID } from '@env';
+import { GOOGLE_WEB_CLIENT_ID, BACKEND_URI } from '@env';
 import client from '../../../services/apiClient';
 import { useToast } from '../../../context/ToastContext';
+import { io } from 'socket.io-client';
+
+const SOCKET_URL = BACKEND_URI.replace('/api', '');
 
 GoogleSignin.configure({
     webClientId: GOOGLE_WEB_CLIENT_ID, 
 });
 
 const AuthContext = createContext();
+
+import { AppState } from 'react-native';
 
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
@@ -20,7 +25,47 @@ export const AuthProvider = ({ children }) => {
 
     useEffect(() => {
         checkUserLoggedIn();
+
+        // Auto-refresh when app comes to foreground
+        const subscription = AppState.addEventListener('change', nextAppState => {
+            if (nextAppState === 'active') {
+                checkUserLoggedIn();
+            }
+        });
+
+        return () => {
+            subscription.remove();
+        };
     }, []);
+
+    const socket = useRef(null);
+
+    // Socket.io Real-time Sync
+    useEffect(() => {
+        if (user && !socket.current) {
+            socket.current = io(SOCKET_URL, {
+                transports: ['websocket'], // Faster for mobile
+            });
+            
+            socket.current.on('connect', () => {
+                socket.current.emit('join', user._id);
+            });
+
+            socket.current.on('USER_UPDATED', async (updatedUser) => {
+                const mergedUser = { ...user, ...updatedUser };
+                await AsyncStorage.setItem('user', JSON.stringify(mergedUser));
+                setUser(mergedUser);
+                showToast("Profile Sync: Updated remotely", "info", 3000);
+            });
+        }
+
+        return () => {
+            if (socket.current) {
+                socket.current.disconnect();
+                socket.current = null;
+            }
+        };
+    }, [user]);
 
     const checkUserLoggedIn = async () => {
         try {
@@ -41,8 +86,7 @@ export const AuthProvider = ({ children }) => {
             
             // Modern Error Handling for Connection Failure
             if (err.message === 'Network Error' || !err.response) {
-                showToast("System Core Offline. Retrying secure connection...", "error", 5000);
-                // Don't clear session on network error, server might be transiently down
+                showToast("System Connection Syncing...", "info", 3000);
                 setLoading(false);
                 return;
             }
@@ -188,6 +232,22 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
+    const updateProfile = async (userData) => {
+        try {
+            const res = await client.put('/auth/updatedetails', userData);
+            if (res.data.success) {
+                const updatedUser = res.data.data;
+                await AsyncStorage.setItem('user', JSON.stringify(updatedUser));
+                setUser(updatedUser);
+                return { success: true, user: updatedUser };
+            }
+            return { success: false, error: 'Update failed' };
+        } catch (err) {
+            const errorMsg = err.response?.data?.error || 'Profile update failed';
+            return { success: false, error: errorMsg };
+        }
+    };
+
     const logout = async () => {
         await AsyncStorage.removeItem('token');
         await AsyncStorage.removeItem('user');
@@ -196,7 +256,7 @@ export const AuthProvider = ({ children }) => {
     };
 
     return (
-        <AuthContext.Provider value={{ user, token, login, loginWithGoogle, register, verifyEmail, forgotPassword, resetPassword, logout, loading, error }}>
+        <AuthContext.Provider value={{ user, token, login, loginWithGoogle, register, verifyEmail, forgotPassword, resetPassword, updateProfile, logout, loading, error }}>
             {children}
         </AuthContext.Provider>
     );

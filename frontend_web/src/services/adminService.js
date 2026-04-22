@@ -24,7 +24,6 @@ const updateSettings = async (settings) => {
     return await api.put('/admin/settings', settings);
 };
 
-
 const getDiseaseCures = async () => {
     return await api.get('/admin/disease-cures');
 };
@@ -37,6 +36,42 @@ const deleteDiseaseCure = async (id) => {
     return await api.delete(`/admin/disease-cures/${id}`);
 };
 
+const getLegalContents = async () => {
+    return await api.get('/legal');
+};
+
+const getLegalByType = async (type, lang = 'en') => {
+    return await api.get(`/legal/${type}?lang=${lang}`);
+};
+
+const updateLegalContent = async (data) => {
+    return await api.post('/legal', data);
+};
+
+const getDeletionRequests = async () => {
+    return await api.get('/admin/deletion-requests');
+};
+
+const updateDeletionRequestStatus = async (id, status) => {
+    return await api.put(`/admin/deletion-requests/${id}`, { status });
+};
+
+const getAdminAlerts = async () => {
+    return await api.get('/alerts/admin');
+};
+
+const createAlert = async (data) => {
+    return await api.post('/alerts', data);
+};
+
+const updateAlert = async (id, data) => {
+    return await api.put(`/alerts/${id}`, data);
+};
+
+const deleteAlert = async (id) => {
+    return await api.delete(`/alerts/${id}`);
+};
+
 const adminService = {
     getUsers,
     updateUserRole,
@@ -46,7 +81,16 @@ const adminService = {
     updateSettings,
     getDiseaseCures,
     createOrUpdateDiseaseCure,
-    deleteDiseaseCure
+    deleteDiseaseCure,
+    getLegalContents,
+    getLegalByType,
+    updateLegalContent,
+    getDeletionRequests,
+    updateDeletionRequestStatus,
+    getAdminAlerts,
+    createAlert,
+    updateAlert,
+    deleteAlert
 };
 
 export default adminService;

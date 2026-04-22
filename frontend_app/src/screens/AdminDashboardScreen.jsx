@@ -1,22 +1,20 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, FlatList, TextInput, Image, Modal, TouchableWithoutFeedback } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { LogOut, Users, Activity, Shield, AlertTriangle, Trash2, Edit2, Play, Database, Save, X, MessageSquare, Settings, CheckCircle, Plus, FileText, Check, Menu, Leaf, User } from 'lucide-react-native';
+import { LogOut, Users, Activity, Shield, AlertTriangle, Trash2, Edit2, Play, Database, Save, X, MessageSquare, Settings, CheckCircle, Plus, FileText, Check, Menu, Leaf, User, Bug, Bell, ChevronRight, BarChart3, Clock } from 'lucide-react-native';
 import AuthContext from '../features/auth/context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 import axios from 'axios';
 import SkeletonLoader from '../components/SkeletonLoader';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-
-// Define API URL
-const API_URL = 'http://10.0.2.2:5000/api';
+import { API_URL } from '../config';
 
 const AdminDashboardScreen = ({ navigation, route }) => {
     const { user, token, logout } = useContext(AuthContext);
     const { colors, isDark } = useTheme();
     const { showToast } = useToast();
-    const [activeTab, setActiveTab] = useState('stats'); // 'stats' | 'users' | 'system' | 'verified' | 'requests'
+    const [activeTab, setActiveTab] = useState('stats'); // 'stats' | 'users' | 'system' | 'verified' | 'requests' | 'reports'
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [loading, setLoading] = useState(false);
 
@@ -26,7 +24,7 @@ const AdminDashboardScreen = ({ navigation, route }) => {
 
     // Verified Query State
     const [verifiedQueries, setVerifiedQueries] = useState([]);
-    const [newQuery, setNewQuery] = useState({ question: '', answer: '', category: 'general' });
+    const [newQuery, setNewQuery] = useState({ question: '', answer: '', category: 'general', trendScore: 50 });
     const [isAddQueryVisible, setIsAddQueryVisible] = useState(false);
 
     // Applications State
@@ -44,6 +42,15 @@ const AdminDashboardScreen = ({ navigation, route }) => {
     // User Edit State
     const [editingUserId, setEditingUserId] = useState(null);
     const [editRole, setEditRole] = useState('user');
+    const [deletionRequests, setDeletionRequests] = useState([]);
+
+    // Alerts State
+    const [alerts, setAlerts] = useState([]);
+    const [isAddAlertVisible, setIsAddAlertVisible] = useState(false);
+    const [editingAlertId, setEditingAlertId] = useState(null);
+    const [newAlert, setNewAlert] = useState({ type: 'general', title: '', message: '', icon: 'Bell', priority: 0, language: 'en' });
+
+    const styles = React.useMemo(() => createStyles(colors, isDark), [colors, isDark]);
 
     useEffect(() => {
         if (route.params?.initialTab) {
@@ -58,6 +65,9 @@ const AdminDashboardScreen = ({ navigation, route }) => {
         if (activeTab === 'verified') fetchVerifiedQueries();
         if (activeTab === 'requests') fetchApplications();
         if (activeTab === 'cures') fetchDiseaseCures();
+        if (activeTab === 'legal') fetchLegalContents();
+        if (activeTab === 'deletion-requests') fetchDeletionRequests();
+        if (activeTab === 'alerts') fetchAlerts();
     }, [activeTab]);
 
     const getAuthHeader = async () => {
@@ -161,6 +171,89 @@ const AdminDashboardScreen = ({ navigation, route }) => {
         }
     };
 
+    const fetchDeletionRequests = async () => {
+        setLoading(true);
+        try {
+            const res = await axios.get(`${API_URL}/admin/deletion-requests`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            setDeletionRequests(res.data.data);
+        } catch (err) {
+            showToast('Failed to load deletion requests', 'error');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const fetchAlerts = async () => {
+        setLoading(true);
+        try {
+            const res = await axios.get(`${API_URL}/alerts/admin`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            setAlerts(res.data.data);
+        } catch (err) {
+            showToast('Failed to load alerts', 'error');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleSaveAlert = async () => {
+        if (!newAlert.title || !newAlert.message) {
+            showToast('Title and Message are required', 'error');
+            return;
+        }
+        try {
+            if (editingAlertId) {
+                await axios.put(`${API_URL}/alerts/${editingAlertId}`, newAlert, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                showToast('Alert Updated', 'success');
+            } else {
+                await axios.post(`${API_URL}/alerts`, newAlert, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                showToast('Alert Created', 'success');
+            }
+            setNewAlert({ type: 'general', title: '', message: '', icon: 'Bell', priority: 0, language: 'en' });
+            setIsAddAlertVisible(false);
+            setEditingAlertId(null);
+            fetchAlerts();
+        } catch (err) {
+            showToast('Failed to save alert', 'error');
+        }
+    };
+
+    const handleDeleteAlert = async (id) => {
+        Alert.alert("Confirm Delete", "Delete this system alert?", [
+            { text: "Cancel", style: "cancel" },
+            {
+                text: "Delete", style: "destructive", onPress: async () => {
+                    try {
+                        await axios.delete(`${API_URL}/alerts/${id}`, {
+                            headers: { Authorization: `Bearer ${token}` }
+                        });
+                        setAlerts(prev => prev.filter(a => a._id !== id));
+                        showToast('Alert Deleted', 'success');
+                    } catch (err) { showToast('Failed to delete alert', 'error'); }
+                }
+            }
+        ]);
+    };
+
+    const handleUpdateDeletionStatus = async (id, status) => {
+        try {
+            await axios.put(`${API_URL}/admin/deletion-requests/${id}`, { status }, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            showToast('Request status updated', 'success');
+            fetchDeletionRequests();
+        } catch (err) {
+            showToast('Failed to update status', 'error');
+        }
+    };
+
     const handleSaveCure = async () => {
         if (!newCure.diseaseName || !newCure.displayName || !newCure.treatment) {
             showToast('All fields are required', 'error');
@@ -207,6 +300,42 @@ const AdminDashboardScreen = ({ navigation, route }) => {
         ]);
     };
 
+    // Legal Content logic
+    const [legalContents, setLegalContents] = useState([]);
+    const [editingLegal, setEditingLegal] = useState(null);
+    const [legalJsonInput, setLegalJsonInput] = useState('');
+
+    const fetchLegalContents = async () => {
+        setLoading(true);
+        try {
+            const res = await axios.get(`${API_URL}/legal`);
+            setLegalContents(res.data.data);
+        } catch (err) {
+            showToast('Failed to load legal contents', 'error');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleSaveLegalContent = async () => {
+        try {
+            const parsedContent = JSON.parse(legalJsonInput);
+            await axios.post(`${API_URL}/legal`, {
+                type: editingLegal.type,
+                title: editingLegal.title,
+                content: parsedContent,
+                version: (parseFloat(editingLegal.version || "1.0") + 0.1).toFixed(1)
+            }, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            showToast('Legal policy updated successfully', 'success');
+            setEditingLegal(null);
+            fetchLegalContents();
+        } catch (err) {
+            showToast('Invalid JSON or update failed', 'error');
+        }
+    };
+
     const handleCreateQuery = async () => {
         if (!newQuery.question || !newQuery.answer) {
             showToast('Question and Answer are required', 'error');
@@ -217,7 +346,7 @@ const AdminDashboardScreen = ({ navigation, route }) => {
                 headers: { Authorization: `Bearer ${token}` }
             });
             setVerifiedQueries([res.data.data, ...verifiedQueries]);
-            setNewQuery({ question: '', answer: '', category: 'general' });
+            setNewQuery({ question: '', answer: '', category: 'general', trendScore: 50 });
             setIsAddQueryVisible(false);
             showToast('Verified Query Added', 'success');
         } catch (err) {
@@ -313,7 +442,8 @@ const AdminDashboardScreen = ({ navigation, route }) => {
             label === "Total Users" ? 'users' :
                 label === "Verified Q&A" ? 'verified' :
                     label === "Requests" ? 'requests' :
-                        label === "System" ? 'system' : 'stats';
+                        label === "Alerts" ? 'alerts' :
+                            label === "System" ? 'system' : 'stats';
 
         return (
             <TouchableOpacity
@@ -329,6 +459,27 @@ const AdminDashboardScreen = ({ navigation, route }) => {
         );
     };
 
+    const renderLegalItem = ({ item }) => (
+        <View style={[styles.queryCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={styles.queryHeader}>
+                <View style={{ flex: 1 }}>
+                    <Text style={[styles.queryQuestion, { color: colors.text }]}>{item.title}</Text>
+                    <Text style={[styles.queryAnswer, { color: colors.textSecondary }]}>Type: {item.type} • v{item.version}</Text>
+                </View>
+                <TouchableOpacity 
+                    onPress={async () => {
+                        const res = await axios.get(`${API_URL}/legal/${item.type}`);
+                        setEditingLegal(res.data.data);
+                        setLegalJsonInput(JSON.stringify(res.data.data.content, null, 2));
+                    }} 
+                    style={[styles.deleteBtn, { backgroundColor: colors.primary + '10' }]}
+                >
+                    <Edit2 size={16} color={colors.primary} />
+                </TouchableOpacity>
+            </View>
+        </View>
+    );
+
     const renderVerifiedQueryItem = ({ item }) => (
         <View style={[styles.queryCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <View style={styles.queryHeader}>
@@ -341,8 +492,13 @@ const AdminDashboardScreen = ({ navigation, route }) => {
                 </TouchableOpacity>
             </View>
             <View style={styles.queryFooter}>
-                <View style={[styles.categoryBadge, { backgroundColor: colors.inputBg }]}>
-                    <Text style={[styles.categoryText, { color: colors.primary }]}>{item.category}</Text>
+                <View style={{ flexDirection: 'row', gap: 6 }}>
+                    <View style={[styles.categoryBadge, { backgroundColor: colors.inputBg }]}>
+                        <Text style={[styles.categoryText, { color: colors.primary }]}>{item.category}</Text>
+                    </View>
+                    <View style={[styles.categoryBadge, { backgroundColor: '#F0FDF4' }]}>
+                        <Text style={[styles.categoryText, { color: '#059669' }]}>★ {item.trendScore || 0}</Text>
+                    </View>
                 </View>
                 <Text style={[styles.queryDate, { color: colors.textSecondary }]}>{new Date(item.createdAt).toLocaleDateString()}</Text>
             </View>
@@ -379,6 +535,72 @@ const AdminDashboardScreen = ({ navigation, route }) => {
                 </View>
                 <Text style={[styles.queryDate, { color: colors.textSecondary }]}>Managed by DB</Text>
             </View>
+        </View>
+    );
+
+    const renderAlertItem = ({ item }) => (
+        <View style={[styles.queryCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={styles.queryHeader}>
+                <View style={{ flex: 1 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                        <View style={{ backgroundColor: colors.primary + '15', padding: 4, borderRadius: 6 }}>
+                             <Bell size={12} color={colors.primary} />
+                        </View>
+                        <Text style={[styles.queryQuestion, { color: colors.text, marginBottom: 0 }]}>{item.title}</Text>
+                    </View>
+                    <Text style={[styles.queryAnswer, { color: colors.textSecondary }]} numberOfLines={2}>{item.message}</Text>
+                </View>
+                <View style={{ gap: 8 }}>
+                    <TouchableOpacity 
+                        onPress={() => {
+                            setNewAlert(item);
+                            setEditingAlertId(item._id);
+                            setIsAddAlertVisible(true);
+                        }} 
+                        style={[styles.deleteBtn, { backgroundColor: isDark ? colors.inputBg : '#F1F5F9' }]}
+                    >
+                        <Edit2 size={16} color={colors.textSecondary} />
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={() => handleDeleteAlert(item._id)} style={[styles.deleteBtn, { backgroundColor: isDark ? '#450a0a' : '#FEF2F2' }]}>
+                        <Trash2 size={16} color="#EF4444" />
+                    </TouchableOpacity>
+                </View>
+            </View>
+            <View style={styles.queryFooter}>
+                <View style={[styles.categoryBadge, { backgroundColor: item.language === 'en' ? '#DBEAFE' : '#FED7AA' }]}>
+                    <Text style={[styles.categoryText, { color: item.language === 'en' ? '#1E40AF' : '#9A3412' }]}>{item.language === 'en' ? 'English' : 'Hindi'}</Text>
+                </View>
+                <Text style={[styles.queryDate, { color: colors.textSecondary }]}>Priority: {item.priority} • {item.type}</Text>
+            </View>
+        </View>
+    );
+
+    const renderDeletionRequestItem = ({ item }) => (
+        <View style={[styles.appCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={styles.appHeader}>
+                <View style={[styles.userAvatar, { backgroundColor: isDark ? '#450a0a' : '#FEF2F2' }]}>
+                    <Trash2 size={20} color="#EF4444" />
+                </View>
+                <View style={{ flex: 1, marginLeft: 12 }}>
+                    <Text style={[styles.userName, { color: colors.text }]}>{item.userId?.name || 'Unknown User'}</Text>
+                    <Text style={[styles.userEmail, { color: colors.textSecondary, fontSize: 11 }]}>{item.email}</Text>
+                </View>
+                <View style={[styles.roleBadge, { backgroundColor: item.status === 'pending' ? '#FEF3C7' : '#D1FAE5' }]}>
+                    <Text style={[styles.roleText, { color: item.status === 'pending' ? '#B45309' : '#065F46', fontSize: 9, fontWeight: '900' }]}>{item.status.toUpperCase()}</Text>
+                </View>
+            </View>
+            <View style={[tw`mt-4 bg-slate-50 p-4 rounded-2xl border border-slate-100`, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
+                <Text style={[tw`text-[11px] font-medium italic leading-5`, { color: colors.textSecondary }]}>"{item.reason}"</Text>
+            </View>
+            {item.status === 'pending' && (
+                <TouchableOpacity 
+                    onPress={() => handleUpdateDeletionStatus(item._id, 'processed')} 
+                    style={[tw`mt-4 flex-row items-center justify-center gap-2 bg-emerald-600 py-3 rounded-xl shadow-lg shadow-emerald-200`]}
+                >
+                    <Check size={16} color="#FFF" />
+                    <Text style={tw`text-white font-black text-xs uppercase tracking-widest`}>Mark Processed</Text>
+                </TouchableOpacity>
+            )}
         </View>
     );
 
@@ -544,6 +766,20 @@ const AdminDashboardScreen = ({ navigation, route }) => {
                                 <Text style={[styles.menuItemText, { color: colors.text }]}>My Profile</Text>
                             </TouchableOpacity>
 
+                            <TouchableOpacity style={styles.menuItem} onPress={() => { setIsMenuOpen(false); setActiveTab('legal'); }}>
+                                <View style={[styles.menuIconBox, { backgroundColor: isDark ? colors.background : '#F1F5F9' }]}>
+                                    <Shield size={20} color={colors.primary} />
+                                </View>
+                                <Text style={[styles.menuItemText, { color: colors.text }]}>Legal Manager</Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity style={styles.menuItem} onPress={() => { setIsMenuOpen(false); setActiveTab('deletion-requests'); }}>
+                                <View style={[styles.menuIconBox, { backgroundColor: isDark ? colors.background : '#F1F5F9' }]}>
+                                    <Trash2 size={20} color="#EF4444" />
+                                </View>
+                                <Text style={[styles.menuItemText, { color: colors.text }]}>Account Deletion</Text>
+                            </TouchableOpacity>
+
                             <TouchableOpacity style={styles.menuItem} onPress={() => { setIsMenuOpen(false); logout(); }}>
                                 <View style={[styles.menuIconBox, { backgroundColor: isDark ? '#450a0a' : '#FEE2E2' }]}>
                                     <LogOut size={20} color="#EF4444" />
@@ -564,6 +800,7 @@ const AdminDashboardScreen = ({ navigation, route }) => {
                             <ScrollView contentContainerStyle={styles.scrollContent}>
                                 <View style={styles.grid}>
                                     {renderStatCard("Total Users", typeof stats.users === 'number' ? stats.users.toString() : stats.users, <Users size={24} color="#3B82F6" />, "#3B82F6", "#EFF6FF")}
+                                    {renderStatCard("Alerts", alerts.length.toString(), <Bell size={24} color="#EF4444" />, "#EF4444", "#FEF2F2")}
                                     {renderStatCard("Verified Q&A", verifiedQueries.length.toString(), <Database size={24} color="#8B5CF6" />, "#8B5CF6", "#F3E8FF")}
                                     {renderStatCard("Disease Knowledge", diseaseCures.length.toString(), <Bug size={24} color="#10B981" />, "#10B981", "#ECFDF5")}
                                     {renderStatCard("Requests", applications.length.toString(), <AlertTriangle size={24} color="#F59E0B" />, "#F59E0B", "#FFFBEB")}
@@ -591,6 +828,75 @@ const AdminDashboardScreen = ({ navigation, route }) => {
                                     <Text style={[styles.logText, { color: '#94A3B8' }]}>[API] GET /api/admin/stats - 200 OK</Text>
                                 </View>
                             </ScrollView>
+                        )}
+
+                        {activeTab === 'alerts' && (
+                            <View style={{ flex: 1 }}>
+                                <View style={styles.tabHeader}>
+                                    <Text style={styles.tabTitle}>System Broadcasts</Text>
+                                    <TouchableOpacity onPress={() => { setIsAddAlertVisible(!isAddAlertVisible); setEditingAlertId(null); setNewAlert({ type: 'general', title: '', message: '', icon: 'Bell', priority: 0, language: 'en' }); }} style={styles.addBtn}>
+                                        <Plus size={20} color="#FFF" />
+                                        <Text style={styles.addBtnText}>Create Alert</Text>
+                                    </TouchableOpacity>
+                                </View>
+
+                                {isAddAlertVisible && (
+                                    <ScrollView style={[styles.addForm, { maxHeight: 400 }]}>
+                                        <TextInput
+                                            style={styles.input}
+                                            placeholder="Alert Title"
+                                            value={newAlert.title}
+                                            onChangeText={(t) => setNewAlert({ ...newAlert, title: t })}
+                                        />
+                                        <TextInput
+                                            style={[styles.input, styles.textArea]}
+                                            placeholder="Message Content"
+                                            multiline
+                                            value={newAlert.message}
+                                            onChangeText={(t) => setNewAlert({ ...newAlert, message: t })}
+                                        />
+                                        <View style={{ flexDirection: 'row', gap: 10 }}>
+                                            <View style={{ flex: 1 }}>
+                                                <Text style={{ fontSize: 10, fontWeight: 'bold', color: colors.textSecondary, marginBottom: 4 }}>Language</Text>
+                                                <View style={{ backgroundColor: colors.inputBg, borderRadius: 8, overflow: 'hidden' }}>
+                                                    {['en', 'hi'].map(l => (
+                                                        <TouchableOpacity key={l} onPress={() => setNewAlert({ ...newAlert, language: l })} style={{ padding: 10, backgroundColor: newAlert.language === l ? colors.primary : 'transparent' }}>
+                                                            <Text style={{ color: newAlert.language === l ? '#FFF' : colors.text, fontSize: 12, textAlign: 'center' }}>{l === 'en' ? 'English' : 'Hindi'}</Text>
+                                                        </TouchableOpacity>
+                                                    ))}
+                                                </View>
+                                            </View>
+                                            <View style={{ flex: 1 }}>
+                                                <Text style={{ fontSize: 10, fontWeight: 'bold', color: colors.textSecondary, marginBottom: 4 }}>Priority (0-10)</Text>
+                                                <TextInput
+                                                    style={styles.input}
+                                                    keyboardType="numeric"
+                                                    value={newAlert.priority.toString()}
+                                                    onChangeText={(t) => setNewAlert({ ...newAlert, priority: parseInt(t) || 0 })}
+                                                />
+                                            </View>
+                                        </View>
+                                        <View style={styles.formActions}>
+                                            <TouchableOpacity onPress={() => setIsAddAlertVisible(false)} style={styles.cancelBtn}>
+                                                <Text style={{ color: '#64748B' }}>Cancel</Text>
+                                            </TouchableOpacity>
+                                            <TouchableOpacity onPress={handleSaveAlert} style={styles.saveBtn}>
+                                                <Text style={styles.saveBtnText}>{editingAlertId ? 'Update' : 'Save'}</Text>
+                                            </TouchableOpacity>
+                                        </View>
+                                    </ScrollView>
+                                )}
+
+                                <FlatList
+                                    data={alerts}
+                                    renderItem={renderAlertItem}
+                                    keyExtractor={item => item._id}
+                                    contentContainerStyle={styles.listContent}
+                                    refreshing={loading}
+                                    onRefresh={fetchAlerts}
+                                    ListEmptyComponent={<Text style={{ textAlign: 'center', marginTop: 20, color: '#94A3B8' }}>No active alerts found.</Text>}
+                                />
+                            </View>
                         )}
 
                         {activeTab === 'users' && (
@@ -629,8 +935,16 @@ const AdminDashboardScreen = ({ navigation, route }) => {
                                             value={newQuery.answer}
                                             onChangeText={(t) => setNewQuery({ ...newQuery, answer: t })}
                                         />
+                                        <Text style={{ fontSize: 10, fontWeight: 'bold', color: colors.textSecondary, marginBottom: 4, marginTop: 10 }}>Trend Priority (0-100)</Text>
+                                        <TextInput
+                                            style={styles.input}
+                                            placeholder="Trend Score"
+                                            keyboardType="numeric"
+                                            value={newQuery.trendScore?.toString() || "0"}
+                                            onChangeText={(t) => setNewQuery({ ...newQuery, trendScore: parseInt(t) || 0 })}
+                                        />
                                         <View style={styles.formActions}>
-                                            <TouchableOpacity onPress={() => setIsAddQueryVisible(false)} style={styles.cancelBtn}>
+                                            <TouchableOpacity onPress={() => { setIsAddQueryVisible(false); setNewQuery({ question: '', answer: '', category: 'general', trendScore: 50 }); }} style={styles.cancelBtn}>
                                                 <Text style={{ color: '#64748B' }}>Cancel</Text>
                                             </TouchableOpacity>
                                             <TouchableOpacity onPress={handleCreateQuery} style={styles.saveBtn}>
@@ -719,6 +1033,71 @@ const AdminDashboardScreen = ({ navigation, route }) => {
                                     refreshing={loading}
                                     onRefresh={fetchDiseaseCures}
                                     ListEmptyComponent={<Text style={{ textAlign: 'center', marginTop: 20, color: '#94A3B8' }}>No disease records found.</Text>}
+                                />
+                            </View>
+                        )}
+
+                        {activeTab === 'legal' && (
+                            <View style={{ flex: 1 }}>
+                                <View style={styles.tabHeader}>
+                                    <Text style={styles.tabTitle}>Legal Content Manager</Text>
+                                    <View style={{ flex: 1 }} />
+                                    <Text style={[tw`text-[10px] font-black uppercase tracking-tighter`, { color: colors.textSecondary }]}>JSON CRUD Hub</Text>
+                                </View>
+
+                                {editingLegal && (
+                                    <View style={styles.addForm}>
+                                        <Text style={[tw`text-xs font-black mb-2`, { color: colors.primary }]}>Editing: {editingLegal.title}</Text>
+                                        <TextInput
+                                            style={[styles.input, styles.textArea, { minHeight: 180, fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace', fontSize: 12 }]}
+                                            placeholder="Policy Content (JSON)"
+                                            multiline
+                                            value={legalJsonInput}
+                                            onChangeText={setLegalJsonInput}
+                                        />
+                                        <View style={styles.formActions}>
+                                            <TouchableOpacity onPress={() => setEditingLegal(null)} style={styles.cancelBtn}>
+                                                <Text style={{ color: '#64748B' }}>Cancel</Text>
+                                            </TouchableOpacity>
+                                            <TouchableOpacity onPress={handleSaveLegalContent} style={styles.saveBtn}>
+                                                <Text style={styles.saveBtnText}>Update v{(parseFloat(editingLegal.version) + 0.1).toFixed(1)}</Text>
+                                            </TouchableOpacity>
+                                        </View>
+                                    </View>
+                                )}
+
+                                <FlatList
+                                    data={legalContents}
+                                    renderItem={renderLegalItem}
+                                    keyExtractor={item => item.type}
+                                    contentContainerStyle={styles.listContent}
+                                    refreshing={loading}
+                                    onRefresh={fetchLegalContents}
+                                    ListEmptyComponent={<Text style={{ textAlign: 'center', marginTop: 20, color: '#94A3B8' }}>No policies detected.</Text>}
+                                />
+                            </View>
+                        )}
+
+                        {activeTab === 'deletion-requests' && (
+                            <View style={{ flex: 1 }}>
+                                <View style={styles.tabHeader}>
+                                    <Text style={styles.tabTitle}>Account Deletions</Text>
+                                    <View style={{ flex: 1 }} />
+                                    <Trash2 size={20} color="#EF4444" />
+                                </View>
+                                <FlatList
+                                    data={deletionRequests}
+                                    renderItem={renderDeletionRequestItem}
+                                    keyExtractor={item => item._id}
+                                    contentContainerStyle={styles.listContent}
+                                    refreshing={loading}
+                                    onRefresh={fetchDeletionRequests}
+                                    ListEmptyComponent={
+                                        <View style={{ padding: 40, alignItems: 'center' }}>
+                                            <Shield size={60} color={colors.textSecondary} opacity={0.2} />
+                                            <Text style={{ color: colors.textSecondary, fontWeight: 'bold', marginTop: 10 }}>No pending requests</Text>
+                                        </View>
+                                    }
                                 />
                             </View>
                         )}
@@ -883,6 +1262,10 @@ const AdminDashboardScreen = ({ navigation, route }) => {
                     <Activity size={24} color={activeTab === 'stats' ? '#10B981' : '#94A3B8'} />
                     <Text style={[styles.navText, activeTab === 'stats' && styles.navTextActive]}>Home</Text>
                 </TouchableOpacity>
+                <TouchableOpacity style={styles.navItem} onPress={() => setActiveTab('alerts')}>
+                    <Bell size={24} color={activeTab === 'alerts' ? '#10B981' : '#94A3B8'} />
+                    <Text style={[styles.navText, activeTab === 'alerts' && styles.navTextActive]}>Alerts</Text>
+                </TouchableOpacity>
                 <TouchableOpacity style={styles.navItem} onPress={() => setActiveTab('users')}>
                     <Users size={24} color={activeTab === 'users' ? '#10B981' : '#94A3B8'} />
                     <Text style={[styles.navText, activeTab === 'users' && styles.navTextActive]}>Users</Text>
@@ -891,9 +1274,9 @@ const AdminDashboardScreen = ({ navigation, route }) => {
                     <Database size={24} color={activeTab === 'verified' ? '#10B981' : '#94A3B8'} />
                     <Text style={[styles.navText, activeTab === 'verified' && styles.navTextActive]}>Q&A</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.navItem} onPress={() => setActiveTab('requests')}>
-                    <AlertTriangle size={24} color={activeTab === 'requests' ? '#10B981' : '#94A3B8'} />
-                    <Text style={[styles.navText, activeTab === 'requests' && styles.navTextActive]}>Reqs</Text>
+                <TouchableOpacity style={styles.navItem} onPress={() => setActiveTab('reports')}>
+                    <FileText size={24} color={activeTab === 'reports' ? '#10B981' : '#94A3B8'} />
+                    <Text style={[styles.navText, activeTab === 'reports' && styles.navTextActive]}>Reports</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.navItem} onPress={() => setActiveTab('cures')}>
                     <Bug size={24} color={activeTab === 'cures' ? '#10B981' : '#94A3B8'} />
@@ -918,7 +1301,7 @@ const AdminDashboardScreen = ({ navigation, route }) => {
     );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors, isDark) => StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.background },
     // Header Styles
     header: {
@@ -932,14 +1315,11 @@ const styles = StyleSheet.create({
         height: 70
     },
     logoSection: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    logoIcon: { backgroundColor: '#059669', padding: 6, borderRadius: 8, transform: [{ rotate: '12deg' }] },
+    logoIcon: { backgroundColor: '#059669', padding: 6, borderRadius: 8 },
     logoText: { fontSize: 18, fontWeight: '900', color: colors.text, lineHeight: 22 },
     logoTextAccent: { color: '#059669' },
     logoSubText: { fontSize: 10, fontWeight: '700', color: colors.textSecondary, textTransform: 'uppercase', letterSpacing: 1 },
     menuButton: { padding: 8, borderRadius: 8, backgroundColor: colors.inputBg },
-    /* headerTitle: { fontSize: 20, fontWeight: '800', color: '#1E293B' }, // Replaced by logoSection
-    headerSubtitle: { fontSize: 12, color: '#64748B', fontWeight: '600' },
-    logoutBtn: { padding: 8, backgroundColor: '#FEF2F2', borderRadius: 8 }, */
 
     // Side Menu Styles
     modalOverlay: { width: '100%', height: '100%', flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.4)', flexDirection: 'row', justifyContent: 'flex-end' },
@@ -952,7 +1332,6 @@ const styles = StyleSheet.create({
     userInfoContainer: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 20, padding: 12, backgroundColor: colors.inputBg, borderRadius: 16 },
     userAvatarMenu: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#10B981', alignItems: 'center', justifyContent: 'center' },
     avatarText: { color: '#FFF', fontSize: 20, fontWeight: 'bold' },
-    // userName, userEmail already defined below
     userRole: { fontSize: 11, color: '#059669', fontWeight: 'bold', textTransform: 'uppercase', marginTop: 2 },
     menuDivider: { height: 1, backgroundColor: colors.border, marginVertical: 8 },
     menuItem: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 8, borderRadius: 12 },
@@ -973,7 +1352,7 @@ const styles = StyleSheet.create({
         padding: 20,
         borderRadius: 16,
         marginBottom: 24,
-        shadowColor: isDark ? '#000' : '#000', // Keep shadow color consistent or adjust for dark mode
+        shadowColor: isDark ? '#000' : '#000',
         shadowOpacity: 0.05,
         shadowRadius: 5,
         elevation: 2,
@@ -1067,6 +1446,14 @@ const styles = StyleSheet.create({
     actionButton: { backgroundColor: '#10B981', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', padding: 12, borderRadius: 8, gap: 8 },
     actionButtonText: { color: '#FFF', fontWeight: 'bold', fontSize: 14 },
 
+    // Reports Styles
+    reportItem: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, padding: 16, borderRadius: 20, marginBottom: 12, elevation: 1 },
+    reportIcon: { width: 48, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginRight: 16 },
+    reportContent: { flex: 1 },
+    reportTitle: { fontSize: 15, fontWeight: '700', marginBottom: 2 },
+    reportDesc: { fontSize: 12, lineHeight: 18 },
+    reportDate: { fontSize: 10, color: '#10B981', fontWeight: 'bold', marginTop: 4, textTransform: 'uppercase' },
+
     input: { flex: 1, borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 8, padding: 10, backgroundColor: '#F8FAFC', color: '#0F172A', marginBottom: 10 },
 
     metricsGrid: {
@@ -1092,7 +1479,7 @@ const styles = StyleSheet.create({
         fontWeight: '900',
     },
 
-    bottomNav: { flexDirection: 'row', backgroundColor: '#FFF', borderTopWidth: 1, borderTopColor: '#E2E8F0', paddingVertical: 10 },
+    bottomNav: { flexDirection: 'row', backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border, paddingVertical: 10 },
     navItem: { flex: 1, alignItems: 'center', justifyContent: 'center' },
     navText: { fontSize: 10, color: '#94A3B8', marginTop: 2, fontWeight: '600' },
     navTextActive: { color: '#10B981' }

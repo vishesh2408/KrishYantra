@@ -158,19 +158,34 @@ const LoginScreen = ({ navigation }) => {
                         </Text>
                     </TouchableOpacity>
 
-                    <View style={tw`flex-row items-center my-8`}>
+                    <View style={tw`flex-row items-center my-4`}>
                         <View style={[tw`flex-1 h-px`, { backgroundColor: colors.border }]} />
                         <Text style={[tw`mx-5 text-xs font-black`, { color: colors.textSecondary }]}>OR</Text>
                         <View style={[tw`flex-1 h-px`, { backgroundColor: colors.border }]} />
                     </View>
 
                     <TouchableOpacity
-                        style={[tw`flex-row items-center justify-center gap-3 p-4.5 border rounded-2xl mb-4`, { backgroundColor: colors.surface, borderColor: colors.border }]}
+                        style={[tw`flex-row items-center justify-center gap-3 p-4.5 border rounded-2xl mb-2`, { backgroundColor: colors.surface, borderColor: colors.border }]}
                         onPress={handleGoogleLogin}
                     >
                         <GoogleIcon size={24} />
                         <Text style={[tw`text-base font-extrabold`, { color: colors.text }]}>Continue with Google</Text>
                     </TouchableOpacity>
+
+                    {/* Demo Mode Button */}
+                    <View style={tw`mt-2 items-center gap-1.5`}>
+                        <Text style={[tw`text-[10px] font-bold`, { color: colors.textSecondary }]}>App reviewer or curious user?</Text>
+                        <TouchableOpacity 
+                            onPress={() => {
+                                setEmail('tester@krishyantra.ai');
+                                setPassword('Tester@123');
+                                showToast('Demo credentials auto-filled!', 'info');
+                            }}
+                            style={[tw`px-3 py-1.5 rounded-xl border border-dashed`, { borderColor: colors.primary, backgroundColor: isDark ? '#064E3B20' : '#D1FAE5' }]}
+                        >
+                            <Text style={[tw`text-[13px] font-black`, { color: colors.primary }]}>🧪 Switch to Demo Mode</Text>
+                        </TouchableOpacity>
+                    </View>
                 </View>
             </View>
 
@@ -182,7 +197,7 @@ const LoginScreen = ({ navigation }) => {
             >
                 <View style={tw`flex-1 bg-slate-900/60 justify-center p-6`}>
                     <View style={[tw`rounded-[32px] p-8 shadow-xl elevation-10`, { backgroundColor: colors.surface }]}>
-                        <Text style={[tw`text-2xl font-black text-center tracking-tighter mb-1`, { color: colors.text }]}>Select Account</Text>
+                        <Text style={[tw`text-2xl font-black text-center mb-1`, { letterSpacing: -1, color: colors.text }]}>Select Account</Text>
                         <Text style={[tw`text-center mb-8 font-semibold`, { color: colors.textSecondary }]}>Choose which profile to access</Text>
 
                         <View style={tw`gap-3.5`}>

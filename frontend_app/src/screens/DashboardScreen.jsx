@@ -1,4 +1,5 @@
 import React, { useContext, useCallback, useState, useEffect } from 'react';
+import axios from 'axios';
 import {
     View,
     Text,
@@ -10,16 +11,19 @@ import {
     Platform,
     LayoutAnimation,
     UIManager,
-    Alert
+    Alert,
+    Linking,
+    FlatList
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AuthContext from '../features/auth/context/AuthContext';
-import { LogOut, LogIn, TrendingUp, Droplets, Sprout, Globe, ArrowRight, History, MessageSquare, Menu, X, Microscope, FlaskConical, BarChart3, User, Bell, UserPlus, ChevronDown, ChevronUp, Leaf, MapPin, Sun, Moon } from 'lucide-react-native';
+import { LogOut, LogIn, TrendingUp, Droplets, Sprout, Globe, ArrowRight, History, MessageSquare, Menu, X, Microscope, FlaskConical, BarChart3, User, Bell, UserPlus, ChevronDown, ChevronUp, Leaf, MapPin, Sun, Moon, Mail } from 'lucide-react-native';
 import WeatherWidget from '../components/WeatherWidget';
 import WeatherDashboard from '../components/WeatherDashboard';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import JoinAgronomistModal from '../components/JoinAgronomistModal';
+import { API_URL } from '../config';
 import tw from 'twrnc';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -60,8 +64,34 @@ const DashboardScreen = ({ navigation }) => {
     const { theme, toggleTheme, isDark, colors } = useTheme();
     const t = translations?.dashboard || {};
     const [isMenuOpen, setIsMenuOpen] = useState(false);
-    const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
     const [isAgronomistModalOpen, setIsAgronomistModalOpen] = useState(false);
+    const [alerts, setAlerts] = useState([]);
+    const [activeAlertIndex, setActiveAlertIndex] = useState(0);
+
+    const fetchAlerts = useCallback(async () => {
+        try {
+            const res = await axios.get(`${API_URL}/alerts?lang=${language}`);
+            if (res.data.success) {
+                setAlerts(res.data.data);
+            }
+        } catch (err) {
+            console.error("Alerts fetch error", err);
+        }
+    }, [language, API_URL]);
+
+    useEffect(() => {
+        fetchAlerts();
+    }, [fetchAlerts]);
+
+    useEffect(() => {
+        if (alerts.length > 2) {
+            const timer = setInterval(() => {
+                LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                setActiveAlertIndex(current => (current + 1) % alerts.length);
+            }, 5000);
+            return () => clearInterval(timer);
+        }
+    }, [alerts]);
 
     const handleNavigate = useCallback((screen) => {
         setIsMenuOpen(false);
@@ -85,14 +115,14 @@ const DashboardScreen = ({ navigation }) => {
             <View style={[tw`flex-row justify-between items-center px-4 pt-6 pb-4 border-b h-20`, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
                 {/* Logo Section */}
                 <View style={tw`flex-row items-center gap-2.5`}>
-                    <View style={tw`bg-emerald-600 p-1.5 rounded-lg rotate-12`}>
+                    <View style={tw`bg-emerald-600 p-1.5 rounded-lg`}>
                         <Leaf size={24} color="#FFF" />
                     </View>
                     <View>
                         <Text style={[tw`text-xl font-black leading-6`, { color: colors.text }]}>
                             Krish<Text style={tw`text-emerald-600`}>Yantra</Text>
                         </Text>
-                        <Text style={tw`text-[10px] font-bold text-slate-400 uppercase tracking-widest`}>AI-Powered Farming</Text>
+                        <Text style={[tw`text-[10px] font-bold text-slate-400 uppercase`, { letterSpacing: 1.5 }]}>AI-Powered Farming</Text>
                     </View>
                 </View>
 
@@ -122,7 +152,7 @@ const DashboardScreen = ({ navigation }) => {
                     <View style={[tw`w-[85%] h-full px-5 py-3 rounded-l-[30px] shadow-2xl elevation-10`, { backgroundColor: colors.surface }]}>
                         <View style={tw`flex-1`}>
                             <View style={tw`flex-row justify-between items-center mb-2 pt-1`}>
-                                <Text style={[tw`text-2xl font-extrabold tracking-tighter`, { color: colors.text }]}>Menu</Text>
+                                <Text style={[tw`text-2xl font-extrabold`, { letterSpacing: -1, color: colors.text }]}>Menu</Text>
                                 <TouchableOpacity onPress={() => setIsMenuOpen(false)} style={[tw`p-2 rounded-xl`, { backgroundColor: colors.inputBg }]}>
                                     <X size={24} color={colors.textSecondary} />
                                 </TouchableOpacity>
@@ -233,7 +263,7 @@ const DashboardScreen = ({ navigation }) => {
                                     <Text style={[tw`text-[15px] font-semibold`, { color: colors.text }]}>{t.cards?.disease?.title || "Disease Detection"}</Text>
                                 </TouchableOpacity>
 
-                                <TouchableOpacity style={tw`flex-row items-center gap-3 py-1.5 px-2 rounded-xl`} onPress={() => handleNavigate('PrecisionFarming')}>
+                                <TouchableOpacity style={tw`flex-row items-center gap-3 py-1.5 px-2 rounded-xl`} onPress={() => handleNavigate('FertilizerPrediction')}>
                                     <View style={[tw`w-8 h-8 items-center justify-center rounded-lg`, { backgroundColor: isDark ? '#2E1065' : '#F5F3FF' }]}>
                                         <FlaskConical size={20} color="#8B5CF6" />
                                     </View>
@@ -279,7 +309,11 @@ const DashboardScreen = ({ navigation }) => {
             </Modal>
 
             {/* Dashboard Content */}
-            <ScrollView contentContainerStyle={tw`p-6 pb-25`}>
+            <ScrollView 
+                contentContainerStyle={tw`p-4 pb-10`}
+                directionalLockEnabled={true}
+                alwaysBounceVertical={false}
+            >
                 <View style={tw`mb-8`}>
                     {user && (
                         <View style={[tw`flex-row items-center self-start py-1.5 px-3 rounded-full border mb-4 gap-2`, { backgroundColor: isDark ? 'rgba(5, 150, 105, 0.2)' : '#ECFDF5', borderColor: isDark ? '#059669' : '#D1FAE5' }]}>
@@ -294,8 +328,8 @@ const DashboardScreen = ({ navigation }) => {
                     )}
 
                     <View style={tw`mb-6`}>
-                        <Text style={[tw`text-4xl font-black leading-[44px] tracking-tighter`, { color: colors.text }]}>{t.heroTitleMain || "Empowering Your Farm with"}</Text>
-                        <Text style={tw`text-4xl font-black text-emerald-600 leading-[44px] tracking-tighter shadow-sm`}>KrishYantra</Text>
+                        <Text style={[tw`text-4xl font-black leading-[44px]`, { letterSpacing: -1, color: colors.text }]}>{t.heroTitleMain || "Empowering Your Farm with"}</Text>
+                        <Text style={[tw`text-4xl font-black text-emerald-600 leading-[44px] shadow-sm`, { letterSpacing: -1 }]}>KrishYantra</Text>
                     </View>
                     <Text style={[tw`text-base font-semibold leading-6 mb-8`, { color: colors.textSecondary }]}>
                         {t.heroDesc || "Unlock the potential of your land with AI-driven insights."}
@@ -303,36 +337,104 @@ const DashboardScreen = ({ navigation }) => {
 
                     <WeatherWidget />
 
-                    <View style={[tw`p-5 rounded-3xl border mb-8 border-dashed shadow-sm elevation-1 overflow-hidden`, { backgroundColor: isDark ? 'rgba(30, 41, 59, 0.4)' : 'rgba(255, 255, 255, 0.6)', borderColor: colors.border }]}>
-                        <View style={tw`flex-row items-center gap-3 mb-4`}>
-                            <View style={[tw`p-2 rounded-lg`, { backgroundColor: isDark ? 'rgba(239, 68, 68, 0.2)' : '#FEF2F2' }]}>
-                                <Bell size={16} color="#EF4444" />
+                    {alerts.length > 0 && (
+                        <View style={[tw`p-5 rounded-[32px] border mb-8 shadow-lg elevation-3 overflow-hidden`, { backgroundColor: isDark ? 'rgba(30, 41, 59, 0.6)' : 'rgba(255, 255, 255, 0.6)', borderColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.5)' }]}>
+                             <View style={tw`flex-row justify-between items-center mb-5`}>
+                                <View style={tw`flex-row items-center gap-3`}>
+                                    <View style={[tw`p-2.5 rounded-2xl border`, { backgroundColor: isDark ? 'rgba(239, 68, 68, 0.15)' : '#FFF1F2', borderColor: isDark ? 'rgba(239, 68, 68, 0.3)' : '#FEE2E2' }]}>
+                                        <Bell size={18} color="#EF4444" />
+                                    </View>
+                                    <View>
+                                        <View style={tw`flex-row items-center gap-2`}>
+                                            <Text style={[tw`text-base font-black`, { letterSpacing: -0.5, color: colors.text }]}>Recent Alerts</Text>
+                                            <View style={tw`w-1.5 h-1.5 bg-red-500 rounded-full`} />
+                                        </View>
+                                        <Text style={[tw`text-[10px] font-bold uppercase tracking-tighter`, { color: colors.textSecondary }]}>
+                                            Last Updated: {alerts.length > 0 ? new Date(Math.max(...alerts.map(a => new Date(a.createdAt)))).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '---'}
+                                        </Text>
+                                    </View>
+                                </View>
+                                {alerts.length > 2 && (
+                                    <View style={[tw`px-2.5 py-1 rounded-lg`, { backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#F1F5F9' }]}>
+                                        <Text style={[tw`text-[10px] font-black`, { color: colors.textSecondary }]}>{activeAlertIndex + 1}/{alerts.length}</Text>
+                                    </View>
+                                )}
                             </View>
-                            <Text style={[tw`text-base font-extrabold tracking-tight`, { color: colors.text }]}>Recent Alerts</Text>
-                        </View>
-                        <View style={[tw`p-4 rounded-2xl mb-2.5 border border-transparent shadow-sm`, { backgroundColor: colors.surface }]}>
-                            <Text style={[tw`text-sm font-medium leading-5`, { color: colors.textSecondary }]}>⚠️ Heavy rainfall predicted tomorrow. Secure irrigation.</Text>
-                        </View>
-                        <View style={[tw`p-4 rounded-2xl mb-2.5 border border-transparent shadow-sm`, { backgroundColor: colors.surface }]}>
-                            <Text style={[tw`text-sm font-medium leading-5`, { color: colors.textSecondary }]}>🌱 Optimal sowing window for Wheat opens next week.</Text>
-                        </View>
-                    </View>
 
-                    <View style={tw`flex-row gap-4 mb-2 justify-center`}>
-                        <TouchableOpacity style={tw`flex-1 h-16 bg-emerald-600 rounded-2xl flex-row justify-center items-center shadow-lg elevation-4`} onPress={() => handleNavigate('YieldPredictorTab')}>
-                            <Text style={tw`text-white font-black text-base`}>{t.predictYield || "Predict Yield"}</Text>
-                            <TrendingUp size={20} color="#fff" style={tw`ml-2`} />
+                            <View style={tw`h-[185px]`}> 
+                                {/* Show 2 at a time or scroll */}
+                                {alerts.length <= 2 ? (
+                                    alerts.map((item, idx) => (
+                                        <View key={item._id} style={[tw`p-4 rounded-2xl mb-2.5 border border-transparent shadow-sm flex-row gap-3`, { backgroundColor: colors.surface }]}>
+                                            <View style={[tw`justify-center items-center pr-3 border-r`, { borderColor: colors.border }]}>
+                                                <Text style={[tw`text-[10px] font-black italic`, { color: '#10B981' }]}>LIVE</Text>
+                                                <Text style={[tw`text-[11px] font-bold`, { color: colors.textSecondary }]}>
+                                                    {new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}
+                                                </Text>
+                                            </View>
+                                            <View style={tw`flex-1`}>
+                                                <Text style={[tw`text-[13px] font-bold mb-0.5`, { color: colors.text }]}>{item.title}</Text>
+                                                <Text style={[tw`text-[11px] font-medium leading-4`, { color: colors.textSecondary }]}>{item.message}</Text>
+                                            </View>
+                                        </View>
+                                    ))
+                                ) : (
+                                    <View>
+                                        {[0, 1].map(offset => {
+                                            const alertIdx = (activeAlertIndex + offset) % alerts.length;
+                                            const item = alerts[alertIdx];
+                                            if (!item) return null;
+                                            return (
+                                                <View key={item._id} style={[tw`p-4 rounded-2xl mb-2.5 border border-transparent shadow-sm flex-row gap-3`, { backgroundColor: colors.surface }]}>
+                                                    <View style={[tw`justify-center items-center pr-3 border-r`, { borderColor: colors.border }]}>
+                                                        <Text style={[tw`text-[10px] font-black italic`, { color: '#10B981' }]}>LIVE</Text>
+                                                        <Text style={[tw`text-[11px] font-bold`, { color: colors.textSecondary }]}>
+                                                            {new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}
+                                                        </Text>
+                                                    </View>
+                                                    <View style={tw`flex-1`}>
+                                                        <Text style={[tw`text-[13px] font-bold mb-0.5`, { color: colors.text }]}>{item.title}</Text>
+                                                        <Text style={[tw`text-[11px] font-medium leading-4`, { color: colors.textSecondary }]}>{item.message}</Text>
+                                                    </View>
+                                                </View>
+                                            );
+                                        })}
+                                    </View>
+                                )}
+                            </View>
+                        </View>
+                    )}
+
+                    <View style={tw`gap-3 mb-2`}>
+                        <TouchableOpacity 
+                            style={[tw`flex-row items-center p-4 rounded-2xl shadow-lg elevation-4`, { backgroundColor: '#059669' }]}
+                            onPress={() => handleNavigate('YieldPredictorTab')}
+                            activeOpacity={0.85}
+                        >
+                            <View style={[tw`w-12 h-12 rounded-xl items-center justify-center mr-4`, { backgroundColor: 'rgba(255,255,255,0.2)' }]}>
+                                <TrendingUp size={24} color="#FFF" />
+                            </View>
+                            <View style={tw`flex-1`}>
+                                <Text style={[tw`text-white font-black text-base`, { letterSpacing: -0.5 }]}>{t.predictYield || "Predict Yield"}</Text>
+                                <Text style={tw`text-emerald-100 text-xs font-semibold mt-0.5`}>{t.cropForecasting || "AI-powered crop forecasting"}</Text>
+                            </View>
+                            <ArrowRight size={20} color="rgba(255,255,255,0.6)" />
                         </TouchableOpacity>
 
                         {user?.role === 'farmer' && (
                             <TouchableOpacity 
-                                style={[tw`flex-1 h-16 rounded-2xl flex-row justify-center items-center border border-emerald-200/50 shadow-sm elevation-1`, { backgroundColor: colors.surface, borderColor: isDark ? colors.border : '#A7F3D0' }]}
-                                onPress={() => {
-                                    setIsAgronomistModalOpen(true);
-                                }}
+                                style={[tw`flex-row items-center p-4 rounded-2xl border shadow-sm elevation-1`, { backgroundColor: colors.surface, borderColor: isDark ? colors.border : '#D1FAE5' }]}
+                                onPress={() => setIsAgronomistModalOpen(true)}
+                                activeOpacity={0.85}
                             >
-                                <Text style={[tw`text-base font-black`, { color: colors.primary }]}>Join as Agronomist</Text>
-                                <UserPlus size={20} color={colors.primary} style={tw`ml-2`} />
+                                <View style={[tw`w-12 h-12 rounded-xl items-center justify-center mr-4`, { backgroundColor: isDark ? '#064E3B' : '#ECFDF5' }]}>
+                                    <UserPlus size={24} color="#059669" />
+                                </View>
+                                <View style={tw`flex-1`}>
+                                    <Text style={[tw`text-base font-black`, { letterSpacing: -0.5, color: colors.text }]}>{t.joinAgronomist || "Join as Agronomist"}</Text>
+                                    <Text style={[tw`text-xs font-semibold mt-0.5`, { color: colors.textSecondary }]}>{t.joinAgronomistDesc || "Help farmers with expert advice"}</Text>
+                                </View>
+                                <ArrowRight size={20} color={colors.textSecondary} />
                             </TouchableOpacity>
                         )}
                     </View>
@@ -344,8 +446,8 @@ const DashboardScreen = ({ navigation }) => {
 
                 <View style={tw`flex-row flex-wrap justify-between mb-8`}>
                     <FeatureCard
-                        title="My Farm Plots"
-                        desc="Manage fields & soil"
+                        title={translations?.nav?.myPlots || "My Farm Plots"}
+                        desc={translations?.dashboard?.cards?.myPlotsDesc || "Manage fields & soil"}
                         icon={<MapPin size={24} color="#059669" />}
                         bgColor={isDark ? '#064E3B' : '#D1FAE5'}
                         onPress={() => handleNavigate('MyPlots')}
@@ -379,64 +481,106 @@ const DashboardScreen = ({ navigation }) => {
                         onPress={() => handleNavigate('MarketInsights')}
                     />
                     <FeatureCard
-                        title="Analytics"
-                        desc="Charts & Insights"
+                        title={translations?.nav?.analytics || "Analytics"}
+                        desc={translations?.dashboard?.cards?.analyticsDesc || "Charts & Insights"}
                         icon={<BarChart3 size={24} color="#8B5CF6" />}
                         bgColor={isDark ? '#2E1065' : '#F5F3FF'}
                         onPress={() => handleNavigate('Analytics')}
                     />
                 </View>
 
-                {/* Sustainability & Food Security Card */}
-                <View style={[tw`p-6 rounded-[32px] border mb-8 shadow-sm elevation-1 overflow-hidden`, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                    <View style={tw`flex-row items-center gap-3 mb-4`}>
-                        <View style={tw`w-12 h-12 bg-emerald-600 rounded-2xl items-center justify-center rotate-6 shadow-sm shadow-emerald-500/50`}>
-                            <Globe size={24} color="#FFF" />
-                        </View>
-                        <Text style={[tw`text-xs font-black uppercase tracking-widest`, { color: colors.textSecondary }]}>{translations?.mission?.title || "Our Global Mission"}</Text>
-                    </View>
-                    <Text style={[tw`text-base font-medium leading-6 mb-6`, { color: colors.text }]}>
-                        {translations?.mission?.description || "The KrishYantra system represents a major leap toward a future where technology and agriculture coexist harmoniously..."}
-                    </Text>
-                    <View style={tw`mb-6`}>
-                        <View style={[tw`flex-row items-center gap-1.5 py-1 px-3 rounded-full border border-emerald-100/50 self-start`, { backgroundColor: isDark ? '#064E3B' : '#ECFDF5', borderColor: isDark ? '#059669' : '#D1FAE5' }]}>
-                            <Leaf size={14} color="#059669" />
-                            <Text style={tw`text-[10px] font-black uppercase tracking-tighter text-emerald-600`}>{translations?.mission?.badge || "Eco-Friendly AI"}</Text>
-                        </View>
-                    </View>
-
-                    {/* Strategic Pillars for Mobile */}
-                    <View style={tw`mt-8 gap-6`}>
-                        <View style={tw`flex-row gap-4 items-start`}>
-                            <View style={[tw`w-10 h-10 rounded-xl items-center justify-center shadow-sm elevation-1`, { backgroundColor: isDark ? '#064E3B' : 'rgba(16, 185, 129, 0.1)' }]}>
-                                <Globe size={18} color="#10B981" />
+                {/* Sustainability & Mission Card (Web-Inspired) */}
+                <View style={[tw`p-7 rounded-[40px] border mb-10 shadow-2xl elevation-8 relative overflow-hidden`, { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
+                    {/* Background Blur Effect */}
+                    <View style={tw`absolute top-0 right-0 w-64 h-64 bg-emerald-500/10 rounded-full -mr-20 -mt-20`} />
+                    
+                    <View style={tw`relative z-10`}>
+                        <View style={tw`flex-row items-center gap-5 mb-8`}>
+                            <View style={[tw`w-16 h-16 bg-emerald-600 rounded-3xl items-center justify-center shadow-xl shadow-emerald-950/50`, { transform: [{ rotate: '-6deg' }] }]}>
+                                <Globe size={32} color="#FFF" />
                             </View>
                             <View style={tw`flex-1`}>
-                                <Text style={[tw`text-sm font-black mb-0.5 tracking-tight`, { color: colors.text }]}>{translations?.mission?.pillars?.transparency?.title || "Transparency"}</Text>
-                                <Text style={[tw`text-[11px] font-bold leading-4`, { color: colors.textSecondary }]}>{translations?.mission?.pillars?.transparency?.desc || "Verified data & AI audibility."}</Text>
+                                <Text style={[tw`text-emerald-500 text-[10px] font-black uppercase mb-1`, { letterSpacing: 2 }]}>{translations?.mission?.title || "Global Mission"}</Text>
+                                <Text style={tw`text-2xl font-black text-white leading-7`}>
+                                    {translations?.mission?.subtitle?.replace('{sustainable}', '') || "Pioneering "}
+                                    <Text style={tw`text-emerald-400`}>{translations?.mission?.sustainable || "Sustainable"}</Text> 
+                                    {translations?.mission?.subtitle?.split('{sustainable}')[1] || " Agriculture"}
+                                </Text>
                             </View>
                         </View>
 
-                        <View style={tw`flex-row gap-4 items-start`}>
-                            <View style={[tw`w-10 h-10 rounded-xl items-center justify-center shadow-sm elevation-1`, { backgroundColor: isDark ? '#172554' : 'rgba(59, 130, 246, 0.1)' }]}>
-                                <Droplets size={18} color="#3B82F6" />
-                            </View>
-                            <View style={tw`flex-1`}>
-                                <Text style={[tw`text-sm font-black mb-0.5 tracking-tight`, { color: colors.text }]}>{translations?.mission?.pillars?.monitoring?.title || "Monitoring"}</Text>
-                                <Text style={[tw`text-[11px] font-bold leading-4`, { color: colors.textSecondary }]}>{translations?.mission?.pillars?.monitoring?.desc || "24/7 satellite-derived soil health."}</Text>
-                            </View>
-                        </View>
+                        <Text style={tw`text-[15px] font-bold leading-6 mb-8 text-slate-400`}>
+                            {translations?.mission?.description
+                                ?.replace('{krishyantra}', translations?.mission?.krishyantra || "KrishYantra")
+                                ?.replace('{foodSecurity}', translations?.mission?.foodSecurity || "food security")
+                                ?.replace('{sustainabilityChallenges}', translations?.mission?.sustainabilityChallenges || "sustainability challenges") || 
+                                "The KrishYantra system represents a major leap toward a future where technology and agriculture coexist harmoniously."
+                            }
+                        </Text>
 
-                        <View style={tw`flex-row gap-4 items-start`}>
-                            <View style={[tw`w-10 h-10 rounded-xl items-center justify-center shadow-sm elevation-1`, { backgroundColor: isDark ? '#331D6D' : 'rgba(139, 92, 246, 0.1)' }]}>
-                                <BarChart3 size={18} color="#8B5CF6" />
+                        {/* Strategic Pillars */}
+                        <View style={tw`gap-4`}>
+                            <View style={[tw`p-5 rounded-3xl border`, { backgroundColor: 'rgba(30, 41, 59, 0.5)', borderColor: 'rgba(51, 65, 85, 0.5)' }]}>
+                                <View style={tw`flex-row gap-4 items-center`}>
+                                    <View style={tw`w-10 h-10 bg-emerald-500/20 rounded-xl items-center justify-center`}>
+                                        <Globe size={18} color="#10B981" />
+                                    </View>
+                                    <View style={tw`flex-1`}>
+                                        <Text style={[tw`text-sm font-black text-white uppercase mb-0.5`, { letterSpacing: -0.5 }]}>{translations?.mission?.pillars?.transparency?.title || "Transparency"}</Text>
+                                        <Text style={tw`text-[11px] font-bold text-slate-400 leading-4`}>{translations?.mission?.pillars?.transparency?.desc || "Verified data & AI audibility."}</Text>
+                                    </View>
+                                </View>
                             </View>
-                            <View style={tw`flex-1`}>
-                                <Text style={[tw`text-sm font-black mb-0.5 tracking-tight`, { color: colors.text }]}>{translations?.mission?.pillars?.planning?.title || "Strategic Planning"}</Text>
-                                <Text style={[tw`text-[11px] font-bold leading-4`, { color: colors.textSecondary }]}>{translations?.mission?.pillars?.planning?.desc || "Predictive irrigation & rotation."}</Text>
+
+                            <View style={[tw`p-5 rounded-3xl border`, { backgroundColor: 'rgba(30, 41, 59, 0.5)', borderColor: 'rgba(51, 65, 85, 0.5)' }]}>
+                                <View style={tw`flex-row gap-4 items-center`}>
+                                    <View style={tw`w-10 h-10 bg-blue-500/20 rounded-xl items-center justify-center`}>
+                                        <Droplets size={18} color="#3B82F6" />
+                                    </View>
+                                    <View style={tw`flex-1`}>
+                                        <Text style={[tw`text-sm font-black text-white uppercase mb-0.5`, { letterSpacing: -0.5 }]}>{translations?.mission?.pillars?.monitoring?.title || "Monitoring"}</Text>
+                                        <Text style={tw`text-[11px] font-bold text-slate-400 leading-4`}>{translations?.mission?.pillars?.monitoring?.desc || "24/7 satellite-derived soil health."}</Text>
+                                    </View>
+                                </View>
+                            </View>
+
+                            <View style={[tw`p-5 rounded-3xl border`, { backgroundColor: 'rgba(30, 41, 59, 0.5)', borderColor: 'rgba(51, 65, 85, 0.5)' }]}>
+                                <View style={tw`flex-row gap-4 items-center`}>
+                                    <View style={tw`w-10 h-10 bg-violet-500/20 rounded-xl items-center justify-center`}>
+                                        <BarChart3 size={18} color="#8B5CF6" />
+                                    </View>
+                                    <View style={tw`flex-1`}>
+                                        <Text style={[tw`text-sm font-black text-white uppercase mb-0.5`, { letterSpacing: -0.5 }]}>{translations?.mission?.pillars?.planning?.title || "Strategic Planning"}</Text>
+                                        <Text style={tw`text-[11px] font-bold text-slate-400 leading-4`}>{translations?.mission?.pillars?.planning?.desc || "Predictive irrigation & rotation."}</Text>
+                                    </View>
+                                </View>
                             </View>
                         </View>
                     </View>
+                </View>
+                <View style={tw`mt-6 mb-4 items-center px-6`}>
+                    <View style={tw`flex-row flex-wrap justify-center items-center gap-y-2 gap-x-4 mb-4`}>
+                        <TouchableOpacity onPress={() => navigation.navigate('PrivacyPolicy')}>
+                            <Text style={[tw`text-[11px] font-black uppercase`, { letterSpacing: -0.5, color: colors.textSecondary }]}>{translations?.legal?.privacy || "Privacy"}</Text>
+                        </TouchableOpacity>
+                        <View style={[tw`w-1 h-1 rounded-full`, { backgroundColor: colors.border }]} />
+                        <TouchableOpacity onPress={() => navigation.navigate('TermsOfService')}>
+                            <Text style={[tw`text-[11px] font-black uppercase`, { letterSpacing: -0.5, color: colors.textSecondary }]}>{translations?.legal?.terms || "Terms"}</Text>
+                        </TouchableOpacity>
+                        <View style={[tw`w-1 h-1 rounded-full`, { backgroundColor: colors.border }]} />
+                        <TouchableOpacity onPress={() => navigation.navigate('DataSafety')}>
+                            <Text style={[tw`text-[11px] font-black uppercase`, { letterSpacing: -0.5, color: colors.textSecondary }]}>{translations?.legal?.dataSafety || "Data Safety"}</Text>
+                        </TouchableOpacity>
+                        <View style={[tw`w-1 h-1 rounded-full`, { backgroundColor: colors.border }]} />
+                        <TouchableOpacity onPress={() => navigation.navigate('TargetAudience')}>
+                            <Text style={[tw`text-[11px] font-black uppercase`, { letterSpacing: -0.5, color: colors.textSecondary }]}>{translations?.legal?.targetAudience || "Target Audience"}</Text>
+                        </TouchableOpacity>
+                        <View style={[tw`w-1 h-1 rounded-full`, { backgroundColor: colors.border }]} />
+                        <TouchableOpacity onPress={() => navigation.navigate('FAQ')}>
+                            <Text style={[tw`text-[11px] font-black uppercase`, { letterSpacing: -0.5, color: colors.textSecondary }]}>{translations?.legal?.faq || "FAQ"}</Text>
+                        </TouchableOpacity>
+                    </View>
+                    <Text style={[tw`text-[10px] font-black text-slate-400`, { letterSpacing: 1.5 }]}>© {new Date().getFullYear()} KrishYantra. {translations?.mission?.allRightsReserved || "All rights reserved"}</Text>
                 </View>
             </ScrollView>
 

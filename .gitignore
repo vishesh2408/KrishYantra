@@ -1,3 +1,14 @@
+# ##################################################################
+# KRISHYANTRA: PROJECT FOLDER STRUCTURE
+# ##################################################################
+# /ai_service   : Flask Intelligence Microservice (ML/CNN Models)
+# /backend      : Node.js/Express Central API Gateway
+# /frontend_web : React 19/Vite Web Administration Dashboard
+# /frontend_app : React Native Mobile Application (Android/iOS)
+# /models       : Serialized AI Model Assets (PKL/H5)
+# /scripts      : Utility & Database Migration Scripts
+# ##################################################################
+
 # Dependency directories
 **/node_modules
 **/.bundle
@@ -25,6 +36,7 @@ Thumbs.db
 
 # OS specific files
 ai_service/
+test/
 
 # Project Report and Analysis
 PROJECT_REPORT.txt
@@ -47,3 +59,21 @@ test_backend.js
 **/pp.txt
 **/convert_logo.py
 **/frontend_web_implementation_details.txt
+
+# --- ADVANCED SECURITY & SYSTEM IGNORES ---
+*.pem
+*.key
+*.pub
+*.keystore
+*.jks
+secrets.json
+token.json
+credentials.json
+google-services.json
+*.log
+npm-debug.log*
+yarn-error.log*
+.vscode/
+.idea/
+*.swp
+# --- END ADVANCED SECURITY ---

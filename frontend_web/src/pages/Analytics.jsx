@@ -7,7 +7,7 @@ import api from '../services/apiClient';
 import {
     BarChart3, TrendingUp, Leaf, Droplets, Thermometer,
     Activity, Cloud, ChevronRight, RefreshCw, Loader2,
-    CloudRain, Wind, Layers, Zap
+    CloudRain, Wind, Layers, Zap, Sprout
 } from 'lucide-react';
 import { Line, Bar, Radar, Doughnut } from 'react-chartjs-2';
 import {
@@ -22,8 +22,6 @@ ChartJS.register(
     BarElement, RadialLinearScale, ArcElement,
     Title, Tooltip, Legend, Filler
 );
-
-// Removed local API_URL in favor of apiClient config
 
 // Shared chart options
 const chartDefaults = {
@@ -42,9 +40,9 @@ const chartDefaults = {
 // ====================
 // WEATHER CHARTS
 // ====================
-const WeatherTrendsChart = React.memo(({ weather }) => {
+const WeatherTrendsChart = React.memo(({ weather, t }) => {
     if (!weather?.forecast?.length) {
-        return <EmptyState icon={<Cloud />} title="No Weather Data" desc="Weather data will appear after loading." />;
+        return <EmptyState icon={<Cloud />} title={t?.empty?.weather} desc={t?.empty?.weatherDesc} />;
     }
 
     const allHours = [];
@@ -65,7 +63,7 @@ const WeatherTrendsChart = React.memo(({ weather }) => {
         labels,
         datasets: [
             {
-                label: 'Temperature (°C)',
+                label: t?.charts?.temp,
                 data: allHours.map(h => h.temp_c),
                 borderColor: '#F59E0B',
                 backgroundColor: 'rgba(245, 158, 11, 0.08)',
@@ -74,7 +72,7 @@ const WeatherTrendsChart = React.memo(({ weather }) => {
                 pointRadius: 3, pointHoverRadius: 6,
             },
             {
-                label: 'Humidity (%)',
+                label: t?.charts?.humidity,
                 data: allHours.map(h => h.humidity),
                 borderColor: '#3B82F6',
                 backgroundColor: 'rgba(59, 130, 246, 0.06)',
@@ -92,23 +90,23 @@ const WeatherTrendsChart = React.memo(({ weather }) => {
     );
 });
 
-const RainfallChart = React.memo(({ weather }) => {
+const RainfallChart = React.memo(({ weather, t, language }) => {
     if (!weather?.forecast?.length) return null;
 
     const data = {
         labels: weather.forecast.map(d => {
             const dt = new Date(d.date);
-            return dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+            return dt.toLocaleDateString(language === 'hi' ? 'hi-IN' : 'en-US', { weekday: 'short', month: 'short', day: 'numeric' });
         }),
         datasets: [
             {
-                label: 'Precipitation (mm)',
+                label: t?.charts?.precipitation,
                 data: weather.forecast.map(d => d.totalprecip_mm),
                 backgroundColor: ['rgba(59, 130, 246, 0.7)', 'rgba(99, 102, 241, 0.7)', 'rgba(139, 92, 246, 0.7)'],
                 borderRadius: 12, borderSkipped: false,
             },
             {
-                label: 'Rain Chance (%)',
+                label: t?.charts?.rainChance,
                 data: weather.forecast.map(d => d.daily_chance_of_rain),
                 backgroundColor: ['rgba(14, 165, 233, 0.4)', 'rgba(56, 189, 248, 0.4)', 'rgba(125, 211, 252, 0.4)'],
                 borderRadius: 12, borderSkipped: false,
@@ -123,14 +121,14 @@ const RainfallChart = React.memo(({ weather }) => {
     );
 });
 
-const WindUVChart = ({ weather }) => {
+const WindUVChart = ({ weather, t, language }) => {
     if (!weather?.forecast?.length) return null;
 
     const data = {
-        labels: weather.forecast.map(d => new Date(d.date).toLocaleDateString('en-US', { weekday: 'short' })),
+        labels: weather.forecast.map(d => new Date(d.date).toLocaleDateString(language === 'hi' ? 'hi-IN' : 'en-US', { weekday: 'short' })),
         datasets: [
             {
-                label: 'Max Wind (km/h)',
+                label: t?.charts?.wind,
                 data: weather.forecast.map(d => d.maxwind_kph),
                 borderColor: '#10B981',
                 backgroundColor: 'rgba(16, 185, 129, 0.1)',
@@ -138,7 +136,7 @@ const WindUVChart = ({ weather }) => {
                 pointBackgroundColor: '#10B981', pointRadius: 5, pointHoverRadius: 8,
             },
             {
-                label: 'UV Index',
+                label: t?.charts?.uv,
                 data: weather.forecast.map(d => d.uv),
                 borderColor: '#EF4444',
                 backgroundColor: 'rgba(239, 68, 68, 0.1)',
@@ -158,19 +156,19 @@ const WindUVChart = ({ weather }) => {
 // ====================
 // YIELD CHARTS
 // ====================
-const YieldOverTimeChart = ({ records }) => {
+const YieldOverTimeChart = ({ records, t, language }) => {
     if (!records?.length) {
-        return <EmptyState icon={<TrendingUp />} title="No Yield Data" desc="Predict yields on the Yield Predictor page to see analytics." />;
+        return <EmptyState icon={<TrendingUp />} title={t?.empty?.yield} desc={t?.empty?.yieldDesc} />;
     }
 
     const sorted = [...records].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt)).slice(-15);
-    const labels = sorted.map((r, i) => `${r.crop || 'Crop'} #${i + 1}`);
+    const labels = sorted.map((r, i) => `${r.crop || (language === 'hi' ? 'फसल' : 'Crop')} ${t?.charts?.cropNum}${i + 1}`);
 
     const data = {
         labels,
         datasets: [
             {
-                label: 'Predicted Yield (tons)',
+                label: t?.charts?.predictedYield,
                 data: sorted.map(r => r.predictedYield),
                 borderColor: '#10B981',
                 backgroundColor: 'rgba(16, 185, 129, 0.12)',
@@ -179,7 +177,7 @@ const YieldOverTimeChart = ({ records }) => {
                 pointRadius: 4, pointHoverRadius: 7,
             },
             ...(sorted.some(r => r.correctedYield) ? [{
-                label: 'Corrected Yield (tons)',
+                label: t?.charts?.correctedYield,
                 data: sorted.map(r => r.correctedYield || null),
                 borderColor: '#8B5CF6',
                 borderDash: [5, 5],
@@ -233,7 +231,7 @@ const CropDistributionChart = ({ records }) => {
     );
 };
 
-const YieldBySeasonChart = React.memo(({ records }) => {
+const YieldBySeasonChart = React.memo(({ records, t }) => {
     if (!records?.length) return null;
 
     const seasonData = {};
@@ -254,7 +252,7 @@ const YieldBySeasonChart = React.memo(({ records }) => {
     const data = {
         labels: seasons,
         datasets: [{
-            label: 'Average Yield (tons)',
+            label: t?.charts?.avgYieldLabel,
             data: avgYields,
             backgroundColor: seasons.map(s => (colors[s] || '#94A3B8') + '99'),
             borderColor: seasons.map(s => colors[s] || '#94A3B8'),
@@ -272,9 +270,9 @@ const YieldBySeasonChart = React.memo(({ records }) => {
 // ====================
 // SOIL CHARTS
 // ====================
-const SoilRadarChart = ({ records }) => {
+const SoilRadarChart = ({ records, t }) => {
     if (!records?.length) {
-        return <EmptyState icon={<Layers />} title="No Soil Data" desc="Get crop recommendations on the Crop Advisor page to see soil analytics." />;
+        return <EmptyState icon={<Layers />} title={t?.empty?.soil} desc={t?.empty?.soilDesc} />;
     }
 
     const latest = records[0];
@@ -288,17 +286,24 @@ const SoilRadarChart = ({ records }) => {
     };
 
     const data = {
-        labels: ['Nitrogen', 'Phosphorus', 'Potassium', 'pH ×10', 'Humidity', 'Temperature'],
+        labels: [
+            t?.charts?.nitrogenReq?.split(' ')[0] || 'Nitrogen', 
+            'Phosphorus', 
+            'Potassium', 
+            'pH ×10', 
+            t?.charts?.humidity?.split(' ')[0] || 'Humidity', 
+            t?.charts?.temp?.split(' ')[0] || 'Temperature'
+        ],
         datasets: [
             {
-                label: 'Latest Test',
+                label: t?.charts?.latestTest,
                 data: [latest.nitrogen, latest.phosphorus, latest.potassium, latest.ph * 10, latest.humidity, latest.temperature],
                 backgroundColor: 'rgba(16, 185, 129, 0.2)',
                 borderColor: '#10B981', borderWidth: 2,
                 pointBackgroundColor: '#10B981', pointRadius: 4,
             },
             {
-                label: 'Average',
+                label: t?.charts?.average,
                 data: [avg.nitrogen, avg.phosphorus, avg.potassium, avg.ph * 10, avg.humidity, avg.temperature],
                 backgroundColor: 'rgba(99, 102, 241, 0.15)',
                 borderColor: '#6366F1', borderWidth: 2, borderDash: [4, 4],
@@ -318,11 +323,11 @@ const SoilRadarChart = ({ records }) => {
     );
 };
 
-const NPKTrendChart = ({ records }) => {
+const NPKTrendChart = ({ records, t }) => {
     if (!records?.length || records.length < 2) return null;
 
     const sorted = [...records].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt)).slice(-12);
-    const labels = sorted.map((_, i) => `Test #${i + 1}`);
+    const labels = sorted.map((_, i) => `${t?.charts?.testNum}${i + 1}`);
 
     const data = {
         labels,
@@ -340,16 +345,22 @@ const NPKTrendChart = ({ records }) => {
     );
 };
 
-const PHDistributionChart = ({ records }) => {
+const PHDistributionChart = ({ records, language }) => {
     if (!records?.length) return null;
 
-    const ranges = { 'Acidic (<6)': 0, 'Slightly Acidic (6-6.5)': 0, 'Neutral (6.5-7.5)': 0, 'Slightly Alkaline (7.5-8)': 0, 'Alkaline (>8)': 0 };
+    const ranges = { 
+        [language === 'hi' ? 'अम्लीय (<6)' : 'Acidic (<6)']: 0, 
+        [language === 'hi' ? 'हल्का अम्लीय (6-6.5)' : 'Slightly Acidic (6-6.5)']: 0, 
+        [language === 'hi' ? 'तटस्थ (6.5-7.5)' : 'Neutral (6.5-7.5)']: 0, 
+        [language === 'hi' ? 'हल्का क्षारीय (7.5-8)' : 'Slightly Alkaline (7.5-8)']: 0, 
+        [language === 'hi' ? 'क्षारीय (>8)' : 'Alkaline (>8)']: 0 
+    };
     records.forEach(r => {
-        if (r.ph < 6) ranges['Acidic (<6)']++;
-        else if (r.ph < 6.5) ranges['Slightly Acidic (6-6.5)']++;
-        else if (r.ph <= 7.5) ranges['Neutral (6.5-7.5)']++;
-        else if (r.ph <= 8) ranges['Slightly Alkaline (7.5-8)']++;
-        else ranges['Alkaline (>8)']++;
+        if (r.ph < 6) ranges[language === 'hi' ? 'अम्लीय (<6)' : 'Acidic (<6)']++;
+        else if (r.ph < 6.5) ranges[language === 'hi' ? 'हल्का अम्लीय (6-6.5)' : 'Slightly Acidic (6-6.5)']++;
+        else if (r.ph <= 7.5) ranges[language === 'hi' ? 'तटस्थ (6.5-7.5)' : 'Neutral (6.5-7.5)']++;
+        else if (r.ph <= 8) ranges[language === 'hi' ? 'हल्का क्षारीय (7.5-8)' : 'Slightly Alkaline (7.5-8)']++;
+        else ranges[language === 'hi' ? 'क्षारीय (>8)' : 'Alkaline (>8)']++;
     });
 
     const activeRanges = Object.entries(ranges).filter(([, v]) => v > 0);
@@ -408,6 +419,171 @@ const CropRecommendationsChart = ({ records }) => {
     );
 };
 
+const FertilizerDistributionChart = ({ records }) => {
+    if (!records?.length) return null;
+
+    const fertCounts = {};
+    records.forEach(r => {
+        const fert = r.fertilizerRecommended || r.correctedFertilizer || 'Unknown';
+        fertCounts[fert] = (fertCounts[fert] || 0) + 1;
+    });
+
+    const sorted = Object.entries(fertCounts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const colors = ['#6366F1', '#10B981', '#F59E0B', '#EF4444', '#EC4899'];
+
+    const data = {
+        labels: sorted.map(([c]) => c),
+        datasets: [{
+            data: sorted.map(([, v]) => v),
+            backgroundColor: colors.map(c => c + 'CC'),
+            borderColor: colors,
+            borderWidth: 2, hoverOffset: 6,
+        }]
+    };
+
+    return (
+        <div className="h-72 flex justify-center">
+            <Doughnut data={data} options={{
+                responsive: true, maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'right', labels: { font: { family: 'Inter, sans-serif', size: 12, weight: 600 }, usePointStyle: true, padding: 12 } },
+                    tooltip: chartDefaults.plugins.tooltip
+                },
+                cutout: '55%'
+            }} />
+        </div>
+    );
+};
+
+const FertilizerTimelineChart = ({ records, t }) => {
+    if (!records?.length) {
+        return <EmptyState icon={<Zap />} title={t?.empty?.fert} desc={t?.empty?.fertDesc} />;
+    }
+
+    const sorted = [...records].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt)).slice(-10);
+    const labels = sorted.map((_, i) => `${t?.charts?.testNum}${i + 1}`);
+
+    const data = {
+        labels,
+        datasets: [
+            {
+                label: t?.charts?.nitrogenReq,
+                data: sorted.map(r => r.nitrogen),
+                borderColor: '#10B981',
+                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                tension: 0.4,
+                yAxisID: 'y',
+            },
+            {
+                label: t?.charts?.humidity,
+                data: sorted.map(r => r.moisture),
+                borderColor: '#3B82F6',
+                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                tension: 0.4,
+                yAxisID: 'y1',
+            }
+        ]
+    };
+
+    const options = {
+        ...chartDefaults,
+        scales: {
+            y: {
+                type: 'linear',
+                display: true,
+                position: 'left',
+                grid: { color: '#F1F5F9' }
+            },
+            y1: {
+                type: 'linear',
+                display: true,
+                position: 'right',
+                grid: { drawOnChartArea: false },
+                ticks: { callback: value => `${value}%` }
+            }
+        }
+    };
+
+    return (
+        <div className="h-80">
+            <Line data={data} options={options} />
+        </div>
+    );
+};
+
+const DiseasePrevalenceChart = ({ records }) => {
+    if (!records?.length) return null;
+
+    const diseaseCounts = {};
+    records.forEach(r => {
+        const name = r.diseaseName || 'Healthy';
+        diseaseCounts[name] = (diseaseCounts[name] || 0) + 1;
+    });
+
+    const sorted = Object.entries(diseaseCounts).sort((a,b) => b[1]-a[1]).slice(0, 5);
+    const colors = ['#EF4444', '#F59E0B', '#3B82F6', '#10B981', '#8B5CF6'];
+
+    const data = {
+        labels: sorted.map(([c]) => c),
+        datasets: [{
+            data: sorted.map(([, v]) => v),
+            backgroundColor: colors.map(c => c + 'CC'),
+            borderColor: colors,
+            borderWidth: 2, hoverOffset: 6,
+        }]
+    };
+
+    return (
+        <div className="h-72 flex justify-center">
+            <Doughnut data={data} options={{
+                responsive: true, maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'right', labels: { font: { family: 'Inter, sans-serif', size: 12, weight: 600 }, usePointStyle: true, padding: 12 } },
+                    tooltip: chartDefaults.plugins.tooltip
+                },
+                cutout: '55%'
+            }} />
+        </div>
+    );
+};
+
+const ConfidenceTimelineChart = ({ records, t }) => {
+    if (!records?.length) {
+        return <EmptyState icon={<Sprout />} title={t?.empty?.disease} desc={t?.empty?.diseaseDesc} />;
+    }
+
+    const sorted = [...records].sort((a,b) => new Date(a.createdAt) - new Date(b.createdAt)).slice(-15);
+    const labels = sorted.map((_, i) => `${t?.charts?.scanNum}${i + 1}`);
+
+    const data = {
+        labels,
+        datasets: [
+            {
+                label: t?.charts?.confidenceTime,
+                data: sorted.map(r => r.confidence * 100),
+                borderColor: '#EF4444',
+                backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                tension: 0.4,
+                fill: true,
+                pointBackgroundColor: '#FFF',
+                pointBorderColor: '#EF4444',
+            }
+        ]
+    };
+
+    return (
+        <div className="h-80">
+            <Line data={data} options={{
+                ...chartDefaults,
+                scales: {
+                    ...chartDefaults.scales,
+                    y: { ...chartDefaults.scales.y, max: 100, ticks: { ...chartDefaults.scales.y.ticks, callback: v => `${v}%` } }
+                }
+            }} />
+        </div>
+    );
+};
+
 // ====================
 // COMMON COMPONENTS
 // ====================
@@ -445,27 +621,40 @@ const ChartCard = ({ title, subtitle, icon, children, delay = 0, className = '' 
     </motion.div>
 );
 
-const StatCard = ({ icon, label, value, trend, color, delay = 0 }) => (
-    <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.4, delay }}
-        className="bg-white rounded-2xl border border-slate-200 p-5 hover:shadow-md transition-all"
-    >
-        <div className="flex items-start justify-between mb-3">
-            <div className={`p-2.5 rounded-xl bg-gradient-to-br ${color}`}>
-                {icon}
+const StatCard = ({ icon, label, value, trend, color, delay = 0 }) => {
+    const isLongValue = String(value).length > 12;
+    const isVeryLongValue = String(value).length > 20;
+
+    return (
+        <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.4, delay }}
+            className="bg-white rounded-2xl border border-slate-200 p-4 hover:shadow-md transition-all flex flex-col justify-between"
+        >
+            <div className="flex items-start justify-between mb-3">
+                <div className={`p-2 rounded-xl bg-gradient-to-br ${color} shrink-0`}>
+                    {React.cloneElement(icon, { size: 16 })}
+                </div>
+                {trend && (
+                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${trend > 0 ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-500'}`}>
+                        {trend > 0 ? '↑' : '↓'} {Math.abs(trend)}%
+                    </span>
+                )}
             </div>
-            {trend && (
-                <span className={`text-xs font-bold px-2 py-1 rounded-full ${trend > 0 ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-500'}`}>
-                    {trend > 0 ? '↑' : '↓'} {Math.abs(trend)}%
-                </span>
-            )}
-        </div>
-        <p className="text-2xl font-black text-slate-800">{value}</p>
-        <p className="text-xs text-slate-400 font-medium mt-1">{label}</p>
-    </motion.div>
-);
+            <div>
+                <p className={`font-black text-slate-800 leading-tight break-words line-clamp-2 ${
+                    isVeryLongValue ? 'text-sm' : isLongValue ? 'text-lg' : 'text-2xl'
+                }`}>
+                    {value}
+                </p>
+                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-1.5 whitespace-nowrap overflow-hidden text-ellipsis">
+                    {label}
+                </p>
+            </div>
+        </motion.div>
+    );
+};
 
 const TabButton = React.memo(({ active, onClick, icon, label }) => (
     <button
@@ -483,12 +672,14 @@ const TabButton = React.memo(({ active, onClick, icon, label }) => (
 // MAIN ANALYTICS PAGE
 // ====================
 export default function Analytics() {
-    const { translations } = useLanguage();
+    const { translations, language } = useLanguage();
     const t = translations?.analytics || {};
     const [activeTab, setActiveTab] = useState('weather');
     const [weather, setWeather] = useState(null);
     const [yieldRecords, setYieldRecords] = useState([]);
     const [soilRecords, setSoilRecords] = useState([]);
+    const [fertilizerRecords, setFertilizerRecords] = useState([]);
+    const [diseaseRecords, setDiseaseRecords] = useState([]);
     const [loading, setLoading] = useState(true);
     const [location, setLocation] = useState({ lat: 28.61, lon: 77.20 });
 
@@ -499,10 +690,12 @@ export default function Analytics() {
     const fetchData = useCallback(async () => {
         setLoading(true);
         try {
-            const [weatherRes, yieldRes, soilRes] = await Promise.allSettled([
+            const [weatherRes, yieldRes, soilRes, fertRes, diseaseRes] = await Promise.allSettled([
                 api.get(`/weather/detailed?lat=${location.lat}&lon=${location.lon}`),
                 token ? api.get('/yield') : Promise.resolve(null),
                 token ? api.get('/soil') : Promise.resolve(null),
+                token ? api.get('/ai/fertilizer-history') : Promise.resolve(null),
+                token ? api.get('/ai/disease-history') : Promise.resolve(null),
             ]);
 
             if (weatherRes.status === 'fulfilled' && weatherRes.value?.data?.success) {
@@ -513,6 +706,12 @@ export default function Analytics() {
             }
             if (soilRes.status === 'fulfilled' && soilRes.value?.data?.success) {
                 setSoilRecords(soilRes.value.data.data || []);
+            }
+            if (fertRes.status === 'fulfilled' && fertRes.value?.data?.success) {
+                setFertilizerRecords(fertRes.value.data.data || []);
+            }
+            if (diseaseRes.status === 'fulfilled' && diseaseRes.value?.data?.success) {
+                setDiseaseRecords(diseaseRes.value.data.data || []);
             }
         } catch (err) {
             console.error('Analytics fetch error:', err);
@@ -540,15 +739,37 @@ export default function Analytics() {
             ? (weather.forecast.reduce((a, d) => a + d.avgtemp_c, 0) / weather.forecast.length).toFixed(1)
             : '--';
         const totalRain = weather?.forecast?.reduce((a, d) => a + d.totalprecip_mm, 0)?.toFixed(1) || '0';
-        const avgYield = yieldRecords.length
+        const avgYieldValue = yieldRecords.length
             ? (yieldRecords.reduce((a, r) => a + r.predictedYield, 0) / yieldRecords.length).toFixed(1)
             : '--';
-        const avgPH = soilRecords.length
+        const avgPHValue = soilRecords.length
             ? (soilRecords.reduce((a, r) => a + r.ph, 0) / soilRecords.length).toFixed(1)
             : '--';
+        
+        // Modal Fertilizer
+        const fertMap = {};
+        fertilizerRecords.forEach(f => {
+            const name = f.fertilizerRecommended || 'Unknown';
+            fertMap[name] = (fertMap[name] || 0) + 1;
+        });
+        const topFertName = Object.entries(fertMap).sort((a,b) => b[1]-a[1])[0]?.[0] || '--';
 
-        return { avgTemp, totalRain, avgYield, avgPH, yieldCount: yieldRecords.length, soilCount: soilRecords.length };
-    }, [weather, yieldRecords, soilRecords]);
+        // Top Disease
+        const diseaseMap = {};
+        diseaseRecords.forEach(d => {
+            const name = d.diseaseName || 'Healthy';
+            diseaseMap[name] = (diseaseMap[name] || 0) + 1;
+        });
+        const topDiseaseName = Object.entries(diseaseMap).sort((a,b) => b[1]-a[1])[0]?.[0] || '--';
+
+        return { 
+            avgTemp, totalRain, avgYield: avgYieldValue, avgPH: avgPHValue, topFert: topFertName, topDisease: topDiseaseName,
+            yieldCount: yieldRecords.length, 
+            soilCount: soilRecords.length,
+            fertCount: fertilizerRecords.length,
+            diseaseCount: diseaseRecords.length
+        };
+    }, [weather, yieldRecords, soilRecords, fertilizerRecords, diseaseRecords]);
 
     return (
         <div className="min-h-screen bg-[#F8FAFC] pt-24 pb-16 px-4 sm:px-6">
@@ -570,10 +791,10 @@ export default function Analytics() {
                                 <div className="p-2 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-xl text-white">
                                     <BarChart3 size={24} />
                                 </div>
-                                {t.title || 'Analytics & Insights'}
+                                {t.title}
                             </h1>
                             <p className="text-slate-500 mt-1 text-sm font-medium">
-                                {t.subtitle || 'Visualize weather trends, yield predictions, and soil health metrics'}
+                                {t.subtitle}
                             </p>
                         </div>
                         <button
@@ -582,88 +803,126 @@ export default function Analytics() {
                             className="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-lg shadow-emerald-200 transition-all disabled:opacity-50"
                         >
                             {loading ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />}
-                            {t.refresh || 'Refresh Data'}
+                            {t.refresh}
                         </button>
                     </div>
                 </motion.div>
 
-                {/* Summary Stats */}
-                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 mb-8">
-                    <StatCard icon={<Thermometer size={18} className="text-white" />} label={t.avgTemp || "Avg Temperature"} value={`${stats.avgTemp}°C`} color="from-amber-400 to-orange-500" delay={0} />
-                    <StatCard icon={<CloudRain size={18} className="text-white" />} label={t.totalRain || "Total Rainfall"} value={`${stats.totalRain}mm`} color="from-blue-400 to-blue-600" delay={0.05} />
-                    <StatCard icon={<TrendingUp size={18} className="text-white" />} label={t.avgYield || "Avg Yield"} value={`${stats.avgYield}t`} color="from-emerald-400 to-emerald-600" delay={0.1} />
-                    <StatCard icon={<Activity size={18} className="text-white" />} label={t.avgPH || "Avg Soil pH"} value={stats.avgPH} color="from-violet-400 to-purple-600" delay={0.15} />
-                    <StatCard icon={<Leaf size={18} className="text-white" />} label={t.yieldCount || "Yield Predictions"} value={stats.yieldCount} color="from-teal-400 to-cyan-600" delay={0.2} />
-                    <StatCard icon={<Layers size={18} className="text-white" />} label={t.soilCount || "Soil Tests"} value={stats.soilCount} color="from-pink-400 to-rose-600" delay={0.25} />
+                {/* Summary Stats - Top Row */}
+                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 mb-10">
+                    <StatCard icon={<Thermometer />} label={t.avgTemp} value={`${stats.avgTemp}°C`} color="from-orange-400 to-orange-500 text-white" delay={0.1} />
+                    <StatCard icon={<CloudRain />} label={t.totalRain} value={`${stats.totalRain}mm`} color="from-blue-400 to-blue-500 text-white" delay={0.2} />
+                    <StatCard icon={<TrendingUp />} label={t.avgYield} value={stats.avgYield !== '--' ? `${stats.avgYield} T` : stats.avgYield} color="from-emerald-400 to-emerald-500 text-white" delay={0.3} />
+                    <StatCard icon={<Droplets />} label={t.avgPH} value={stats.avgPH} color="from-cyan-400 to-cyan-500 text-white" delay={0.4} />
+                    <StatCard icon={<Zap />} label={t.topFert} value={stats.topFert} color="from-indigo-400 to-indigo-500 text-white" delay={0.5} />
+                    <StatCard icon={<Activity />} label={t.topDisease} value={stats.topDisease} color="from-rose-400 to-rose-500 text-white" delay={0.6} />
                 </div>
 
-                {/* Tab Navigation */}
-                <div className="flex flex-wrap gap-3 mb-8">
-                    <TabButton active={activeTab === 'weather'} onClick={() => setActiveTab('weather')} icon={<Cloud size={16} />} label={t.weatherTab || "Weather Trends"} />
-                    <TabButton active={activeTab === 'yield'} onClick={() => setActiveTab('yield')} icon={<TrendingUp size={16} />} label={t.yieldTab || "Yield Predictions"} />
-                    <TabButton active={activeTab === 'soil'} onClick={() => setActiveTab('soil')} icon={<Layers size={16} />} label={t.soilTab || "Soil Health"} />
+                {/* Tabs Navigation */}
+                <div className="flex overflow-x-auto pb-4 gap-3 no-scrollbar mb-8">
+                    <TabButton active={activeTab === 'weather'} onClick={() => setActiveTab('weather')} icon={<Cloud size={18} />} label={t.weatherTab} />
+                    <TabButton active={activeTab === 'yield'} onClick={() => setActiveTab('yield')} icon={<TrendingUp size={18} />} label={t.yieldTab} />
+                    <TabButton active={activeTab === 'soil'} onClick={() => setActiveTab('soil')} icon={<Leaf size={18} />} label={t.soilTab} />
+                    <TabButton active={activeTab === 'fertilizer'} onClick={() => setActiveTab('fertilizer')} icon={<Zap size={18} />} label={t.fertTab} />
+                    <TabButton active={activeTab === 'disease'} onClick={() => setActiveTab('disease')} icon={<Activity size={18} />} label={t.diseaseTab} />
                 </div>
 
-                {/* Charts Grid */}
-                {loading ? (
-                    <div className="flex items-center justify-center py-24">
-                        <Loader2 size={40} className="animate-spin text-emerald-500" />
-                    </div>
-                ) : (
-                    <AnimatePresence mode="wait">
-                        {activeTab === 'weather' && (
-                            <motion.div key="weather" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-6">
-                                <ChartCard title="Temperature & Humidity Trends" subtitle="Hourly forecast over 3 days" icon={<Thermometer size={18} />} delay={0}>
-                                    <WeatherTrendsChart weather={weather} />
-                                </ChartCard>
-                                <div className="grid md:grid-cols-2 gap-6">
-                                    <ChartCard title="Rainfall Forecast" subtitle="Precipitation & rain probability" icon={<CloudRain size={18} />} delay={0.1}>
-                                        <RainfallChart weather={weather} />
-                                    </ChartCard>
-                                    <ChartCard title="Wind & UV Index" subtitle="3-day forecast" icon={<Wind size={18} />} delay={0.15}>
-                                        <WindUVChart weather={weather} />
-                                    </ChartCard>
-                                </div>
-                            </motion.div>
-                        )}
+                {/* Tab Contents */}
+                <AnimatePresence mode="wait">
+                    {activeTab === 'weather' && (
+                        <motion.div key="weather" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.3 }} className="grid md:grid-cols-2 gap-8">
+                            <ChartCard title={t?.charts?.temp} subtitle={t?.charts?.humidity} icon={<Thermometer />} className="md:col-span-2">
+                                <WeatherTrendsChart weather={weather} t={t} />
+                            </ChartCard>
+                            <ChartCard title={t?.charts?.precipitation} subtitle={t?.charts?.rainChance} icon={<CloudRain />}>
+                                <RainfallChart weather={weather} t={t} language={language} />
+                            </ChartCard>
+                            <ChartCard title={t?.charts?.wind} subtitle={t?.charts?.uv} icon={<Wind />}>
+                                <WindUVChart weather={weather} t={t} language={language} />
+                            </ChartCard>
+                        </motion.div>
+                    )}
 
-                        {activeTab === 'yield' && (
-                            <motion.div key="yield" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-6">
-                                <ChartCard title="Yield Predictions Over Time" subtitle="Your prediction history" icon={<TrendingUp size={18} />} delay={0}>
-                                    <YieldOverTimeChart records={yieldRecords} />
-                                </ChartCard>
-                                <div className="grid md:grid-cols-2 gap-6">
-                                    <ChartCard title="Crop Distribution" subtitle="Crops you've predicted yields for" icon={<Leaf size={18} />} delay={0.1}>
-                                        <CropDistributionChart records={yieldRecords} />
-                                    </ChartCard>
-                                    <ChartCard title="Average Yield by Season" subtitle="Seasonal comparison" icon={<Zap size={18} />} delay={0.15}>
-                                        <YieldBySeasonChart records={yieldRecords} />
-                                    </ChartCard>
-                                </div>
-                            </motion.div>
-                        )}
+                    {activeTab === 'yield' && (
+                        <motion.div key="yield" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.3 }} className="grid md:grid-cols-2 gap-8">
+                            <div className="grid grid-cols-2 gap-4 h-fit md:col-span-2">
+                                <StatCard icon={<TrendingUp />} label={t.yieldCount} value={stats.yieldCount} color="from-emerald-400 to-emerald-500 text-white" />
+                                <StatCard icon={<Sprout />} label={t.cropTab} value={yieldRecords[0]?.crop || '--'} color="from-blue-400 to-blue-500 text-white" />
+                            </div>
+                            <ChartCard title={t?.charts?.predictedYield} subtitle={t?.charts?.correctedYield} icon={<TrendingUp />} className="md:col-span-2">
+                                <YieldOverTimeChart records={yieldRecords} t={t} language={language} />
+                            </ChartCard>
+                            <ChartCard title={t?.charts?.cropDist} icon={<Layers />}>
+                                <CropDistributionChart records={yieldRecords} />
+                            </ChartCard>
+                            <ChartCard title={t?.charts?.yieldSeason} icon={<Cloud />}>
+                                <YieldBySeasonChart records={yieldRecords} t={t} />
+                            </ChartCard>
+                        </motion.div>
+                    )}
 
-                        {activeTab === 'soil' && (
-                            <motion.div key="soil" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-6">
-                                <div className="grid md:grid-cols-2 gap-6">
-                                    <ChartCard title="Soil Health Profile" subtitle="Latest vs. average values" icon={<Activity size={18} />} delay={0} className="md:row-span-2">
-                                        <SoilRadarChart records={soilRecords} />
-                                    </ChartCard>
-                                    <ChartCard title="pH Distribution" subtitle="Acidity/alkalinity of your soil samples" icon={<Droplets size={18} />} delay={0.1}>
-                                        <PHDistributionChart records={soilRecords} />
-                                    </ChartCard>
-                                    <ChartCard title="Crop Recommendations" subtitle="Most recommended crops from soil analysis" icon={<Leaf size={18} />} delay={0.15}>
-                                        <CropRecommendationsChart records={soilRecords} />
-                                    </ChartCard>
-                                </div>
-                                <ChartCard title="NPK Nutrient Trends" subtitle="Nitrogen, phosphorus & potassium across tests" icon={<Layers size={18} />} delay={0.2}>
-                                    <NPKTrendChart records={soilRecords} />
-                                </ChartCard>
-                            </motion.div>
-                        )}
-                    </AnimatePresence>
-                )}
+                    {activeTab === 'soil' && (
+                        <motion.div key="soil" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.3 }} className="grid md:grid-cols-2 gap-8">
+                            <div className="grid grid-cols-2 gap-4 h-fit md:col-span-2">
+                                <StatCard icon={<Droplets />} label={t.soilCount} value={stats.soilCount} color="from-cyan-400 to-cyan-500 text-white" />
+                                <StatCard icon={<Leaf />} label={t.avgPH} value={stats.avgPH} trend={-2} color="from-emerald-400 to-emerald-500 text-white" />
+                            </div>
+                            <ChartCard title={t?.charts?.soilComposition} subtitle={t?.charts?.latestTest} icon={<Layers />} className="md:col-span-2">
+                                <SoilRadarChart records={soilRecords} t={t} />
+                            </ChartCard>
+                            <ChartCard title={t?.charts?.npkTrend} icon={<Activity />}>
+                                <NPKTrendChart records={soilRecords} t={t} />
+                            </ChartCard>
+                            <ChartCard title={t?.charts?.phDist} icon={<Droplets />}>
+                                <PHDistributionChart records={soilRecords} language={language} />
+                            </ChartCard>
+                            <ChartCard title={t?.charts?.cropRecs} subtitle={language === 'hi' ? 'मिट्टी के आंकड़ों पर आधारित' : 'Based on soil data'} icon={<Sprout />} className="md:col-span-2">
+                                <CropRecommendationsChart records={soilRecords} />
+                            </ChartCard>
+                        </motion.div>
+                    )}
+
+                    {activeTab === 'fertilizer' && (
+                        <motion.div key="fertilizer" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.3 }} className="grid md:grid-cols-2 gap-8">
+                            <div className="grid grid-cols-2 gap-4 h-fit md:col-span-2">
+                                <StatCard icon={<Zap />} label={t.fertHistory} value={stats.fertCount} color="from-indigo-400 to-indigo-500 text-white" />
+                                <StatCard icon={<Sprout />} label={t.topFert} value={stats.topFert} color="from-emerald-400 to-emerald-500 text-white" />
+                            </div>
+                            <ChartCard title={t?.charts?.fertTimeline} subtitle={language === 'hi' ? 'अनुरोधित पोषक तत्व और नमी' : 'Requested nutrients & moisture'} icon={<Zap />} className="md:col-span-2">
+                                <FertilizerTimelineChart records={fertilizerRecords} t={t} />
+                            </ChartCard>
+                            <ChartCard title={t?.charts?.fertUsage} icon={<BarChart3 />} className="md:col-span-2">
+                                <FertilizerDistributionChart records={fertilizerRecords} />
+                            </ChartCard>
+                        </motion.div>
+                    )}
+
+                    {activeTab === 'disease' && (
+                        <motion.div key="disease" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.3 }} className="grid md:grid-cols-2 gap-8">
+                            <div className="grid grid-cols-2 gap-4 h-fit md:col-span-2">
+                                <StatCard icon={<TrendingUp />} label={t.diseaseScans} value={stats.diseaseCount} color="from-rose-400 to-rose-500 text-white" />
+                                <StatCard icon={<Activity />} label={t.topDisease} value={stats.topDisease} color="from-orange-400 to-orange-500 text-white" />
+                            </div>
+                            <ChartCard title={t?.charts?.confidenceTime} subtitle={language === 'hi' ? 'समय के साथ स्कैन सटीकता' : 'Scan precision over time'} icon={<TrendingUp />} className="md:col-span-2">
+                                <ConfidenceTimelineChart records={diseaseRecords} t={t} />
+                            </ChartCard>
+                            <ChartCard title={t?.charts?.diseasePrev} icon={<Activity />} className="md:col-span-2">
+                                <DiseasePrevalenceChart records={diseaseRecords} />
+                            </ChartCard>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
             </div>
         </div>
     );
 }
+
+const EmptyStateContainer = ({ icon, title, desc }) => (
+    <div className="flex flex-col items-center justify-center py-12 text-center h-full">
+        <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center text-slate-400 mb-4">
+            {icon}
+        </div>
+        <p className="font-bold text-slate-700 mb-1">{title}</p>
+        <p className="text-sm text-slate-400 max-w-xs">{desc}</p>
+    </div>
+);

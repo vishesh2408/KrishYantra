@@ -11,8 +11,19 @@ import { useTheme } from '../context/ThemeContext';
 import { API_URL } from '../config';
 import { usePdf } from '../context/PdfContext';
 
+import { useLanguage } from '../context/LanguageContext';
+
 const DiseaseDetectionScreen = ({ navigation }) => {
+    // 1. Context & Theme Hooks
     const { token } = useContext(AuthContext);
+    const { showToast } = useToast();
+    const { colors, isDark } = useTheme();
+    const { downloadReport } = usePdf();
+    const { translations } = useLanguage();
+    const t = translations?.diseaseDetection || {};
+    const tCommon = translations?.common || {};
+
+    // 2. State Hooks
     const [imageUri, setImageUri] = useState(null);
     const [imageType, setImageType] = useState(null);
     const [imageName, setImageName] = useState(null);
@@ -20,9 +31,6 @@ const DiseaseDetectionScreen = ({ navigation }) => {
     const [result, setResult] = useState(null);
     const [plots, setPlots] = useState([]);
     const [selectedPlot, setSelectedPlot] = useState('');
-    const { showToast } = useToast();
-    const { colors, isDark } = useTheme();
-    const { downloadReport } = usePdf();
 
     useEffect(() => {
         const fetchPlots = async () => {
@@ -72,9 +80,9 @@ const DiseaseDetectionScreen = ({ navigation }) => {
                 await launchImageLibrary(options, callback);
             }
         } catch (error) {
-            showToast("react-native-image-picker error. Please try again.", 'error');
+            showToast(t.errorPicker || "Image picker error. Please try again.", 'error');
         }
-    }, []);
+    }, [t]);
 
     const handleAnalyze = useCallback(async () => {
         if (!imageUri) return;
@@ -109,15 +117,15 @@ const DiseaseDetectionScreen = ({ navigation }) => {
                     description: data.data.description,
                 });
             } else {
-                showToast(data.error || "Failed to analyze image", 'error');
+                showToast(data.error || t.errorAnalyze || "Failed to analyze image", 'error');
             }
         } catch (error) {
             console.error("Analysis Error:", error);
-            showToast("Could not connect to analysis server.", 'error');
+            showToast(t.errorServer || "Could not connect to analysis server.", 'error');
         } finally {
             setAnalyzing(false);
         }
-    }, [imageUri, imageType, imageName, token, selectedPlot]);
+    }, [imageUri, imageType, imageName, token, selectedPlot, t]);
 
     const handleReset = useCallback(() => {
         setImageUri(null);
@@ -130,20 +138,30 @@ const DiseaseDetectionScreen = ({ navigation }) => {
                 <TouchableOpacity onPress={() => navigation.goBack()} style={[styles.backButton, { backgroundColor: colors.inputBg }]}>
                     <ChevronLeft size={24} color={colors.text} />
                 </TouchableOpacity>
-                <Text style={[styles.headerTitle, { color: colors.text }]}>Disease <Text style={{ color: '#059669' }}>Detection</Text></Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <Text style={[styles.headerTitle, { color: colors.text }]}>
+                        {t.title ? t.title.split(' ')[0] : "Disease"} 
+                        {t.title && t.title.includes(' ') && (
+                            <Text style={{ color: '#059669' }}> {t.title.split(' ')[1]}</Text>
+                        )}
+                        {!t.title && <Text style={{ color: '#059669' }}> Detection</Text>}
+                    </Text>
+                </View>
             </View>
 
             <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
                 <View style={styles.hero}>
-                    <Text style={[styles.title, { color: colors.text }]}>AI Crop Doctor</Text>
-                    <Text style={[styles.subtitle, { color: colors.textSecondary }]}>Upload a photo to identify diseases and get treatment advice.</Text>
+                    <Text style={[styles.title, { color: colors.text }]}>{t.heroTitle || "AI Crop Doctor"}</Text>
+                    <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{t.heroSubtitle || "Upload a photo to identify diseases and get treatment advice."}</Text>
                 </View>
 
                 {/* Plot Selection */}
                 <View style={[styles.section, { backgroundColor: colors.surface, borderColor: colors.border, marginBottom: 24 }]}>
-                    <Text style={[styles.sectionHeader, { color: colors.text }]}>Select Affected Plot (Optional)</Text>
+                    <Text style={[styles.sectionHeader, { color: colors.text }]}>{t.selectPlot || "Select Affected Plot (Optional)"}</Text>
                     <PlotDropdown
-                        label="Plot"
+                        label={t.plotLabel || "Plot"}
+                        placeholder={t.selectPlotPlaceholder || "Select Plot"}
+                        generalText={t.generalNoPlot || "General (No Plot)"}
                         value={plots.find(p => p._id === selectedPlot)?.name}
                         items={plots}
                         onSelect={handlePlotSelect}
@@ -152,25 +170,25 @@ const DiseaseDetectionScreen = ({ navigation }) => {
 
                 {/* Upload Area */}
                 <View style={[styles.uploadCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                    <Text style={[styles.sectionHeader, { color: colors.text }]}>Image Analysis Source</Text>
+                    <Text style={[styles.sectionHeader, { color: colors.text }]}>{t.analysisSource || "Image Analysis Source"}</Text>
                     {!imageUri ? (
                         <View style={styles.placeholderContainer}>
                             <TouchableOpacity style={styles.uploadOption} onPress={() => handlePickImage(true)}>
                                 <View style={[styles.iconBox, { backgroundColor: isDark ? '#064E3B' : '#ECFDF5' }]}>
                                     <Camera size={32} color="#059669" />
                                 </View>
-                                <Text style={[styles.uploadText, { color: colors.text }]}>Take Photo</Text>
+                                <Text style={[styles.uploadText, { color: colors.text }]}>{t.takePhoto || "Take Photo"}</Text>
                             </TouchableOpacity>
 
                             <View style={[styles.orDivider, { borderRightColor: colors.border }]}>
-                                <Text style={[styles.orText, { color: colors.textSecondary, backgroundColor: colors.surface }]}>OR</Text>
+                                <Text style={[styles.orText, { color: colors.textSecondary, backgroundColor: colors.surface }]}>{tCommon.or || "OR"}</Text>
                             </View>
 
                             <TouchableOpacity style={styles.uploadOption} onPress={() => handlePickImage(false)}>
                                 <View style={[styles.iconBox, { backgroundColor: isDark ? '#1E3A8A' : '#EFF6FF' }]}>
                                     <Upload size={32} color="#3B82F6" />
                                 </View>
-                                <Text style={[styles.uploadText, { color: colors.text }]}>Upload Library</Text>
+                                <Text style={[styles.uploadText, { color: colors.text }]}>{t.uploadLibrary || "Upload Library"}</Text>
                             </TouchableOpacity>
                         </View>
                     ) : (
@@ -192,7 +210,7 @@ const DiseaseDetectionScreen = ({ navigation }) => {
                         ) : (
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                                 <Scan size={20} color="#FFF" />
-                                <Text style={styles.btnText}>START AI ANALYSIS</Text>
+                                <Text style={styles.btnText}>{t.startAnalysis || "START AI ANALYSIS"}</Text>
                             </View>
                         )}
                     </TouchableOpacity>
@@ -204,10 +222,10 @@ const DiseaseDetectionScreen = ({ navigation }) => {
                         <View style={[styles.resultHeader, { backgroundColor: '#DC2626' }]}>
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                                 <AlertTriangle size={24} color="#FFF" />
-                                <Text style={styles.resultTitle}>Disease Detected</Text>
+                                <Text style={styles.resultTitle}>{t.diseaseDetected || "Disease Detected"}</Text>
                             </View>
                             <View style={styles.confidenceBadge}>
-                                <Text style={styles.confidenceText}>{result.confidence} Match</Text>
+                                <Text style={styles.confidenceText}>{result.confidence} {t.match || "Match"}</Text>
                             </View>
                         </View>
 
@@ -218,7 +236,7 @@ const DiseaseDetectionScreen = ({ navigation }) => {
                                 <View style={[styles.remedyBox, { backgroundColor: isDark ? '#064E3B' : '#ECFDF5', borderColor: isDark ? '#059669' : '#D1FAE5' }]}>
                                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
                                         <CheckCircle size={18} color="#059669" />
-                                        <Text style={[styles.remedyTitle, { color: isDark ? '#A7F3D0' : '#065F46' }]}>Recommended Treatment</Text>
+                                        <Text style={[styles.remedyTitle, { color: isDark ? '#A7F3D0' : '#065F46' }]}>{t.recommendedTreatment || "Recommended Treatment"}</Text>
                                     </View>
                                     <Text style={[styles.remedyText, { color: isDark ? '#D1FAE5' : '#047857' }]}>{result.description}</Text>
                                 </View>
@@ -226,7 +244,7 @@ const DiseaseDetectionScreen = ({ navigation }) => {
 
                             <View style={styles.disclaimer}>
                                 <Info size={14} color={colors.textSecondary} />
-                                <Text style={[styles.disclaimerText, { color: colors.textSecondary }]}>AI diagnosis. Consult an expert for confirmation.</Text>
+                                <Text style={[styles.disclaimerText, { color: colors.textSecondary }]}>{t.disclaimer || "AI diagnosis. Consult an expert for confirmation."}</Text>
                             </View>
 
                             <TouchableOpacity 
@@ -248,7 +266,7 @@ const DiseaseDetectionScreen = ({ navigation }) => {
                             >
                                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                                     <Download size={20} color="#FFF" />
-                                    <Text style={styles.btnText}>DOWNLOAD REPORT</Text>
+                                    <Text style={styles.btnText}>{t.downloadReport || "DOWNLOAD REPORT"}</Text>
                                 </View>
                             </TouchableOpacity>
                         </View>
@@ -260,9 +278,11 @@ const DiseaseDetectionScreen = ({ navigation }) => {
 };
 
 // Plot Dropdown Component
-const PlotDropdown = ({ label, value, items, onSelect }) => {
+const PlotDropdown = ({ label, value, items, onSelect, placeholder, generalText }) => {
     const [modalVisible, setModalVisible] = useState(false);
     const { colors, isDark } = useTheme();
+    const { translations } = useLanguage();
+    const tCommon = translations?.common || {};
 
     return (
         <View style={styles.inputGroupPlain}>
@@ -273,7 +293,7 @@ const PlotDropdown = ({ label, value, items, onSelect }) => {
                 <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
                     <MapPin size={18} color="#059669" style={{ marginRight: 8 }} />
                     <Text style={[styles.dropdownText, { color: colors.text }, !value && { color: colors.textSecondary }]}>
-                        {value || `Select ${label}`}
+                        {value || placeholder || `Select ${label}`}
                     </Text>
                 </View>
                 <ChevronDown size={20} color={colors.textSecondary} />
@@ -283,9 +303,9 @@ const PlotDropdown = ({ label, value, items, onSelect }) => {
                 <View style={styles.modalOverlay}>
                     <View style={[styles.modalContent, { backgroundColor: colors.surface }]}>
                         <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
-                            <Text style={[styles.modalTitle, { color: colors.text }]}>Select {label}</Text>
+                            <Text style={[styles.modalTitle, { color: colors.text }]}>{placeholder || `Select ${label}`}</Text>
                             <TouchableOpacity onPress={() => setModalVisible(false)} style={[styles.closeBtnSmall, { backgroundColor: isDark ? '#450a0a' : '#FEF2F2' }]}>
-                                <Text style={[styles.closeTextSmall, { color: '#EF4444' }]}>Close</Text>
+                                <Text style={[styles.closeTextSmall, { color: '#EF4444' }]}>{tCommon.close || "Close"}</Text>
                             </TouchableOpacity>
                         </View>
                         <TouchableOpacity
@@ -296,7 +316,7 @@ const PlotDropdown = ({ label, value, items, onSelect }) => {
                             }}
                         >
                             <Text style={[styles.itemText, { color: colors.text }, !value && styles.selectedItemText]}>
-                                General (No Plot)
+                                {generalText || "General (No Plot)"}
                             </Text>
                         </TouchableOpacity>
                         <FlatList
@@ -329,7 +349,7 @@ const PlotDropdown = ({ label, value, items, onSelect }) => {
 
 const styles = StyleSheet.create({
     container: { flex: 1 },
-    header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1 },
+    header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, gap: 14 },
     backButton: { padding: 8, borderRadius: 10 },
     headerTitle: { fontSize: 20, fontWeight: '800' },
     content: { padding: 20 },

@@ -12,3 +12,15 @@ dist/
 build/
 uploads/
 *.log
+
+# --- ADVANCED SECURITY ---
+*.pem
+*.key
+*.pub
+secrets.json
+token.json
+credentials.json
+.vscode/
+.idea/
+*.swp
+# --- END ADVANCED SECURITY ---

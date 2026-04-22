@@ -6,7 +6,9 @@ import { createClient } from 'redis';
 
 // API Key
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`;
+
+const PRIMARY_URL = `https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
+const FALLBACK_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${GEMINI_API_KEY}`;
 
 // Redis Client Setup
 let redisClient;
@@ -117,11 +119,19 @@ export const chat = async (req, res, next) => {
 
         // 6. Call API
         try {
-            const response = await axios.post(GEMINI_API_URL, {
-                contents: [{
-                    parts: [{ text: systemPrompt }]
-                }]
-            });
+            let response;
+            try {
+                // Try Primary (v1 gemini-2.5-flash)
+                response = await axios.post(PRIMARY_URL, {
+                    contents: [{ parts: [{ text: systemPrompt }] }]
+                });
+            } catch (primaryErr) {
+                console.warn("Primary Gemini API Failed, attempting fallback...");
+                // Try Fallback (v1beta gemini-flash-latest)
+                response = await axios.post(FALLBACK_URL, {
+                    contents: [{ parts: [{ text: systemPrompt }] }]
+                });
+            }
 
             const reply = response.data?.candidates?.[0]?.content?.parts?.[0]?.text || "I'm sorry, I couldn't process that request right now.";
 
@@ -140,7 +150,7 @@ export const chat = async (req, res, next) => {
             });
 
         } catch (apiError) {
-            console.error("Gemini API Error:", apiError.response?.data || apiError.message);
+            console.error("Gemini API Error (Both Primary & Fallback Failed):", apiError.response?.data || apiError.message);
             res.status(502).json({ success: false, error: 'AI Service currently unavailable.' });
         }
 

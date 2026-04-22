@@ -45,12 +45,16 @@ export const predictYield = async (req, res) => {
         }
 
         const record = await YieldRecord.create({
-            userId: req.user.id,
-            cropType,
-            area,
-            rainfall,
-            temperature,
-            pesticides,
+            userId: req.user._id,
+            state: req.body.state || 'General',
+            district: req.body.district || 'General',
+            year: req.body.year || new Date().getFullYear(),
+            season: req.body.season || 'Whole Year',
+            crop: req.body.cropType || req.body.crop,
+            area: req.body.area,
+            rainfall: req.body.rainfall,
+            temperature: req.body.temperature,
+            pesticides: req.body.pesticides,
             predictedYield,
             plotId: req.body.plotId
         });

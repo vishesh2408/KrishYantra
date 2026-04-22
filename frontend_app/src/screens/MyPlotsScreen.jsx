@@ -18,6 +18,7 @@ import Button from '../components/common/Button';
 import { useToast } from '../context/ToastContext';
 import { useTheme } from '../context/ThemeContext';
 import { usePlotContext } from '../context/PlotContext';
+import { useLanguage } from '../context/LanguageContext';
 
 const MyPlotsScreen = ({ navigation }) => {
     const { plots, loading, refreshPlots } = usePlotContext();
@@ -25,6 +26,8 @@ const MyPlotsScreen = ({ navigation }) => {
     const [editingPlot, setEditingPlot] = useState(null);
     const { showToast } = useToast();
     const { colors, isDark } = useTheme();
+    const { translations } = useLanguage();
+    const plotsT = translations?.plots || {};
 
     const [formData, setFormData] = useState({
         name: '',
@@ -45,7 +48,7 @@ const MyPlotsScreen = ({ navigation }) => {
 
     const handleSave = async () => {
         if (!formData.name || !formData.area || !formData.location) {
-            showToast("Please fill all required fields", "error");
+            showToast(plotsT.alerts?.validation || "Please fill all required fields", "error");
             return;
         }
 
@@ -58,35 +61,35 @@ const MyPlotsScreen = ({ navigation }) => {
             }
 
             if (res.data?.success) {
-                showToast(editingPlot ? "Plot updated" : "Plot created", "success");
+                showToast(editingPlot ? (plotsT.alerts?.updated || "Plot updated") : (plotsT.alerts?.created || "Plot created"), "success");
                 setModalVisible(false);
                 setEditingPlot(null);
                 resetForm();
                 refreshPlots();
             }
         } catch (error) {
-            showToast("Operation failed", "error");
+            showToast(plotsT.alerts?.failed || "Operation failed", "error");
         }
     };
 
     const handleDelete = (id) => {
         Alert.alert(
-            "Delete Plot",
-            "Are you sure? Historical data will remain but won't be linked to a plot.",
+            plotsT.alerts?.deleteTitle || "Delete Plot",
+            plotsT.alerts?.deleteMsg || "Are you sure? Historical data will remain but won't be linked to a plot.",
             [
-                { text: "Cancel", style: "cancel" },
+                { text: translations?.common?.close || "Cancel", style: "cancel" },
                 {
-                    text: "Delete",
+                    text: plotsT.alerts?.deleteBtn || "Delete",
                     style: "destructive",
                     onPress: async () => {
                         try {
                             const res = await plotService.deletePlot(id);
                             if (res.data?.success) {
-                                showToast("Plot deleted", "success");
+                                showToast(plotsT.alerts?.deleted || "Plot deleted", "success");
                                 refreshPlots();
                             }
                         } catch (error) {
-                            showToast("Delete failed", "error");
+                            showToast(plotsT.alerts?.deleteFailed || "Delete failed", "error");
                         }
                     }
                 }
@@ -154,12 +157,12 @@ const MyPlotsScreen = ({ navigation }) => {
                 {/* Stats Grid */}
                 <View style={styles.statsGrid}>
                     <View style={[styles.statBox, { backgroundColor: colors.inputBg }]}>
-                        <Text style={[styles.statLabel, { color: colors.textSecondary }]}>AREA SIZE</Text>
-                        <Text style={[styles.statValue, { color: colors.text }]}>{item.area} <Text style={[styles.statUnit, { color: colors.textSecondary }]}>HA</Text></Text>
+                        <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{plotsT.card?.area || "AREA SIZE"}</Text>
+                        <Text style={[styles.statValue, { color: colors.text }]}>{item.area} <Text style={[styles.statUnit, { color: colors.textSecondary }]}>{plotsT.card?.ha || "HA"}</Text></Text>
                     </View>
                     <View style={[styles.statBox, { backgroundColor: colors.inputBg }]}>
-                        <Text style={[styles.statLabel, { color: colors.textSecondary }]}>SOIL TYPE</Text>
-                        <Text style={[styles.statValue, { color: colors.text }]}>{item.soilType || 'Unknown'}</Text>
+                        <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{plotsT.card?.soilType || "SOIL TYPE"}</Text>
+                        <Text style={[styles.statValue, { color: colors.text }]}>{item.soilType || (plotsT.card?.unknown || 'Unknown')}</Text>
                     </View>
                 </View>
 
@@ -173,7 +176,7 @@ const MyPlotsScreen = ({ navigation }) => {
 
                 {/* Description */}
                 <Text style={[styles.description, { color: colors.textSecondary }]} numberOfLines={2}>
-                    "{item.description || 'No description provided for this field.'}"
+                    "{item.description || (plotsT.card?.noDesc || 'No description provided for this field.')}"
                 </Text>
             </View>
         </View>
@@ -187,8 +190,8 @@ const MyPlotsScreen = ({ navigation }) => {
                     <ChevronLeft size={24} color={colors.text} />
                 </TouchableOpacity>
                 <View style={{ flex: 1 }}>
-                    <Text style={[styles.headerTitle, { color: colors.text }]}>My Farm <Text style={{ color: '#059669' }}>Plots</Text></Text>
-                    <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>Manage and monitor your fields with precision</Text>
+                    <Text style={[styles.headerTitle, { color: colors.text }]}>{plotsT.title || 'My Farm'} <Text style={{ color: '#059669' }}>{plotsT.titleAccent || 'Plots'}</Text></Text>
+                    <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>{plotsT.subtitle || 'Manage and monitor your fields with precision'}</Text>
                 </View>
                 <TouchableOpacity style={styles.addButton} onPress={() => openModal()}>
                     <Plus size={22} color="#fff" />
@@ -202,21 +205,21 @@ const MyPlotsScreen = ({ navigation }) => {
                         <Landmark size={20} color="#059669" />
                     </View>
                     <Text style={[styles.summaryValue, { color: colors.text }]}>{plots.length}</Text>
-                    <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>TOTAL PLOTS</Text>
+                    <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>{plotsT.stats?.total || "TOTAL PLOTS"}</Text>
                 </View>
                 <View style={[styles.summaryCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                     <View style={[styles.summaryIcon, { backgroundColor: isDark ? '#172554' : '#EFF6FF' }]}>
                         <Maximize size={20} color="#3B82F6" />
                     </View>
-                    <Text style={[styles.summaryValue, { color: colors.text }]}>{totalArea} <Text style={[styles.summaryUnit, { color: colors.textSecondary }]}>HA</Text></Text>
-                    <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>TOTAL AREA</Text>
+                    <Text style={[styles.summaryValue, { color: colors.text }]}>{totalArea} <Text style={[styles.summaryUnit, { color: colors.textSecondary }]}>{plotsT.stats?.unit || "HA"}</Text></Text>
+                    <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>{plotsT.stats?.area || "TOTAL AREA"}</Text>
                 </View>
                 <View style={[styles.summaryCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                     <View style={[styles.summaryIcon, { backgroundColor: isDark ? '#332301' : '#FFFBEB' }]}>
                         <Sprout size={20} color="#F59E0B" />
                     </View>
                     <Text style={[styles.summaryValue, { color: colors.text }]}>{cropDiversity}</Text>
-                    <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>CROPS</Text>
+                    <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>{plotsT.stats?.crops || "CROPS"}</Text>
                 </View>
             </View>
 
@@ -224,7 +227,7 @@ const MyPlotsScreen = ({ navigation }) => {
             {loading && plots.length === 0 ? (
                 <View style={styles.centerContainer}>
                     <ActivityIndicator size="large" color="#059669" />
-                    <Text style={[styles.loadingText, { color: colors.textSecondary }]}>Loading your fields...</Text>
+                    <Text style={[styles.loadingText, { color: colors.textSecondary }]}>{plotsT.empty?.loading || "Loading your fields..."}</Text>
                 </View>
             ) : (
                 <FlatList
@@ -237,13 +240,13 @@ const MyPlotsScreen = ({ navigation }) => {
                             <View style={[styles.emptyIconCircle, { backgroundColor: colors.inputBg }]}>
                                 <MapPin size={40} color={colors.textSecondary} />
                             </View>
-                            <Text style={[styles.emptyTitle, { color: colors.text }]}>No Plots Found</Text>
+                            <Text style={[styles.emptyTitle, { color: colors.text }]}>{plotsT.empty?.title || "No Plots Found"}</Text>
                             <Text style={[styles.emptySubtext, { color: colors.textSecondary }]}>
-                                Start by adding your first farm plot to begin precision tracking and soil analysis.
+                                {plotsT.empty?.desc || "Start by adding your first farm plot to begin precision tracking and soil analysis."}
                             </Text>
                             <TouchableOpacity style={styles.emptyBtn} onPress={() => openModal()}>
                                 <Plus size={18} color="#FFF" />
-                                <Text style={styles.emptyBtnText}>Register First Plot</Text>
+                                <Text style={styles.emptyBtnText}>{plotsT.empty?.btn || "Register First Plot"}</Text>
                             </TouchableOpacity>
                         </View>
                     }
@@ -262,8 +265,8 @@ const MyPlotsScreen = ({ navigation }) => {
                     <View style={[styles.modalContainer, { backgroundColor: colors.surface }]}>
                         <View style={[styles.modalHeader, { borderBottomWidth: 1, borderBottomColor: colors.border, paddingBottom: 16 }]}>
                             <View>
-                                <Text style={[styles.modalTitle, { color: colors.text }]}>{editingPlot ? 'Refine Plot' : 'Register New Plot'}</Text>
-                                <Text style={[styles.modalBadge, { color: colors.textSecondary }]}>KRISHYANTRA PRECISION SYSTEM</Text>
+                                <Text style={[styles.modalTitle, { color: colors.text }]}>{editingPlot ? (plotsT.modal?.refine || 'Refine Plot') : (plotsT.modal?.register || 'Register New Plot')}</Text>
+                                <Text style={[styles.modalBadge, { color: colors.textSecondary }]}>{plotsT.modal?.systemRegistry || "KRISHYANTRA PRECISION SYSTEM"}</Text>
                             </View>
                             <TouchableOpacity onPress={() => setModalVisible(false)} style={[styles.modalCloseBtn, { backgroundColor: colors.inputBg }]}>
                                 <X size={22} color={colors.textSecondary} />
@@ -272,39 +275,39 @@ const MyPlotsScreen = ({ navigation }) => {
 
                         <ScrollView style={styles.modalForm} showsVerticalScrollIndicator={false}>
                             <InputField
-                                label="Plot Identification *"
-                                placeholder="e.g. North Ridge Field"
+                                label={plotsT.modal?.labels?.name || "Plot Identification *"}
+                                placeholder={plotsT.modal?.placeholders?.name || "e.g. North Ridge Field"}
                                 value={formData.name}
                                 onChangeText={(val) => setFormData({ ...formData, name: val })}
                             />
                             <InputField
-                                label="Total Area (Hectares) *"
-                                placeholder="e.g. 2.5"
+                                label={plotsT.modal?.labels?.area || "Total Area (Hectares) *"}
+                                placeholder={plotsT.modal?.placeholders?.area || "e.g. 2.5"}
                                 value={formData.area}
                                 onChangeText={(val) => setFormData({ ...formData, area: val })}
                                 keyboardType="numeric"
                             />
                             <InputField
-                                label="Geographical Location *"
-                                placeholder="Village, District or GPS"
+                                label={plotsT.modal?.labels?.location || "Geographical Location *"}
+                                placeholder={plotsT.modal?.placeholders?.location || "Village, District or GPS"}
                                 value={formData.location}
                                 onChangeText={(val) => setFormData({ ...formData, location: val })}
                             />
                             <InputField
-                                label="Soil Composition"
-                                placeholder="e.g. Black Soil, Alluvial"
+                                label={plotsT.modal?.labels?.soil || "Soil Composition"}
+                                placeholder={plotsT.modal?.placeholders?.soil || "e.g. Black Soil, Alluvial"}
                                 value={formData.soilType}
                                 onChangeText={(val) => setFormData({ ...formData, soilType: val })}
                             />
                             <InputField
-                                label="Main Crop / Variant"
-                                placeholder="e.g. Basmati Rice"
+                                label={plotsT.modal?.labels?.crop || "Main Crop / Variant"}
+                                placeholder={plotsT.modal?.placeholders?.crop || "e.g. Basmati Rice"}
                                 value={formData.primaryCrop}
                                 onChangeText={(val) => setFormData({ ...formData, primaryCrop: val })}
                             />
                             <InputField
-                                label="Technical Notes"
-                                placeholder="Any specific characteristics..."
+                                label={plotsT.modal?.labels?.notes || "Technical Notes"}
+                                placeholder={plotsT.modal?.placeholders?.notes || "Any specific characteristics..."}
                                 value={formData.description}
                                 onChangeText={(val) => setFormData({ ...formData, description: val })}
                                 multiline
@@ -313,10 +316,10 @@ const MyPlotsScreen = ({ navigation }) => {
 
                             <View style={styles.modalFooter}>
                                 <TouchableOpacity onPress={() => setModalVisible(false)} style={styles.abortBtn}>
-                                    <Text style={[styles.abortBtnText, { color: colors.textSecondary }]}>ABORT</Text>
+                                    <Text style={[styles.abortBtnText, { color: colors.textSecondary }]}>{plotsT.actions?.abort || "ABORT"}</Text>
                                 </TouchableOpacity>
                                 <TouchableOpacity onPress={handleSave} style={styles.submitBtn}>
-                                    <Text style={styles.submitBtnText}>{editingPlot ? 'COMMIT UPDATES' : 'SYSTEM REGISTRY'}</Text>
+                                    <Text style={styles.submitBtnText}>{editingPlot ? (plotsT.actions?.commit || 'COMMIT UPDATES') : (plotsT.actions?.register || 'SYSTEM REGISTRY')}</Text>
                                 </TouchableOpacity>
                             </View>
                         </ScrollView>
