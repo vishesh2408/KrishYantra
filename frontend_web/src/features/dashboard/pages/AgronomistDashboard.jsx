@@ -10,6 +10,8 @@ import RegionalProductivityChart from '../components/charts/RegionalProductivity
 import AgriculturalTrendsChart from '../components/charts/AgriculturalTrendsChart';
 import ModelPerformanceChart from '../components/charts/ModelPerformanceChart';
 
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+
 // --- SUB-COMPONENTS ---
 
 const ReviewCard = ({ item, type, onAction, loadingId }) => {
@@ -77,7 +79,7 @@ const ReviewCard = ({ item, type, onAction, loadingId }) => {
                 <div className="mb-4 bg-gray-50 p-3 rounded-lg">
                     {item.imagePath ? (
                         <div className="relative mb-3 rounded-lg overflow-hidden h-40 group-hover:scale-[1.02] transition-transform">
-                            <img src={`http://localhost:5000/${item.imagePath}`} alt="Leaf" className="w-full h-full object-cover" />
+                            <img src={`${API_URL.replace('/api', '')}/${item.imagePath}`} alt="Leaf" className="w-full h-full object-cover" />
                             <div className="absolute bottom-0 left-0 right-0 bg-black/60 text-white p-1 text-xs text-center backdrop-blur-sm">
                                 Confidence: {(item.confidence * 100).toFixed(1)}%
                             </div>
@@ -248,10 +250,10 @@ const AgronomistDashboard = () => {
         setLoading(true);
         try {
             const token = localStorage.getItem('token');
-            const pdRes = await axios.get('http://localhost:5000/api/queries/pending', { headers: { Authorization: `Bearer ${token}` } });
+            const pdRes = await axios.get(`${API_URL}/queries/pending`, { headers: { Authorization: `Bearer ${token}` } });
             setQueries(pdRes.data.data);
             
-            const ansRes = await axios.get('http://localhost:5000/api/queries/answered', { headers: { Authorization: `Bearer ${token}` } });
+            const ansRes = await axios.get(`${API_URL}/queries/answered`, { headers: { Authorization: `Bearer ${token}` } });
             setAnsweredQueries(ansRes.data.data);
         } catch (err) {
             console.error(err);
@@ -304,7 +306,7 @@ const AgronomistDashboard = () => {
     const handleAnswerQuery = async (id, answer, isEditing = false) => {
         try {
             const token = localStorage.getItem('token');
-            const res = await axios.put(`http://localhost:5000/api/queries/${id}/answer`, { answer }, {
+            const res = await axios.put(`${API_URL}/queries/${id}/answer`, { answer }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             
@@ -326,7 +328,7 @@ const AgronomistDashboard = () => {
         
         try {
             const token = localStorage.getItem('token');
-            const res = await axios.delete(`http://localhost:5000/api/queries/${id}/answer`, {
+            const res = await axios.delete(`${API_URL}/queries/${id}/answer`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             

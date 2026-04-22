@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_URL = 'http://localhost:5000/api/expert';
+const API_URL = import.meta.env.VITE_API_URL ? `${import.meta.env.VITE_API_URL}/expert` : 'http://localhost:5000/api/expert';
 
 // Get token helper
 const getAuthHeader = () => {
