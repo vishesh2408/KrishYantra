@@ -3,7 +3,8 @@ import authService from '../services/authService';
 import { useToast } from '../../../context/ToastContext';
 import { io } from 'socket.io-client';
 
-const SOCKET_URL = 'http://localhost:5000'; // Default backend URL
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const SOCKET_URL = API_URL.replace('/api', ''); // Default backend URL
 
 export const AuthContext = createContext();
 
