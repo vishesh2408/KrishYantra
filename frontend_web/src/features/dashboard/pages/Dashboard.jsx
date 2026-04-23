@@ -52,11 +52,11 @@ export default function Dashboard() {
 
                 {/* Sustainability & Mission Card */}
                 <section className="pb-20 max-w-7xl mx-auto px-6">
-                    <div className="bg-[#1E293B] rounded-[2rem] p-10 md:p-14 border border-slate-700 shadow-2xl relative overflow-hidden group">
+                    <div className="bg-[#1E293B] rounded-[2rem] p-10 md:p-14 border border-slate-700 relative overflow-hidden group">
                         <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-500/10 blur-[100px] rounded-full -mr-20 -mt-20 group-hover:bg-emerald-500/20 transition-all duration-700" />
 
                         <div className="relative z-10 flex flex-col md:flex-row gap-10 items-center">
-                            <div className="w-20 h-20 md:w-24 md:h-24 bg-emerald-600 rounded-3xl flex items-center justify-center shadow-xl shadow-emerald-900/40 shrink-0 transform -rotate-6 group-hover:rotate-0 transition-transform duration-500">
+                            <div className="w-20 h-20 md:w-24 md:h-24 bg-emerald-600 rounded-3xl flex items-center justify-center shrink-0 transform -rotate-6 group-hover:rotate-0 transition-transform duration-500">
                                 <Globe className="w-10 h-10 md:w-12 md:h-12 text-white" />
                             </div>
 

@@ -10,7 +10,7 @@ import { useLanguage } from '../context/LanguageContext';
 
 // Simple Button wrapper if common/Button is not fit for 'Link' usage or we want specific styling
 const LinkButton = ({ to, children }) => (
-    <Link to={to} className="inline-flex items-center justify-center px-8 py-3.5 border border-transparent text-sm font-black uppercase tracking-widest rounded-2xl text-white bg-slate-900 hover:bg-slate-800 shadow-xl shadow-slate-200 hover:scale-105 active:scale-95 transition-all">
+    <Link to={to} className="inline-flex items-center justify-center px-8 py-3.5 border border-transparent text-sm font-black uppercase tracking-widest rounded-2xl text-white bg-emerald-600 hover:bg-emerald-700 transition-all hover:scale-105 active:scale-95">
         {children}
     </Link>
 );
@@ -139,7 +139,9 @@ const MyHistory = () => {
             <div className="max-w-7xl mx-auto">
                 <div className="flex flex-col md:flex-row justify-between items-end mb-8 gap-4">
                     <div>
-                        <h1 className="text-3xl font-black text-slate-900 mb-2 tracking-tight">{ta?.title || t.myActivity}</h1>
+                        <h1 className="text-3xl font-black text-slate-900 mb-2 tracking-tight">
+                            {(ta?.title || t.myActivity)?.split(' ')[0]} <span className="text-emerald-600">{(ta?.title || t.myActivity)?.split(' ').slice(1).join(' ')}</span>
+                        </h1>
                         <p className="text-slate-500 font-medium">{ta?.subtitle || 'Track your farming history and AI predictions.'}</p>
                     </div>
 
@@ -220,7 +222,7 @@ const SoilHistoryCard = React.memo(({ record, onDownload, ta }) => (
             onClick={onDownload} 
             variant="primary" 
             icon={Download}
-            className="mt-8 w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase tracking-widest rounded-2xl shadow-lg shadow-emerald-700/20 transition-all active:scale-95 flex items-center justify-center gap-2"
+            className="mt-8 w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase tracking-widest rounded-2xl transition-all active:scale-95 flex items-center justify-center gap-2"
         >
             {ta?.download}
         </Button>
@@ -266,7 +268,7 @@ const YieldHistoryCard = React.memo(({ record, onDownload, ta }) => (
             onClick={onDownload} 
             variant="primary" 
             icon={Download}
-            className="mt-8 w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase tracking-widest rounded-2xl shadow-lg shadow-emerald-700/20 transition-all active:scale-95 flex items-center justify-center gap-2"
+            className="mt-8 w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase tracking-widest rounded-2xl transition-all active:scale-95 flex items-center justify-center gap-2"
         >
             {ta?.download}
         </Button>
@@ -311,7 +313,7 @@ const FertilizerHistoryCard = React.memo(({ record, onDownload, ta }) => (
             onClick={onDownload} 
             variant="primary" 
             icon={Download}
-            className="mt-8 w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase tracking-widest rounded-2xl shadow-lg shadow-emerald-700/20 transition-all active:scale-95 flex items-center justify-center gap-2"
+            className="mt-8 w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase tracking-widest rounded-2xl transition-all active:scale-95 flex items-center justify-center gap-2"
         >
             {ta?.download}
         </Button>
@@ -390,7 +392,7 @@ const DiseaseHistoryCard = React.memo(({ record, onDownload, ta }) => {
                 onClick={onDownload} 
                 variant="primary" 
                 icon={Download}
-                className="mt-8 w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase tracking-widest rounded-2xl shadow-lg shadow-emerald-700/20 transition-all active:scale-95 flex items-center justify-center gap-2"
+                className="mt-8 w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase tracking-widest rounded-2xl transition-all active:scale-95 flex items-center justify-center gap-2"
             >
                 {ta?.download}
             </Button>

@@ -117,16 +117,18 @@ const YieldPredictionForm = () => {
     const seasons = useMemo(() => [...new Set(options.seasons)].sort(), [options.seasons]);
 
     return (
-        <Card className="w-full max-w-2xl mx-auto p-6">
-            <h2 className="text-2xl font-bold mb-4 text-emerald-700">{t?.title}</h2>
+        <Card className="w-full max-w-2xl mx-auto p-5">
+            <h2 className="text-xl font-black mb-3 text-slate-800">
+                {t?.title?.split(' ')[0]} <span className="text-emerald-600">{t?.title?.split(' ').slice(1).join(' ')}</span>
+            </h2>
 
-            <div className="mb-6 bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                <label className="block text-xs font-black text-slate-500 mb-2 uppercase tracking-widest">Select Registered Plot</label>
+            <div className="mb-4 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                <label className="block text-[10px] font-black text-slate-500 mb-1 uppercase tracking-widest">Select Registered Plot</label>
                 <div className="relative">
                     <select
                         value={selectedPlot}
                         onChange={handlePlotChange}
-                        className="w-full bg-white border border-slate-200 rounded-xl p-3 pl-10 text-slate-700 font-bold focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none transition-all appearance-none"
+                        className="w-full bg-white border border-slate-300 rounded-xl p-2.5 pl-10 text-slate-700 font-bold focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all appearance-none text-sm"
                     >
                         <option value="">General Prediction</option>
                         {plots.map(plot => (
@@ -134,22 +136,21 @@ const YieldPredictionForm = () => {
                         ))}
                     </select>
                     <div className="absolute left-3 top-1/2 -translate-y-1/2 text-emerald-600">
-                        <MapPin size={18} />
+                        <MapPin size={16} />
                     </div>
                 </div>
-                <p className="text-[10px] text-slate-400 mt-2 italic font-medium">Selecting a plot will auto-fill the field area.</p>
             </div>
 
-            <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3">
 
                 {/* State Dropdown */}
                 <div className="flex flex-col gap-1">
-                    <label className="text-sm font-medium text-gray-700">{t?.state}</label>
+                    <label className="text-[11px] font-black text-slate-500 uppercase tracking-widest">{t?.state}</label>
                     <select
                         name="State_Name"
                         value={formData.State_Name}
                         onChange={handleStateChange}
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
+                        className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all text-sm font-bold text-slate-700"
                         required
                     >
                         <option value="">{common?.select} {t?.state}</option>
@@ -161,14 +162,14 @@ const YieldPredictionForm = () => {
 
                 {/* District Dropdown */}
                 <div className="flex flex-col gap-1">
-                    <label className="text-sm font-medium text-gray-700">
+                    <label className="text-[11px] font-black text-slate-500 uppercase tracking-widest">
                         {t?.district}
                     </label>
                     <select
                         name="District_Name"
                         value={formData.District_Name}
                         onChange={handleChange}
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
+                        className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all text-sm font-bold text-slate-700"
                         required
                         disabled={districts.length === 0}
                     >
@@ -181,12 +182,12 @@ const YieldPredictionForm = () => {
 
                 {/* Crop Dropdown */}
                 <div className="flex flex-col gap-1">
-                    <label className="text-sm font-medium text-gray-700">{t?.crop}</label>
+                    <label className="text-[11px] font-black text-slate-500 uppercase tracking-widest">{t?.crop}</label>
                     <select
                         name="Crop"
                         value={formData.Crop}
                         onChange={handleChange}
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
+                        className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all text-sm font-bold text-slate-700"
                         required
                     >
                         <option value="">{common?.select} {t?.crop}</option>
@@ -198,12 +199,12 @@ const YieldPredictionForm = () => {
 
                 {/* Season Dropdown */}
                 <div className="flex flex-col gap-1">
-                    <label className="text-sm font-medium text-gray-700">{t?.season}</label>
+                    <label className="text-[11px] font-black text-slate-500 uppercase tracking-widest">{t?.season}</label>
                     <select
                         name="Season"
                         value={formData.Season}
                         onChange={handleChange}
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
+                        className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all text-sm font-bold text-slate-700"
                         required
                     >
                         <option value="">{common?.select} {t?.season}</option>
@@ -216,8 +217,8 @@ const YieldPredictionForm = () => {
                 <Input label={t?.year} name="Crop_Year" type="number" value={formData.Crop_Year} onChange={handleChange} required />
                 <Input label={t?.area} name="Area" type="number" value={formData.Area} onChange={handleChange} required />
 
-                <div className="md:col-span-2 mt-4">
-                    <Button type="submit" variant="primary" isLoading={loading} className="w-full bg-emerald-600 hover:bg-emerald-700">
+                <div className="md:col-span-2 mt-2">
+                    <Button type="submit" variant="primary" isLoading={loading} className="w-full bg-emerald-600 hover:bg-emerald-700 py-2.5">
                         {t?.btn}
                     </Button>
                 </div>

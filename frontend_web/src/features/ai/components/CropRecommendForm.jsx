@@ -67,31 +67,32 @@ const CropRecommendForm = () => {
     }, []);
 
     return (
-        <Card className="w-full max-w-2xl mx-auto p-6">
-            <h2 className="text-2xl font-bold mb-4 text-green-700">{t?.title}</h2>
+        <Card className="w-full max-w-2xl mx-auto p-5">
+            <h2 className="text-xl font-black mb-3 text-slate-800">
+                {t?.title?.split(' ')[0]} <span className="text-emerald-600">{t?.title?.split(' ').slice(1).join(' ')}</span>
+            </h2>
 
-            <div className="mb-6">
-                <label className="block text-sm font-bold text-gray-700 mb-2 uppercase tracking-wide">Select Farm Plot (Optional)</label>
+            <div className="mb-4 bg-emerald-50/50 p-3 rounded-xl border border-emerald-100">
+                <label className="block text-[10px] font-black text-emerald-600 mb-1 uppercase tracking-[0.2em]">Select Farm Plot (Optional)</label>
                 <div className="relative">
                     <select
                         name="plotId"
                         value={selectedPlot}
                         onChange={handleChange}
-                        className="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 pl-10 text-gray-700 font-medium focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none transition-all appearance-none"
+                        className="w-full bg-white border border-slate-300 rounded-xl p-2.5 pl-10 text-slate-700 font-bold focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all appearance-none text-sm"
                     >
                         <option value="">General Prediction (No Plot)</option>
                         {plots.map(plot => (
                             <option key={plot._id} value={plot._id}>{plot.name} ({plot.area} HA)</option>
                         ))}
                     </select>
-                    <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
-                        <MapPin size={18} />
+                    <div className="absolute left-3 top-1/2 -translate-y-1/2 text-emerald-600">
+                        <MapPin size={16} />
                     </div>
                 </div>
-                <p className="text-[10px] text-gray-400 mt-1 italic">Linking to a plot helps track history for specific fields.</p>
             </div>
 
-            <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3">
                 <Input label={t?.nitrogen} name="N" type="number" value={formData.N} onChange={handleChange} required placeholder={t?.placeholders?.N} />
                 <Input label={t?.phosphorus} name="P" type="number" value={formData.P} onChange={handleChange} required placeholder={t?.placeholders?.P} />
                 <Input label={t?.potassium} name="K" type="number" value={formData.K} onChange={handleChange} required placeholder={t?.placeholders?.K} />
@@ -100,8 +101,8 @@ const CropRecommendForm = () => {
                 <Input label={t?.ph} name="ph" type="number" value={formData.ph} onChange={handleChange} required placeholder={t?.placeholders?.ph} />
                 <Input label={t?.rainfall} name="rainfall" type="number" value={formData.rainfall} onChange={handleChange} required placeholder={t?.placeholders?.rainfall} />
 
-                <div className="md:col-span-2 mt-4">
-                    <Button type="submit" variant="primary" isLoading={loading} className="w-full">
+                <div className="md:col-span-2 mt-2">
+                    <Button type="submit" variant="primary" isLoading={loading} className="w-full py-2.5">
                         {t?.btn}
                     </Button>
                 </div>

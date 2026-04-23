@@ -58,11 +58,13 @@ const DiseaseDetectionForm = () => {
     };
 
     return (
-        <Card className="w-full max-w-2xl mx-auto p-6">
-            <h2 className="text-2xl font-bold mb-4 text-emerald-700">{t?.title}</h2>
-            <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+        <Card className="w-full max-w-2xl mx-auto p-5">
+            <h2 className="text-xl font-black mb-3 text-slate-800">
+                {t?.title?.split(' ')[0]} <span className="text-emerald-600">{t?.title?.split(' ').slice(1).join(' ')}</span>
+            </h2>
+            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
 
-                <div className="flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-lg p-6 bg-gray-50 hover:bg-gray-100 transition cursor-pointer relative">
+                <div className="flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-lg p-4 bg-gray-50 hover:bg-gray-100 transition cursor-pointer relative min-h-[160px]">
                     <input
                         type="file"
                         accept="image/*"
@@ -70,22 +72,22 @@ const DiseaseDetectionForm = () => {
                         className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                     />
                     {preview ? (
-                        <img src={preview} alt="Prevention" className="max-h-64 object-contain rounded shadow-md" loading="lazy" />
+                        <img src={preview} alt="Prevention" className="max-h-48 object-contain rounded shadow-md" loading="lazy" />
                     ) : (
                         <div className="text-center text-gray-500">
-                            <span className="block text-4xl mb-2">📸</span>
-                            <p>{t?.uploadText}</p>
+                            <span className="block text-3xl mb-1">📸</span>
+                            <p className="text-sm font-medium">{t?.uploadText}</p>
                         </div>
                     )}
                 </div>
 
-                <Button type="submit" variant="primary" isLoading={loading} className="w-full bg-emerald-600 hover:bg-emerald-700">
+                <Button type="submit" variant="primary" isLoading={loading} className="w-full bg-emerald-600 hover:bg-emerald-700 py-2.5">
                     {t?.btn}
                 </Button>
 
-                <div className="flex items-center gap-2 p-3 bg-slate-50 rounded-xl border border-slate-200">
-                     <span className="text-sm">🔒</span>
-                     <p className="text-[10px] text-slate-500 font-medium leading-tight">
+                <div className="flex items-center gap-2 p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+                     <span className="text-xs">🔒</span>
+                     <p className="text-[9px] text-slate-500 font-medium leading-tight">
                          Your photos are processed securely by our AI engine for disease identification only. We do not store or share your personal images with third parties.
                      </p>
                 </div>

@@ -96,53 +96,59 @@ const MyPlots = () => {
     }, [refreshPlots, showToast, t.alerts]);
 
     return (
-        <div className="min-h-screen bg-slate-50 pt-24 pb-12 px-4 md:px-8">
+        <div className="min-h-screen bg-slate-50 pt-20 pb-10 px-4 md:px-8">
             <div className="max-w-7xl mx-auto">
                 {/* Header */}
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
                     <div>
-                        <h1 className="text-4xl font-black text-slate-900 tracking-tight mb-2">
+                        <h1 className="text-3xl font-black text-slate-900 tracking-tight mb-1">
                             {t.title} <span className="text-emerald-600">{t.titleAccent}</span>
                         </h1>
-                        <p className="text-slate-500 font-medium">{t.subtitle}</p>
+                        <p className="text-slate-500 font-medium text-sm">{t.subtitle}</p>
                     </div>
                     <motion.button
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                         onClick={() => { resetForm(); setShowAddModal(true); }}
-                        className="flex items-center justify-center gap-2 bg-emerald-600 text-white px-6 py-3 rounded-2xl font-bold shadow-xl shadow-emerald-200 transition-all hover:bg-emerald-700"
+                        className="flex items-center justify-center gap-2 bg-emerald-600 text-white px-5 py-2.5 rounded-xl font-bold shadow-lg shadow-emerald-200 transition-all hover:bg-emerald-700 text-sm"
                     >
-                        <Plus size={20} />
+                        <Plus size={18} />
                         {t.modal?.register || "Add New Plot"}
                     </motion.button>
                 </div>
 
                 {/* Stats Summary */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-                    <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
-                        <div className="w-12 h-12 bg-emerald-100 rounded-2xl flex items-center justify-center mb-4">
-                            <Landmark className="text-emerald-600" size={24} />
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10">
+                    <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4">
+                        <div className="w-10 h-10 bg-emerald-100 rounded-xl flex items-center justify-center">
+                            <Landmark className="text-emerald-600" size={20} />
                         </div>
-                        <div className="text-2xl font-black text-slate-900">{plots.length}</div>
-                        <div className="text-sm font-bold text-slate-400 uppercase tracking-wider">{t.stats?.total || "Total Plots"}</div>
+                        <div>
+                            <div className="text-xl font-black text-slate-900">{plots.length}</div>
+                            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t.stats?.total || "Total Plots"}</div>
+                        </div>
                     </div>
-                    <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
-                        <div className="w-12 h-12 bg-blue-100 rounded-2xl flex items-center justify-center mb-4">
-                            <Maximize2 className="text-blue-600" size={24} />
+                    <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4">
+                        <div className="w-10 h-10 bg-emerald-100 rounded-xl flex items-center justify-center">
+                            <Maximize2 className="text-emerald-600" size={20} />
                         </div>
-                        <div className="text-2xl font-black text-slate-900">
-                            {plots.reduce((acc, p) => acc + Number(p.area), 0).toFixed(1)} <span className="text-sm font-medium text-slate-400">{t.stats?.unit || "HA"}</span>
+                        <div>
+                            <div className="text-xl font-black text-slate-900">
+                                {plots.reduce((acc, p) => acc + Number(p.area), 0).toFixed(1)} <span className="text-xs font-medium text-slate-400">{t.stats?.unit || "HA"}</span>
+                            </div>
+                            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t.stats?.area || "Total Area Managed"}</div>
                         </div>
-                        <div className="text-sm font-bold text-slate-400 uppercase tracking-wider">{t.stats?.area || "Total Area Managed"}</div>
                     </div>
-                    <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
-                        <div className="w-12 h-12 bg-amber-100 rounded-2xl flex items-center justify-center mb-4">
-                            <Sprout className="text-amber-600" size={24} />
+                    <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4">
+                        <div className="w-10 h-10 bg-amber-100 rounded-xl flex items-center justify-center">
+                            <Sprout className="text-amber-600" size={20} />
                         </div>
-                        <div className="text-2xl font-black text-slate-900">
-                            {new Set(plots.map(p => p.primaryCrop).filter(c => c)).size}
+                        <div>
+                            <div className="text-xl font-black text-slate-900">
+                                {new Set(plots.map(p => p.primaryCrop).filter(c => c)).size}
+                            </div>
+                            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t.stats?.crops || "Crops Diversification"}</div>
                         </div>
-                        <div className="text-sm font-bold text-slate-400 uppercase tracking-wider">{t.stats?.crops || "Crops Diversification"}</div>
                     </div>
                 </div>
 
@@ -176,30 +182,30 @@ const MyPlots = () => {
                                     className="group bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-2xl hover:shadow-emerald-500/10 transition-all duration-500 overflow-hidden relative"
                                 >
                                     <div className="h-2 bg-emerald-500 w-full opacity-0 group-hover:opacity-100 transition-opacity" />
-                                    <div className="p-8">
-                                        <div className="flex justify-between items-start mb-6">
-                                            <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-colors duration-500 shadow-inner">
-                                                <MapPin size={28} />
+                                    <div className="p-6">
+                                        <div className="flex justify-between items-start mb-4">
+                                            <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-colors duration-500 shadow-inner">
+                                                <MapPin size={24} />
                                             </div>
                                             <div className="flex gap-2">
                                                 <button
                                                     onClick={() => handleEdit(plot)}
-                                                    className="p-2 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-xl transition-all"
+                                                    className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-all"
                                                 >
-                                                    <Edit2 size={18} />
+                                                    <Edit2 size={16} />
                                                 </button>
                                                 <button
                                                     onClick={() => handleDelete(plot._id)}
-                                                    className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-all"
+                                                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all"
                                                 >
-                                                    <Trash2 size={18} />
+                                                    <Trash2 size={16} />
                                                 </button>
                                             </div>
                                         </div>
 
-                                        <h3 className="text-2xl font-black text-slate-900 mb-2 group-hover:text-emerald-700 transition-colors uppercase tracking-tight">{plot.name}</h3>
-                                        <div className="flex items-center gap-2 text-slate-400 text-sm font-bold uppercase tracking-wider mb-6">
-                                            <Navigation size={14} className="text-emerald-500" />
+                                        <h3 className="text-xl font-black text-slate-900 mb-1 group-hover:text-emerald-700 transition-colors uppercase tracking-tight">{plot.name}</h3>
+                                        <div className="flex items-center gap-2 text-slate-400 text-[10px] font-bold uppercase tracking-wider mb-4">
+                                            <Navigation size={12} className="text-emerald-500" />
                                             {plot.location}
                                         </div>
 
@@ -246,24 +252,24 @@ const MyPlots = () => {
                                 exit={{ opacity: 0, scale: 0.9, y: 20 }}
                                 className="relative bg-white w-full max-w-2xl rounded-[40px] shadow-2xl overflow-hidden"
                             >
-                                <div className="p-8 md:p-12">
-                                    <div className="flex justify-between items-center mb-10">
+                                <div className="p-6 md:p-10">
+                                    <div className="flex justify-between items-center mb-6">
                                         <div>
-                                            <h2 className="text-3xl font-black text-slate-900 uppercase tracking-tight">
+                                            <h2 className="text-2xl font-black text-slate-900 uppercase tracking-tight">
                                                 {editingPlot ? t.modal?.refine : t.modal?.register}
                                             </h2>
-                                            <p className="text-slate-400 font-bold uppercase text-[10px] tracking-widest mt-1">{t.modal?.systemRegistry}</p>
+                                            <p className="text-slate-400 font-bold uppercase text-[9px] tracking-widest mt-0.5">{t.modal?.systemRegistry}</p>
                                         </div>
                                         <button
                                             onClick={() => setShowAddModal(false)}
-                                            className="w-12 h-12 bg-slate-50 rounded-full flex items-center justify-center text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-all"
+                                            className="w-10 h-10 bg-slate-50 rounded-full flex items-center justify-center text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-all"
                                         >
-                                            <Plus size={24} className="rotate-45" />
+                                            <Plus size={20} className="rotate-45" />
                                         </button>
                                     </div>
 
-                                    <form onSubmit={handleSubmit} className="space-y-6">
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <form onSubmit={handleSubmit} className="space-y-4">
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                             <div className="space-y-2">
                                                 <label className="text-xs font-black text-slate-500 uppercase ml-2 tracking-widest">{t.modal?.labels?.name || "Plot Identification"}</label>
                                                 <Input
@@ -302,7 +308,7 @@ const MyPlots = () => {
                                             />
                                         </div>
 
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                             <div className="space-y-2">
                                                 <label className="text-xs font-black text-slate-500 uppercase ml-2 tracking-widest">{t.modal?.labels?.soil || "Soil Composition"}</label>
                                                 <div className="relative">
@@ -310,7 +316,7 @@ const MyPlots = () => {
                                                         name="soilType"
                                                         value={formData.soilType}
                                                         onChange={handleInputChange}
-                                                        className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl p-4 text-slate-700 font-bold appearance-none focus:border-emerald-500 focus:outline-none transition-all"
+                                                        className="w-full bg-white border-2 border-slate-200 rounded-xl p-3 text-slate-700 font-bold appearance-none focus:border-emerald-500 focus:outline-none transition-all text-sm"
                                                     >
                                                         {soilTypes.map(type => <option key={type} value={type}>{t.soilTypes?.[type] || type}</option>)}
                                                     </select>
@@ -337,23 +343,23 @@ const MyPlots = () => {
                                                 name="description"
                                                 value={formData.description}
                                                 onChange={handleInputChange}
-                                                className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl p-4 text-slate-700 font-medium h-32 focus:border-emerald-500 focus:outline-none transition-all resize-none"
+                                                className="w-full bg-white border-2 border-slate-200 rounded-2xl p-3 text-slate-700 font-medium h-24 focus:border-emerald-500 focus:outline-none transition-all resize-none text-sm"
                                                 placeholder={t.modal?.placeholders?.notes || "Any specific characteristics..."}
                                             />
                                         </div>
 
-                                        <div className="flex gap-4 pt-4">
+                                        <div className="flex gap-4 pt-2">
                                             <button
                                                 type="button"
                                                 onClick={() => setShowAddModal(false)}
-                                                className="flex-1 py-4 text-slate-400 font-black uppercase text-xs tracking-widest hover:text-slate-600 transition-colors"
+                                                className="flex-1 py-3 text-slate-400 font-black uppercase text-[10px] tracking-widest hover:text-slate-600 transition-colors"
                                             >
                                                 {t.actions?.abort || "Abort Registry"}
                                             </button>
                                             <Button
                                                 type="submit"
                                                 isLoading={isSubmitting}
-                                                className="flex-[2] py-4 bg-emerald-600 hover:bg-emerald-700 text-sm"
+                                                className="flex-[2] py-3 bg-emerald-600 hover:bg-emerald-700 text-xs"
                                             >
                                                 {editingPlot ? (t.actions?.commit || "Commit Updates") : (t.actions?.register || "System Registry")}
                                             </Button>

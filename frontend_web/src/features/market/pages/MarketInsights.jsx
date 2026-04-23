@@ -201,7 +201,7 @@ const MarketInsights = () => {
                             <div>
                                 <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">{t?.state}</label>
                                 <select
-                                    className="w-full p-3 bg-slate-50 border border-slate-100 rounded-xl text-sm font-bold text-slate-700 focus:ring-2 focus:ring-emerald-500 outline-none transition-all"
+                                    className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all"
                                     value={filters.state}
                                     onChange={(e) => setFilters(prev => ({ ...prev, state: e.target.value, district: '' }))}
                                 >
@@ -214,7 +214,7 @@ const MarketInsights = () => {
                             <div>
                                 <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">{t?.district}</label>
                                 <select
-                                    className="w-full p-3 bg-slate-50 border border-slate-100 rounded-xl text-sm font-bold text-slate-700 focus:ring-2 focus:ring-emerald-500 outline-none transition-all disabled:opacity-50"
+                                    className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all disabled:opacity-50"
                                     value={filters.district}
                                     onChange={(e) => setFilters(prev => ({ ...prev, district: e.target.value }))}
                                     disabled={!filters.state}
@@ -230,7 +230,7 @@ const MarketInsights = () => {
                                 <input
                                     type="text"
                                     placeholder={t?.searchPlaceholder}
-                                    className="w-full p-3 bg-slate-50 border border-slate-100 rounded-xl text-sm font-bold text-slate-700 focus:ring-2 focus:ring-emerald-500 outline-none transition-all"
+                                    className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all"
                                     value={filters.market}
                                     onChange={(e) => setFilters(prev => ({ ...prev, market: e.target.value }))}
                                 />
@@ -240,7 +240,7 @@ const MarketInsights = () => {
                                 <input
                                     type="text"
                                     placeholder={t?.searchPlaceholder}
-                                    className="w-full p-3 bg-slate-50 border border-slate-100 rounded-xl text-sm font-bold text-slate-700 focus:ring-2 focus:ring-emerald-500 outline-none transition-all"
+                                    className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all"
                                     value={filters.commodity}
                                     onChange={(e) => setFilters(prev => ({ ...prev, commodity: e.target.value }))}
                                 />
@@ -426,7 +426,7 @@ const MarketInsights = () => {
 };
 
 const PriceCard = React.memo(({ item, onForecast, unit, btnText }) => (
-    <div className="bg-white p-7 rounded-[2.5rem] shadow-sm border border-slate-100 group hover:shadow-2xl hover:shadow-emerald-500/10 transition-all duration-500 flex flex-col justify-between h-full">
+    <div className="bg-white p-7 rounded-[2.5rem] border border-slate-200 group hover:border-emerald-500 transition-all duration-500 flex flex-col justify-between h-full">
         <div className="flex flex-col gap-5">
             <div className="flex justify-between items-start gap-2">
                 <div className="flex-1 min-w-0">
@@ -450,7 +450,7 @@ const PriceCard = React.memo(({ item, onForecast, unit, btnText }) => (
                         e.stopPropagation();
                         onForecast();
                     }}
-                    className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-emerald-200 transition-all active:scale-95 shrink-0"
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95 shrink-0"
                 >
                     {btnText}
                 </button>

@@ -109,7 +109,7 @@ const MarketInsights = () => {
                 >
                     <div className="flex flex-col md:flex-row justify-between items-end mb-8 gap-4">
                         <div>
-                            <h1 className="text-4xl font-black text-slate-800 mb-2">Market Insights</h1>
+                            <h1 className="text-4xl font-black text-slate-800 mb-2">Market <span className="text-emerald-600">Insights</span></h1>
                             <p className="text-lg text-slate-500">Real-time mandi prices and agricultural trends.</p>
                         </div>
                         <div className="flex gap-2">

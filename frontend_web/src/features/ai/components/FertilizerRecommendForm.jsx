@@ -82,16 +82,18 @@ const FertilizerRecommendForm = () => {
     };
 
     return (
-        <Card className="w-full max-w-2xl mx-auto p-6">
-            <h2 className="text-2xl font-bold mb-4 text-emerald-700">{t?.title}</h2>
+        <Card className="w-full max-w-2xl mx-auto p-5">
+            <h2 className="text-xl font-black mb-3 text-slate-800">
+                {t?.title?.split(' ')[0]} <span className="text-emerald-600">{t?.title?.split(' ').slice(1).join(' ')}</span>
+            </h2>
 
-            <div className="mb-6 bg-emerald-50/50 p-4 rounded-2xl border border-emerald-100">
-                <label className="block text-[10px] font-black text-emerald-600 mb-2 uppercase tracking-[0.2em]">Deployment Plot</label>
+            <div className="mb-4 bg-emerald-50/50 p-3 rounded-xl border border-emerald-100">
+                <label className="block text-[10px] font-black text-emerald-600 mb-1 uppercase tracking-[0.2em]">Deployment Plot</label>
                 <div className="relative">
                     <select
                         value={selectedPlot}
                         onChange={handlePlotChange}
-                        className="w-full bg-white border border-slate-200 rounded-xl p-3 pl-10 text-slate-700 font-bold focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none transition-all appearance-none"
+                        className="w-full bg-white border border-slate-300 rounded-xl p-2.5 pl-10 text-slate-700 font-bold focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all appearance-none text-sm"
                     >
                         <option value="">General (No specific plot)</option>
                         {plots.map(plot => (
@@ -99,13 +101,12 @@ const FertilizerRecommendForm = () => {
                         ))}
                     </select>
                     <div className="absolute left-3 top-1/2 -translate-y-1/2 text-emerald-600">
-                        <MapPin size={18} />
+                        <MapPin size={16} />
                     </div>
                 </div>
-                <p className="text-[10px] text-slate-400 mt-2 italic">Linking to a plot auto-fills the crop and tracks field history.</p>
             </div>
 
-            <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3">
                 <Input label={crop?.nitrogen} name="N" type="number" value={formData.N} onChange={handleChange} required placeholder={crop?.placeholders?.N} />
                 <Input label={crop?.phosphorus} name="P" type="number" value={formData.P} onChange={handleChange} required placeholder={crop?.placeholders?.P} />
                 <Input label={crop?.potassium} name="K" type="number" value={formData.K} onChange={handleChange} required placeholder={crop?.placeholders?.K} />
@@ -115,8 +116,8 @@ const FertilizerRecommendForm = () => {
                 <Input label={crop?.rainfall} name="rainfall" type="number" value={formData.rainfall} onChange={handleChange} required placeholder={crop?.placeholders?.rainfall} />
                 <Input label={t?.cropName} name="label" type="text" value={formData.label} onChange={handleChange} required placeholder={t?.placeholders?.cropName} />
 
-                <div className="md:col-span-2 mt-4">
-                    <Button type="submit" variant="primary" isLoading={loading} className="w-full bg-emerald-600 hover:bg-emerald-700">
+                <div className="md:col-span-2 mt-2">
+                    <Button type="submit" variant="primary" isLoading={loading} className="w-full bg-emerald-600 hover:bg-emerald-700 py-2.5">
                         {t?.btn}
                     </Button>
                 </div>

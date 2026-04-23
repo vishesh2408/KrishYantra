@@ -272,7 +272,9 @@ const PrecisionFarming = () => {
                 >
                     <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-10 gap-6">
                         <div>
-                            <h1 className="text-4xl font-black text-slate-800 mb-2">{t?.title}</h1>
+                            <h1 className="text-4xl font-black text-slate-800 mb-2">
+                                {t?.title?.split(' ')[0]} <span className="text-emerald-600">{t?.title?.split(' ').slice(1).join(' ')}</span>
+                            </h1>
                             <p className="text-lg text-slate-500 max-w-2xl">{t?.subtitle}</p>
                         </div>
 
@@ -286,7 +288,7 @@ const PrecisionFarming = () => {
                                             <input
                                                 autoFocus
                                                 type="text"
-                                                className="w-32 text-sm border-b-2 border-emerald-500 outline-none pb-1 bg-transparent font-bold text-slate-700"
+                                                className="w-40 text-sm border-2 border-emerald-500/30 rounded-lg px-2 py-1 outline-none bg-white font-bold text-slate-700 placeholder-slate-400"
                                                 placeholder={language === 'hi' ? "शहर का नाम..." : "City name..."}
                                                 value={searchQuery}
                                                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -318,7 +320,7 @@ const PrecisionFarming = () => {
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        <CloudRain className="text-blue-500" size={20} />
+                                        <CloudRain className="text-emerald-500" size={20} />
                                         <div>
                                             <span className="block text-lg font-black text-slate-800">{weatherData.current.relative_humidity_2m}%</span>
                                             <span className="text-xs text-slate-400">{language === 'hi' ? 'नमी' : 'Humidity'}</span>
@@ -338,9 +340,9 @@ const PrecisionFarming = () => {
                         )}
                     </div>
 
-                    <div className="mb-6 flex items-center gap-2 p-3 bg-blue-50/50 rounded-xl border border-blue-100 w-fit">
+                    <div className="mb-6 flex items-center gap-2 p-3 bg-emerald-50/50 rounded-xl border border-emerald-100 w-fit">
                          <span className="text-xs">📍</span>
-                         <p className="text-[10px] text-blue-600 font-bold uppercase tracking-wider">
+                         <p className="text-[10px] text-emerald-600 font-bold uppercase tracking-wider">
                              {language === 'hi' ? 'वास्तविक समय की जानकारी अधिकतम सटीकता के लिए आपके जीपीएस स्थान का उपयोग करके निकाली गई है।' : 'Real-time insights are calibrated using your GPS location for maximum accuracy.'}
                          </p>
                     </div>
@@ -348,31 +350,31 @@ const PrecisionFarming = () => {
 
                 {/* IMD Official Section */}
                 <div className="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden mb-10">
-                    <div className="bg-blue-600 px-8 py-5 flex flex-col md:flex-row items-center justify-between gap-4">
+                    <div className="bg-emerald-600 px-8 py-5 flex flex-col md:flex-row items-center justify-between gap-4">
                         <div>
                             <h3 className="text-white font-bold text-xl flex items-center gap-2">
                                 <Search size={22} />
                                 {t?.weatherPortal}
                             </h3>
-                            <p className="text-blue-100 text-xs mt-1">{t?.officialData}</p>
+                            <p className="text-emerald-100 text-xs mt-1">{t?.officialData}</p>
                         </div>
                         <div className="flex gap-4">
                             <select
                                 value={selectedImdState}
                                 onChange={(e) => setSelectedImdState(e.target.value)}
-                                className="bg-blue-500 text-white border-none rounded-lg px-3 py-1.5 text-sm font-bold outline-none cursor-pointer"
+                                className="bg-white text-emerald-800 border border-emerald-400 rounded-lg px-3 py-1.5 text-sm font-bold outline-none cursor-pointer shadow-sm hover:bg-emerald-50 focus:ring-2 focus:ring-emerald-500 transition-colors"
                             >
                                 {Object.entries(IMD_STATES).map(([id, name]) => (
-                                    <option key={id} value={id}>{name.replace('_', ' ')}</option>
+                                    <option key={id} value={id} className="bg-white text-slate-700">{name.replace('_', ' ')}</option>
                                 ))}
                             </select>
                             <select
                                 value={selectedImdCityId}
                                 onChange={(e) => setSelectedImdCityId(e.target.value)}
-                                className="bg-blue-500 text-white border-none rounded-lg px-3 py-1.5 text-sm font-bold outline-none cursor-pointer"
+                                className="bg-white text-emerald-800 border border-emerald-400 rounded-lg px-3 py-1.5 text-sm font-bold outline-none cursor-pointer shadow-sm hover:bg-emerald-50 focus:ring-2 focus:ring-emerald-500 transition-colors"
                             >
                                 {POPULAR_CITIES.map(city => (
-                                    <option key={city.id} value={city.id}>{city.name}</option>
+                                    <option key={city.id} value={city.id} className="bg-white text-slate-700">{city.name}</option>
                                 ))}
                             </select>
                         </div>
@@ -381,14 +383,14 @@ const PrecisionFarming = () => {
                     <div className="p-8">
                         {imdData.loading ? (
                             <div className="py-10 flex flex-col items-center justify-center gap-4">
-                                <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
+                                <div className="w-12 h-12 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin" />
                                 <p className="text-slate-500 font-bold">{t?.connectingImd}</p>
                             </div>
                         ) : (
                             <div className="grid lg:grid-cols-4 gap-6">
                                 <div className="lg:col-span-2 bg-slate-50 rounded-2xl p-6 border border-slate-100">
                                     <h4 className="font-black text-slate-800 mb-4 flex items-center gap-2">
-                                        <Calendar size={18} className="text-blue-600" />
+                                        <Calendar size={18} className="text-emerald-600" />
                                         {t?.cityForecast7Day}
                                     </h4>
                                     {imdData.cityWeather ? (
@@ -400,7 +402,7 @@ const PrecisionFarming = () => {
                                                 </div>
                                                 <div className="text-right">
                                                     <p className="text-lg font-bold text-orange-600">H: {imdData.cityWeather[0]?.Todays_Forecast_Max_Temp}°C</p>
-                                                    <p className="text-sm font-bold text-blue-600">L: {imdData.cityWeather[0]?.Todays_Forecast_Min_temp}°C</p>
+                                                    <p className="text-sm font-bold text-emerald-600">L: {imdData.cityWeather[0]?.Todays_Forecast_Min_temp}°C</p>
                                                 </div>
                                             </div>
                                             <div className="grid grid-cols-3 gap-2">
@@ -440,26 +442,26 @@ const PrecisionFarming = () => {
                                     )}
                                 </div>
 
-                                <div className="bg-blue-50 rounded-2xl p-6 border border-blue-100">
-                                    <h4 className="font-black text-blue-900 mb-4 flex items-center gap-2">
-                                        <Droplet size={18} />
+                                <div className="bg-emerald-50 rounded-2xl p-6 border border-emerald-100">
+                                    <h4 className="font-black text-slate-900 mb-4 flex items-center gap-2">
+                                        <Droplet size={18} className="text-emerald-600" />
                                         {t?.officialRainfall}
                                     </h4>
                                     {imdData.rainfall ? (
                                         <div className="space-y-4">
                                             <div>
-                                                <p className="text-2xl font-black text-blue-800">{imdData.rainfall.Daily_Actual || '0.0'} mm</p>
-                                                <p className="text-xs text-blue-600 font-bold uppercase">{t?.dailyRecorded}</p>
+                                                <p className="text-2xl font-black text-slate-800">{imdData.rainfall.Daily_Actual || '0.0'} mm</p>
+                                                <p className="text-xs text-slate-500 font-bold uppercase">{t?.dailyRecorded}</p>
                                             </div>
-                                            <div className="pt-3 border-t border-blue-200">
-                                                <p className="text-sm font-bold text-blue-900">{t?.weekly}: {imdData.rainfall.Weekly_Actual}mm</p>
-                                                <p className={`text-[10px] font-black uppercase mt-1 ${imdData.rainfall.Daily_Category === 'NR' ? 'text-slate-400' : 'text-blue-600'}`}>
+                                            <div className="pt-3 border-t border-emerald-200">
+                                                <p className="text-sm font-bold text-slate-900">{t?.weekly}: {imdData.rainfall.Weekly_Actual}mm</p>
+                                                <p className={`text-[10px] font-black uppercase mt-1 ${imdData.rainfall.Daily_Category === 'NR' ? 'text-slate-400' : 'text-emerald-600'}`}>
                                                     {t?.category}: {imdData.rainfall.Daily_Category || (language === 'hi' ? 'सामान्य' : 'Normal')}
                                                 </p>
                                             </div>
                                         </div>
                                     ) : (
-                                        <p className="text-xs text-blue-700/60 italic font-medium">{t?.telemetryPending}</p>
+                                        <p className="text-xs text-slate-500 italic font-medium">{t?.telemetryPending}</p>
                                     )}
                                 </div>
                             </div>
@@ -482,7 +484,7 @@ const PrecisionFarming = () => {
                         <div className="grid md:grid-cols-3 gap-6">
                             <div className="bg-slate-50 p-5 rounded-2xl border border-slate-100">
                                 <div className="flex items-center gap-3 mb-3">
-                                    <div className="p-2 bg-blue-100 text-blue-600 rounded-lg">
+                                    <div className="p-2 bg-emerald-100 text-emerald-600 rounded-lg">
                                         <Calendar size={20} />
                                     </div>
                                     <h4 className="font-bold text-slate-700">{t?.sowingWindow}</h4>
@@ -569,7 +571,7 @@ const PrecisionFarming = () => {
                             <div className="grid md:grid-cols-3 gap-6">
                                 {irrigationInsight.schedule.map((item, idx) => (
                                     <div key={idx} className="bg-slate-50 border border-slate-100 rounded-2xl p-6 relative overflow-hidden group hover:border-emerald-200 transition-all">
-                                        <div className={`absolute top-0 right-0 w-1.5 h-full transition-all ${item.status === 'critical' ? 'bg-amber-500' : (item.status === 'safe' ? 'bg-emerald-500' : 'bg-blue-400')
+                                        <div className={`absolute top-0 right-0 w-1.5 h-full transition-all ${item.status === 'critical' ? 'bg-amber-500' : (item.status === 'safe' ? 'bg-emerald-500' : 'bg-emerald-400')
                                             }`} />
                                         <p className="text-slate-400 text-[10px] font-black uppercase mb-3 tracking-widest">{item.date}</p>
                                         <div className="flex items-center justify-between mb-4">
@@ -578,13 +580,13 @@ const PrecisionFarming = () => {
                                                 <p className="text-xs text-slate-400 font-bold uppercase">{t?.maxTemp}</p>
                                             </div>
                                             <div className="text-right">
-                                                <p className="text-2xl font-black text-blue-600">{item.rain}mm</p>
+                                                <p className="text-2xl font-black text-emerald-600">{item.rain}mm</p>
                                                 <p className="text-xs text-slate-400 font-bold uppercase">{language === 'hi' ? 'वर्षा' : 'Rainfall'}</p>
                                             </div>
                                         </div>
                                         <div className={`flex items-center gap-2 p-3 rounded-xl border font-bold text-[13px] ${item.status === 'critical'
                                             ? 'bg-amber-50 border-amber-100 text-amber-700 shadow-sm'
-                                            : (item.status === 'safe' ? 'bg-emerald-50 border-emerald-100 text-emerald-700 shadow-sm' : 'bg-blue-50 border-blue-100 text-blue-700 shadow-sm')
+                                            : (item.status === 'safe' ? 'bg-emerald-50 border-emerald-100 text-emerald-700 shadow-sm' : 'bg-emerald-50 border-emerald-100 text-emerald-700 shadow-sm')
                                             }`}>
                                             <Droplet size={14} className="shrink-0" />
                                             <span>{item.advice}</span>
@@ -592,13 +594,13 @@ const PrecisionFarming = () => {
                                     </div>
                                 ))}
                             </div>
-                            <div className="mt-8 p-6 bg-blue-50/50 border border-blue-100 rounded-[2rem] flex flex-col sm:flex-row items-center sm:items-start gap-4">
-                                <div className="bg-white p-3 rounded-2xl shadow-sm text-blue-600 border border-blue-100">
+                            <div className="mt-8 p-6 bg-emerald-50/50 border border-emerald-100 rounded-[2rem] flex flex-col sm:flex-row items-center sm:items-start gap-4">
+                                <div className="bg-white p-3 rounded-2xl shadow-sm text-emerald-600 border border-emerald-100">
                                     <CloudRain size={24} />
                                 </div>
                                 <div>
-                                    <h4 className="font-black text-blue-800 mb-1">{t?.precisionTip}</h4>
-                                    <p className="text-sm text-blue-700/80 font-medium leading-relaxed">
+                                    <h4 className="font-black text-emerald-800 mb-1">{t?.precisionTip}</h4>
+                                    <p className="text-sm text-emerald-700/80 font-medium leading-relaxed">
                                         {t?.precisionTipDesc}
                                     </p>
                                 </div>
@@ -614,8 +616,8 @@ const PrecisionFarming = () => {
                             title={t?.soilMoisture}
                             value={`${weatherData.current.soil_moisture_0_to_1cm} m³/m³`}
                             status={t?.satelliteEst}
-                            statusColor="text-blue-500"
-                            icon={<Droplets className="text-blue-500" size={24} />}
+                            statusColor="text-emerald-500"
+                            icon={<Droplets className="text-emerald-500" size={24} />}
                         />
                         <StatsCard
                             title={t?.soilTemp}
@@ -642,7 +644,7 @@ const PrecisionFarming = () => {
                         <InputGroup label={t?.calculator?.p} value={calcValues.p} onChange={v => setCalcValues(p => ({ ...p, p: v }))} unit="mg/kg" />
                         <InputGroup label={t?.calculator?.k} value={calcValues.k} onChange={v => setCalcValues(p => ({ ...p, k: v }))} unit="mg/kg" />
                         <div className="flex items-end">
-                            <button onClick={handleCalculate} className="w-full bg-slate-900 text-white font-black uppercase tracking-widest text-[11px] h-[52px] rounded-2xl hover:bg-slate-800 transition-all active:scale-95 shadow-lg shadow-slate-200">
+                            <button onClick={handleCalculate} className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase tracking-widest text-[11px] h-[52px] rounded-2xl transition-all active:scale-95 border border-emerald-500/20">
                                 {t?.calculator?.btn}
                             </button>
                         </div>
@@ -663,7 +665,7 @@ const PrecisionFarming = () => {
                         <button
                             onClick={runAnalysis}
                             disabled={isCalculating}
-                            className="bg-emerald-600 hover:bg-emerald-700 text-white font-black px-12 py-5 rounded-3xl shadow-2xl shadow-emerald-200 transition-all active:scale-95 flex items-center gap-4 disabled:opacity-50 group uppercase tracking-widest text-xs"
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white font-black px-12 py-5 rounded-3xl transition-all active:scale-95 flex items-center gap-4 disabled:opacity-50 group uppercase tracking-widest text-xs border border-emerald-500/20"
                         >
                             {isCalculating ? (
                                 <>
@@ -778,7 +780,7 @@ const InputGroup = ({ label, value, onChange, placeholder = "0", unit = "" }) =>
         <input
             type="number"
             placeholder={placeholder}
-            className="w-full h-12 p-4 bg-slate-50 rounded-2xl border border-slate-100 outline-none focus:border-emerald-500 focus:bg-white focus:shadow-md transition-all font-bold text-slate-700"
+            className="w-full h-12 p-4 bg-white rounded-xl border-2 border-slate-200 outline-none focus:border-emerald-500 focus:shadow-md transition-all font-bold text-slate-700 placeholder-slate-400 shadow-sm"
             value={value}
             onChange={e => onChange(e.target.value)}
         />

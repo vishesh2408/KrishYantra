@@ -44,12 +44,12 @@ const AiToolsPage = () => {
         <div className="min-h-screen bg-transparent pb-20">
 
 
-            <div className="container mx-auto px-4 pt-24">
-                <header className="text-center mb-10">
-                    <h1 className="text-4xl font-extrabold text-gray-900 dark:text-white mb-2 transition-colors">
-                        {activeTool?.label || t?.title}
+            <div className="container mx-auto px-4 pt-20">
+                <header className="text-center mb-6">
+                    <h1 className="text-3xl font-black text-slate-900 mb-1 transition-colors">
+                        {(activeTool?.label || t?.title)?.split(' ')[0]} <span className="text-emerald-600">{(activeTool?.label || t?.title)?.split(' ').slice(1).join(' ')}</span>
                     </h1>
-                    <p className="text-gray-600 dark:text-slate-400 transition-colors">{t?.subtitle}</p>
+                    <p className="text-sm text-gray-600 dark:text-slate-400 transition-colors">{t?.subtitle}</p>
                 </header>
 
                 {/* Content Area */}

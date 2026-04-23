@@ -130,14 +130,10 @@ const WeatherDashboard = () => {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6 }}
-                className="rounded-3xl overflow-hidden border border-slate-200 shadow-lg bg-white"
+                className="rounded-3xl overflow-hidden border border-slate-200 bg-white"
             >
                 {/* Main Current Weather */}
                 <div className={`bg-gradient-to-br ${getConditionGradient(current.condition)} text-white p-8 relative overflow-hidden`}>
-                    {/* Decorative elements */}
-                    <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2" />
-                    <div className="absolute bottom-0 left-0 w-48 h-48 bg-white/5 rounded-full translate-y-1/2 -translate-x-1/2" />
-
                     <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
                         {/* Left: Location + Temp */}
                         <div>
@@ -166,15 +162,15 @@ const WeatherDashboard = () => {
                             <div className="flex items-start gap-4">
                                 <div>
                                     <div className="text-7xl font-black leading-none">{Math.round(current.temp_c)}°</div>
-                                    <div className="text-white/80 text-sm mt-1">Feels like {Math.round(current.feelslike_c)}°C</div>
+                                    <div className="text-white text-lg font-black mt-1">Feels like {Math.round(current.feelslike_c)}°C</div>
                                 </div>
                                 <div className="mt-2">
                                     {current.icon && <img src={`https:${current.icon}`} alt={current.condition} className="w-16 h-16" />}
-                                    <p className="text-sm font-bold text-center">{current.condition}</p>
+                                    <p className="text-sm font-black text-center">{current.condition}</p>
                                 </div>
                             </div>
 
-                            <p className="text-white/60 text-xs mt-3">Updated: {current.last_updated}</p>
+                            <p className="text-white/80 text-sm font-bold mt-3">Updated: {current.last_updated}</p>
                         </div>
 
                         {/* Right: Quick Stats Grid */}
@@ -207,7 +203,7 @@ const WeatherDashboard = () => {
                                 key={i}
                                 onClick={() => setActiveDay(i)}
                                 className={`flex-shrink-0 px-5 py-3 rounded-2xl text-sm font-bold transition-all ${activeDay === i
-                                    ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-200'
+                                    ? 'bg-emerald-600 text-white'
                                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                                     }`}
                             >

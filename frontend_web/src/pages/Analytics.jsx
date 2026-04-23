@@ -791,7 +791,7 @@ export default function Analytics() {
                                 <div className="p-2 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-xl text-white">
                                     <BarChart3 size={24} />
                                 </div>
-                                {t.title}
+                                {t.title?.split(' ')[0]} <span className="text-emerald-600">{t.title?.split(' ').slice(1).join(' ')}</span>
                             </h1>
                             <p className="text-slate-500 mt-1 text-sm font-medium">
                                 {t.subtitle}

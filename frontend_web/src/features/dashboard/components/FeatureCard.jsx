@@ -12,7 +12,7 @@ const FeatureCard = React.memo(({ title, desc, icon, to }) => {
         </>
     );
 
-    const className = "block p-8 bg-white border border-slate-100 rounded-[2.5rem] shadow-sm hover:shadow-xl hover:shadow-emerald-100/40 transition-all group cursor-pointer";
+    const className = "block p-8 bg-white border border-slate-200 rounded-[2.5rem] hover:border-emerald-500 transition-all group cursor-pointer";
 
     if (to) {
         return (
