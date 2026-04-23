@@ -175,7 +175,9 @@ const MarketInsights = () => {
                 >
                     <div className="flex flex-col md:flex-row justify-between items-end mb-8 gap-4">
                         <div>
-                            <h1 className="text-4xl font-black text-slate-800 mb-2">{t?.title}</h1>
+                            <h1 className="text-4xl font-black text-slate-800 mb-2">
+                                {t?.title?.split(' ')[0]} <span className="text-emerald-600">{t?.title?.split(' ').slice(1).join(' ')}</span>
+                            </h1>
                             <p className="text-lg text-slate-500">{t?.subtitle}</p>
                         </div>
                     </div>
@@ -369,7 +371,9 @@ const MarketInsights = () => {
                         <div className="lg:col-span-2 bg-white p-8 rounded-[2.5rem] shadow-sm border border-slate-100 hover:shadow-2xl transition-all duration-700">
                             <div className="flex justify-between items-center mb-8">
                                 <div>
-                                    <h3 className="text-xl font-black text-slate-800 uppercase tracking-tight">{t?.trendAnalysis}</h3>
+                                    <h3 className="text-xl font-black text-slate-800 uppercase tracking-tight">
+                                        {t?.trendAnalysis?.split(' ')[0]} <span className="text-emerald-600">{t?.trendAnalysis?.split(' ').slice(1).join(' ')}</span>
+                                    </h3>
                                     <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest mt-1">{t?.topMarkets}</p>
                                 </div>
                                 <div className="flex items-center gap-2 px-4 py-2 bg-emerald-50 rounded-full border border-emerald-100">
@@ -386,7 +390,7 @@ const MarketInsights = () => {
                         <div className="bg-white p-8 rounded-[2.5rem] shadow-sm border border-slate-100 hover:shadow-2xl transition-all duration-700">
                             <h3 className="text-xl font-black text-slate-800 uppercase tracking-tight mb-6 flex items-center gap-2">
                                 <span className="p-2 bg-slate-100 rounded-xl"><TrendingUp size={20} className="text-emerald-600" /></span>
-                                {t?.latestUpdates}
+                                {t?.latestUpdates?.split(' ')[0]} <span className="text-emerald-600">{t?.latestUpdates?.split(' ').slice(1).join(' ')}</span>
                             </h3>
                             <div className="space-y-6 max-h-[450px] overflow-y-auto pr-2 custom-scrollbar">
                                 {news && news.length > 0 ? (

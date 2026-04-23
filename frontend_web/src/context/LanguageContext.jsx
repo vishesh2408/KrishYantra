@@ -484,7 +484,7 @@ export const LanguageProvider = ({ children }) => {
                 quickLinks: "Quick Links",
                 aiModules: "AI Engine Modules",
                 getInTouch: "Get in Touch",
-                address: "KrishYantra AI Labs\nLPU, Phagwara, Punjab, India",
+                address: "KrishYantra \nLPU, Phagwara, Punjab, India",
                 rights: "All rights reserved.",
                 privacyPolicy: "Privacy Policy",
                 terms: "Terms of Service",
