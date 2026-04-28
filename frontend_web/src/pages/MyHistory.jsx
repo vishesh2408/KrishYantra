@@ -39,6 +39,7 @@ const MyHistory = () => {
 
         if (type === 'soil') {
             reportData = {
+                predictionDate: record.createdAt,
                 inputs: { 
                     "Nitrogen (N)": record.nitrogen, 
                     "Phosphorus (P)": record.phosphorus,
@@ -53,6 +54,7 @@ const MyHistory = () => {
             reportType = 'crop';
         } else if (type === 'yield') {
             reportData = {
+                predictionDate: record.createdAt,
                 inputs: { 
                     "Region": record.state + ", " + record.district,
                     "Specie": record.crop || record.cropType, 
@@ -65,6 +67,7 @@ const MyHistory = () => {
             };
         } else if (type === 'fertilizer') {
             reportData = {
+                predictionDate: record.createdAt,
                 inputs: { 
                     "Target Crop": record.cropType,
                     "Soil Type": record.soilType,
@@ -77,6 +80,7 @@ const MyHistory = () => {
             };
         } else if (type === 'disease') {
             reportData = {
+                predictionDate: record.createdAt,
                 inputs: { 
                     "Specimen ID": record._id.slice(-6).toUpperCase(),
                     "Detected On": new Date(record.createdAt).toLocaleDateString()
@@ -92,32 +96,37 @@ const MyHistory = () => {
         await downloadReport(reportData, reportType, imageUrl);
     }, [downloadReport]);
 
+    const fetchData = async () => {
+        try {
+            const [soilRes, yieldRes, fertRes, diseaseRes, expertRes] = await Promise.all([
+                api.get('/soil'),
+                api.get('/yield'),
+                api.get('/ai/fertilizer-history'),
+                api.get('/ai/disease-history'),
+                api.get('/queries/my')
+            ]);
+
+            if (soilRes.data.success) setSoilHistory(soilRes.data.data);
+            if (yieldRes.data.success) setYieldHistory(yieldRes.data.data);
+            if (fertRes.data.success) setFertilizerHistory(fertRes.data.data);
+            if (diseaseRes.data.success) setDiseaseHistory(diseaseRes.data.data);
+            if (expertRes.data.success) setExpertHistory(expertRes.data.data);
+        } catch (err) {
+            console.error("Failed to fetch history", err);
+        } finally {
+            setLoading(false);
+        }
+    };
+
     useEffect(() => {
-        const fetchData = async () => {
-            try {
-                const [soilRes, yieldRes, fertRes, diseaseRes, expertRes] = await Promise.all([
-                    api.get('/soil'),
-                    api.get('/yield'),
-                    api.get('/ai/fertilizer-history'),
-                    api.get('/ai/disease-history'),
-                    api.get('/queries/my')
-                ]);
-
-                if (soilRes.data.success) setSoilHistory(soilRes.data.data);
-                if (yieldRes.data.success) setYieldHistory(yieldRes.data.data);
-                if (fertRes.data.success) setFertilizerHistory(fertRes.data.data);
-                if (diseaseRes.data.success) setDiseaseHistory(diseaseRes.data.data);
-                if (expertRes.data.success) setExpertHistory(expertRes.data.data);
-
-            } catch (err) {
-                console.error("Failed to fetch history", err);
-            } finally {
-                setLoading(false);
-            }
-        };
-
         fetchData();
-    }, [token]);
+    }, []);
+
+    // Refresh button handler
+    const handleRefresh = () => {
+        setLoading(true);
+        fetchData();
+    };
 
     const activeList = useMemo(() => {
         switch (activeTab) {
@@ -197,7 +206,7 @@ const SoilHistoryCard = React.memo(({ record, onDownload, ta }) => (
                 <Sprout size={24} />
             </div>
             <div className="text-xs font-bold text-slate-400 flex items-center gap-1">
-                <Calendar size={12} /> {new Date(record.createdAt).toLocaleDateString()}
+                <Calendar size={12} /> {new Date(record.createdAt).toLocaleDateString('en-GB')} · {new Date(record.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
             </div>
         </div>
         <h3 className="text-xl font-black text-slate-800 mb-1 leading-tight">{record.cropRecommended}</h3>
@@ -236,31 +245,40 @@ const YieldHistoryCard = React.memo(({ record, onDownload, ta }) => (
                 <TrendingUp size={24} />
             </div>
             <div className="text-xs font-bold text-slate-400 flex items-center gap-1">
-                <Calendar size={12} /> {new Date(record.createdAt).toLocaleDateString()}
+                <Calendar size={12} /> {new Date(record.createdAt).toLocaleDateString('en-GB')} · {new Date(record.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
             </div>
         </div>
-        <div className="mb-4">
-            <h3 className="text-2xl font-black text-slate-800 leading-tight">{record.predictedYield} Tons</h3>
-            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{ta?.yield?.predicted}</p>
-        </div>
-        <div className="flex flex-col gap-3 text-sm text-slate-600 bg-slate-50 p-5 rounded-2xl flex-grow font-medium">
-            <div className="flex justify-between border-b border-white/50 pb-1">
-                <span>{ta?.yield?.crop}</span>
-                <span className="font-black text-slate-900">{record.crop || record.cropType}</span>
+        
+        <h3 className="text-2xl font-black text-slate-800 mb-1 leading-tight">{Number(record.predictedYield || 0).toFixed(2)} Tons</h3>
+        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">{ta?.yield?.predicted || 'Predicted Yield'}</p>
+
+        <div className="space-y-4 flex-grow">
+            <div className="grid grid-cols-2 gap-2 text-center text-xs bg-blue-50/50 p-3 rounded-2xl">
+                <div className="border-r border-blue-100">
+                    <div className="text-blue-500 mb-1 font-black uppercase tracking-tighter">{ta?.yield?.crop || 'Crop'}</div>
+                    <span className="font-bold text-slate-700 truncate block px-1">{record.crop || record.cropType}</span>
+                </div>
+                <div>
+                    <div className="text-blue-500 mb-1 font-black uppercase tracking-tighter">{ta?.yield?.area || 'Area'}</div>
+                    <span className="font-bold text-slate-700">{record.area} ha</span>
+                </div>
             </div>
-            <div className="flex justify-between border-b border-white/50 pb-1">
-                <span>{ta?.yield?.location}</span>
-                <span className="font-black text-slate-900 truncate max-w-[150px]" title={`${record.district}, ${record.state}`}>
-                    {record.district}, {record.state}
-                </span>
-            </div>
-            <div className="flex justify-between border-b border-white/50 pb-1">
-                <span>{ta?.yield?.season}</span>
-                <span className="font-black text-slate-900">{record.season} ({record.year})</span>
-            </div>
-            <div className="flex justify-between">
-                <span>{ta?.yield?.area}</span>
-                <span className="font-black text-slate-900">{record.area} ha</span>
+
+            <div className="grid grid-cols-2 gap-x-4 gap-y-3 text-xs text-slate-600 font-medium">
+                <div className="flex justify-between border-b border-slate-50 pb-1">
+                    <span>{ta?.yield?.season || 'Season'}</span> 
+                    <span className="font-bold text-slate-900">{record.season}</span>
+                </div>
+                <div className="flex justify-between border-b border-slate-50 pb-1">
+                    <span>{ta?.yield?.year || 'Year'}</span> 
+                    <span className="font-bold text-slate-900">{record.year}</span>
+                </div>
+                <div className="flex justify-between border-b border-slate-50 pb-1 col-span-2">
+                    <span>{ta?.yield?.location || 'Location'}</span> 
+                    <span className="font-bold text-slate-900 truncate ml-2 text-right flex-1" title={`${record.district}, ${record.state}`}>
+                        {record.district}, {record.state}
+                    </span>
+                </div>
             </div>
         </div>
 
@@ -282,7 +300,7 @@ const FertilizerHistoryCard = React.memo(({ record, onDownload, ta }) => (
                 <FlaskConical size={24} />
             </div>
             <div className="text-xs font-bold text-slate-400 flex items-center gap-1">
-                <Calendar size={12} /> {new Date(record.createdAt).toLocaleDateString()}
+                <Calendar size={12} /> {new Date(record.createdAt).toLocaleDateString('en-GB')} · {new Date(record.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
             </div>
         </div>
         <div className="mb-4">
@@ -333,7 +351,7 @@ const DiseaseHistoryCard = React.memo(({ record, onDownload, ta }) => {
                     <Bug size={24} />
                 </div>
                 <div className="text-xs font-bold text-slate-400 flex items-center gap-1">
-                    <Calendar size={12} /> {new Date(record.createdAt).toLocaleDateString()}
+                    <Calendar size={12} /> {new Date(record.createdAt).toLocaleDateString('en-GB')} · {new Date(record.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
                 </div>
             </div>
  
@@ -407,7 +425,7 @@ const ExpertHistoryCard = React.memo(({ record }) => (
                 <MessageCircle size={24} />
             </div>
             <div className="text-xs font-bold text-slate-400 flex items-center gap-1">
-                <Calendar size={12} /> {new Date(record.createdAt).toLocaleDateString()}
+                <Calendar size={12} /> {new Date(record.createdAt).toLocaleDateString('en-GB')} · {new Date(record.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
             </div>
         </div>
         

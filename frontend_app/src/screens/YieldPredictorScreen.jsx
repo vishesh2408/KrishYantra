@@ -26,7 +26,7 @@ import { useLanguage } from '../context/LanguageContext';
 
 const YieldPredictorScreen = ({ navigation, route }) => {
     const isTab = route.name === 'YieldPredictorTab';
-    
+
     // 1. Context & Theme Hooks
     const { token } = useContext(AuthContext);
     const { plots, selectedPlotId } = usePlotContext();
@@ -55,14 +55,30 @@ const YieldPredictorScreen = ({ navigation, route }) => {
         area: ''
     });
 
+    const handleReset = useCallback(() => {
+        setFormData({
+            state: '',
+            district: '',
+            year: new Date().getFullYear().toString(),
+            season: '',
+            crop: '',
+            area: ''
+        });
+        setResult(null);
+    }, []);
+
     const handlePlotSelect = useCallback((plotId) => {
         if (plotId) {
             const plot = plots.find(p => p._id === plotId);
             if (plot) {
                 setFormData(prev => ({
                     ...prev,
-                    area: plot.area.toString(),
-                    crop: plot.primaryCrop || prev.crop
+                    area: plot.yield?.area?.toString() || plot.area.toString(),
+                    crop: plot.yield?.crop || plot.primaryCrop || prev.crop,
+                    state: plot.yield?.state || prev.state,
+                    district: plot.yield?.district || prev.district,
+                    season: plot.yield?.season || prev.season,
+                    year: plot.yield?.year?.toString() || prev.year
                 }));
             }
         }
@@ -154,9 +170,32 @@ const YieldPredictorScreen = ({ navigation, route }) => {
         }
     }, [formData, token, selectedPlotId, t]);
 
+    const handleBack = useCallback(() => {
+        if (isTab) {
+            navigation.navigate('HomeTab');
+        } else {
+            navigation.goBack();
+        }
+    }, [isTab, navigation]);
+
     if (result) {
         return (
             <SafeAreaView style={[tw`flex-1`, { backgroundColor: colors.background }]}>
+                <View style={[tw`flex-row items-center p-5 pb-2.5 border-b gap-3`, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
+                    <TouchableOpacity
+                        onPress={() => handleReset()}
+                        style={[tw`p-2 rounded-xl`, { backgroundColor: colors.inputBg }]}
+                    >
+                        <ChevronLeft size={24} color={colors.text} />
+                    </TouchableOpacity>
+                    <View style={tw`flex-1`}>
+                        <Text style={[tw`text-xl font-black`, { color: colors.text }]}>
+                            {t.title?.split(' ')[0] || "Yield"}{' '}
+                            <Text style={tw`text-emerald-600`}>{t.title?.split(' ').slice(1).join(' ') || "Predictor"}</Text>
+                        </Text>
+                    </View>
+                </View>
+
                 <View style={tw`flex-1 justify-center items-center p-8`}>
                     <View style={[tw`w-25 h-25 rounded-full justify-center items-center mb-6`, { backgroundColor: isDark ? '#064E3B' : '#D1FAE5' }]}>
                         <CheckCircle size={64} color="#059669" />
@@ -170,16 +209,9 @@ const YieldPredictorScreen = ({ navigation, route }) => {
                             ?.replace('{area}', formData.area)
                             ?.replace('{crop}', formData.crop)
                             ?.replace('{district}', formData.district)
-                            ?.replace('{state}', formData.state) || 
+                            ?.replace('{state}', formData.state) ||
                             `Predicted output for ${formData.area} hectares of ${formData.crop} in ${formData.district}, ${formData.state}.`}
                     </Text>
-
-                    <TouchableOpacity
-                        style={[tw`border-2 p-5 rounded-2xl items-center justify-center w-full mb-4`, { borderColor: '#059669' }]}
-                        onPress={() => setResult(null)}
-                    >
-                        <Text style={tw`text-emerald-600 text-lg font-bold`}>{t.newPrediction || "New Prediction"}</Text>
-                    </TouchableOpacity>
 
                     <TouchableOpacity
                         style={[tw`bg-emerald-600 p-5 rounded-2xl items-center justify-center w-full mb-4 shadow-xl elevation-6`]}
@@ -201,27 +233,11 @@ const YieldPredictorScreen = ({ navigation, route }) => {
                             <Text style={tw`text-white text-lg font-bold`}>{t.downloadReport || "Download Report"}</Text>
                         </View>
                     </TouchableOpacity>
-
-                    {!isTab && (
-                        <TouchableOpacity
-                            style={[tw`bg-emerald-600 p-5 rounded-2xl items-center justify-center w-full`]}
-                            onPress={() => navigation.navigate('MainTabs', { screen: 'HomeTab' })}
-                        >
-                            <Text style={tw`text-white text-lg font-bold`}>{t.goDashboard || "Go to Dashboard"}</Text>
-                        </TouchableOpacity>
-                    )}
                 </View>
             </SafeAreaView>
         );
     }
 
-    const handleBack = useCallback(() => {
-        if (isTab) {
-            navigation.navigate('HomeTab');
-        } else {
-            navigation.goBack();
-        }
-    }, [isTab, navigation]);
 
     return (
         <SafeAreaView style={[tw`flex-1`, { backgroundColor: colors.background }]}>
@@ -230,7 +246,10 @@ const YieldPredictorScreen = ({ navigation, route }) => {
                     <ChevronLeft size={24} color={colors.text} />
                 </TouchableOpacity>
                 <View style={tw`flex-1`}>
-                    <Text style={[tw`text-2xl font-black`, { letterSpacing: -1, color: colors.text }]}>{t.title?.split(' ')[0] || "Yield"} <Text style={tw`text-emerald-600`}>{t.title?.split(' ')[1] || "Predictor"}</Text></Text>
+                    <Text style={[tw`text-2xl font-black`, { letterSpacing: -1, color: colors.text }]}>
+                        {t.title?.split(' ')[0] || "Yield"}{' '}
+                        <Text style={tw`text-emerald-600`}>{t.title?.split(' ').slice(1).join(' ') || "Predictor"}</Text>
+                    </Text>
                     <Text style={[tw`text-xs font-semibold mt-0.5`, { color: colors.textSecondary }]}>{t.subtitle || "Forecast farm productivity with AI"}</Text>
                 </View>
             </View>

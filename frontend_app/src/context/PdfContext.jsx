@@ -1,6 +1,6 @@
 import React, { createContext, useContext } from 'react';
 import { Alert, Platform, PermissionsAndroid } from 'react-native';
-import RNHTMLtoPDF from 'react-native-html-to-pdf';
+import { generatePDF } from 'react-native-html-to-pdf';
 import FileViewer from 'react-native-file-viewer'; // Assuming we might want to open it
 import { useToast } from './ToastContext';
 
@@ -23,12 +23,15 @@ export const PdfProvider = ({ children }) => {
                 // but for saving to public folders we do.
             }
 
-            const today = new Date().toLocaleDateString('en-GB', {
+            // Use original prediction date if available, otherwise current time
+            const reportDate = data?.predictionDate ? new Date(data.predictionDate) : new Date();
+            const today = reportDate.toLocaleDateString('en-GB', {
                 day: '2-digit', month: 'long', year: 'numeric'
             });
-            const nowTime = new Date().toLocaleTimeString('en-GB', {
-                hour: '2-digit', minute: '2-digit'
+            const nowTime = reportDate.toLocaleTimeString('en-GB', {
+                hour: '2-digit', minute: '2-digit', second: '2-digit'
             });
+            const dateLabel = data?.predictionDate ? 'PREDICTED ON' : 'GENERATED ON';
 
             // Re-creating the premium web theme in HTML/CSS
             const htmlContent = `
@@ -36,19 +39,21 @@ export const PdfProvider = ({ children }) => {
                 <html>
                 <head>
                     <style>
-                        body { font-family: 'Helvetica', 'Arial', sans-serif; color: #1e293b; padding: 0; margin: 0; }
+                        @page { margin: 0; }
+                        html, body { height: 100%; width: 100%; margin: 0; padding: 0; overflow: hidden; }
+                        body { font-family: 'Helvetica', 'Arial', sans-serif; color: #1e293b; }
                         .container { 
-                            width: 100%; height: 100%; padding: 40px; box-sizing: border-box; 
-                            border: 8px solid #065f46; position: relative; min-height: 1000px;
+                            width: 100%; height: 100.3%; padding: 40px; box-sizing: border-box; 
+                            border: 8px solid #065f46; position: relative;
                         }
-                        .header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 40px; }
+                        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; }
                         .logo { display: flex; align-items: center; gap: 10px; }
-                        .logo-icon { background: #065f46; color: white; padding: 8px; border-radius: 8px; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 20px; }
-                        .brand { color: #065f46; font-size: 28px; font-weight: 900; margin: 0; }
+                        .logo-icon { background: #065f46; color: white; padding: 5px; border-radius: 8px; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 20px; }
+                        .brand { color: #065f46; font-size: 28px; font-weight: 900; margin: 0; line-height: 1; }
                         .brand span { color: #10b981; }
                         .meta { text-align: right; }
                         .date { color: #64748b; font-size: 12px; font-weight: bold; margin-bottom: 4px; }
-                        .badge { background: #f8fafc; color: #065f46; border: 1px solid #e2e8f0; border-radius: 20px; padding: 4px 12px; font-size: 10px; font-weight: bold; text-transform: uppercase; }
+                        .badge { background: #f8fafc; color: #065f46; border: 1px solid #e2e8f0; border-radius: 20px; padding: 4px 12px; font-size: 10px; font-weight: bold; }
                         
                         .hero { background: #f0fdf4; border: 1px solid #34d39930; border-radius: 24px; padding: 25px; margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center; }
                         .hero-title { color: #065f46; font-size: 22px; font-weight: 900; margin: 0; }
@@ -86,14 +91,19 @@ export const PdfProvider = ({ children }) => {
                         <div class="header">
                             <div>
                                 <div class="logo">
-                                    <div class="logo-icon">K</div>
-                                    <h1 class="brand">KRISH<span>YANTRA</span></h1>
+                                    <div class="logo-icon">
+                                        <svg width="16" height="16" viewBox="0 0 309 311" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                            <path d="M 227 58 215 76 200 87 180 94 147 98 126 103 107 113 91 129 81 147 76 166 76 187 83 215 69 247 69 251 72 254 77 254 79 252 85 234 92 221 113 229 133 233 166 232 193 221 205 212 219 197 231 176 236 160 239 139 237 100 Z M 222 84 228 113 227 150 221 172 213 187 204 198 187 212 161 222 132 222 100 213 98 210 105 199 130 172 151 157 168 149 187 144 189 141 189 137 186 134 181 134 157 142 139 152 124 163 103 184 91 201 86 182 87 164 93 146 100 135 113 122 127 114 145 109 168 107 191 102 211 93 Z" fill="white" fill-rule="evenodd" />
+                                        </svg>
+                                    </div>
+                                    <h1 class="brand">Krish<span>Yantra</span></h1>
                                 </div>
-                                <p style="font-size: 8px; font-weight: bold; color: #64748b; margin-top: 5px;">AI-POWERED AGRICULTURE INTELLIGENCE</p>
+                                <p style="font-size: 8px; font-weight: bold; color: #64748b; margin-top: 5px;">Ai-Powered Agriculture Intelligence</p>
                             </div>
                             <div class="meta">
+                                <div style="font-size: 8px; font-weight: bold; color: #94a3b8; margin-bottom: 2px;">${dateLabel}</div>
                                 <div class="date">${today} | ${nowTime}</div>
-                                <div class="badge">OFFICIAL ANALYTICS REPORT</div>
+                                <div class="badge">Official Analytics Report</div>
                             </div>
                         </div>
 
@@ -106,7 +116,6 @@ export const PdfProvider = ({ children }) => {
                                       type === 'chat' ? 'Verified Expert Research' :
                                       'Intelligence Analysis'}
                                 </h2>
-                                <div class="hero-id">ID: #KY-M${Math.floor(Date.now()/1000).toString().slice(-6)}</div>
                             </div>
                         </div>
 
@@ -121,9 +130,14 @@ export const PdfProvider = ({ children }) => {
                                     </div>
                                     <div class="advisory-box">
                                         <div class="section-title" style="color: #065f46; margin-bottom: 8px;">Expert AI Response</div>
-                                        <p class="advisory-text" style="font-size: 14px; line-height: 1.8;">
-                                            ${data.answer}
-                                        </p>
+                                        <div class="advisory-text" style="font-size: 13px; line-height: 1.6; font-style: normal; color: #334155;">
+                                            ${data.answer
+                                                .replace(/### (.*)/g, '<h4 style="color: #065f46; margin-top: 20px; margin-bottom: 8px; font-size: 16px;">$1</h4>')
+                                                .replace(/\*\*(.*?)\*\*/g, '<b style="color: #1e293b;">$1</b>')
+                                                .replace(/\*(.*?)\*/g, '<i>$1</i>')
+                                                .replace(/\n/g, '<br/>')
+                                            }
+                                        </div>
                                     </div>
                                 </div>
                             ` : `
@@ -163,10 +177,15 @@ export const PdfProvider = ({ children }) => {
                                      ` : ''}
                                  </div>
 
-                                 <div class="advisory-box">
-                                     <div class="section-title" style="color: #065f46; margin-bottom: 8px;">Diagnostic Advisory</div>
-                                     <p class="advisory-text">"${data.advice || data.treatment || "Standard agricultural protocols recommended."}"</p>
-                                 </div>
+                                  <div class="advisory-box">
+                                      <div class="section-title" style="color: #065f46; margin-bottom: 8px;">Diagnostic Advisory</div>
+                                      <div class="advisory-text" style="font-size: 13px; line-height: 1.6; font-style: italic; color: #334155;">
+                                          ${(data.advice || data.treatment || "Standard agricultural protocols recommended.")
+                                              .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>')
+                                              .replace(/\*(.*?)\*/g, '<i>$1</i>')
+                                          }
+                                      </div>
+                                  </div>
                              </div>
                             `}
                         </div>
@@ -174,8 +193,8 @@ export const PdfProvider = ({ children }) => {
                         <div class="footer">
                             <p class="footer-text">Authorized AI diagnostic report. Data generated by the KrishYantra Intelligence Core. Verified for accuracy by algorithmic cross-validation.</p>
                             <div class="footer-auth">
-                                <div class="core-text">KRISH YANTRA CORE</div>
-                                <p style="font-size: 7px; color: #94a3b8; font-weight: bold; margin-top: 2px;">DIGITAL AUTH: MOBILE-NODE-A45</p>
+                                <div class="core-text">KrishYantra Core</div>
+                                <p style="font-size: 7px; color: #94a3b8; font-weight: bold; margin-top: 2px;">Digital Auth: Mobile-Node-A45</p>
                             </div>
                         </div>
                     </div>
@@ -189,7 +208,7 @@ export const PdfProvider = ({ children }) => {
                 directory: 'Documents',
             };
 
-            const file = await RNHTMLtoPDF.convert(options);
+            const file = await generatePDF(options);
             
             Alert.alert(
                 "PDF Generated", 

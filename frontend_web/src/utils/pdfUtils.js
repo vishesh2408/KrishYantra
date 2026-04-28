@@ -14,20 +14,20 @@ export const generateReport = async (elementId, filename = "KrishYantra_Report.p
 
     try {
         const canvas = await html2canvas(element, {
-            scale: 2, // Higher quality
+            scale: 1.5, // Balanced quality and size
             useCORS: true, 
             logging: false,
             backgroundColor: "#ffffff"
         });
 
-        const imgData = canvas.toDataURL('image/png');
+        // Use JPEG with 0.8 quality to drastically reduce size compared to PNG
+        const imgData = canvas.toDataURL('image/jpeg', 0.8);
         
-        // A4 Paper Dimensions in points
         const pdf = new jsPDF('p', 'mm', 'a4');
         const pdfWidth = pdf.internal.pageSize.getWidth();
         const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
 
-        pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+        pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
         pdf.save(filename);
         
         return true;

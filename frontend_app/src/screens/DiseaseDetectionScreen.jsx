@@ -13,8 +13,10 @@ import { usePdf } from '../context/PdfContext';
 
 import { useLanguage } from '../context/LanguageContext';
 
+// Top-level variable to persist image data even if the component unmounts during picking
+let persistentImageBackup = { uri: null, type: null, name: null };
+
 const DiseaseDetectionScreen = ({ navigation }) => {
-    // 1. Context & Theme Hooks
     const { token } = useContext(AuthContext);
     const { showToast } = useToast();
     const { colors, isDark } = useTheme();
@@ -23,16 +25,18 @@ const DiseaseDetectionScreen = ({ navigation }) => {
     const t = translations?.diseaseDetection || {};
     const tCommon = translations?.common || {};
 
-    // 2. State Hooks
-    const [imageUri, setImageUri] = useState(null);
-    const [imageType, setImageType] = useState(null);
-    const [imageName, setImageName] = useState(null);
+    const [imageData, setImageData] = useState(persistentImageBackup);
     const [analyzing, setAnalyzing] = useState(false);
     const [result, setResult] = useState(null);
     const [plots, setPlots] = useState([]);
     const [selectedPlot, setSelectedPlot] = useState('');
 
     useEffect(() => {
+        // Restore if backup exists and state is empty (handles emulator re-mounts)
+        if (persistentImageBackup.uri && !imageData.uri) {
+            setImageData(persistentImageBackup);
+        }
+
         const fetchPlots = async () => {
             try {
                 const res = await plotService.getPlots();
@@ -44,11 +48,33 @@ const DiseaseDetectionScreen = ({ navigation }) => {
             }
         };
         fetchPlots();
+        
+        return () => console.log("DiseaseDetectionScreen Unmounted");
     }, []);
 
     const handlePlotSelect = (plotId) => {
         setSelectedPlot(plotId);
+        if (plotId) {
+            const plot = plots.find(p => p._id === plotId);
+            if (plot && plot.disease?.image) {
+                const newData = {
+                    uri: plot.disease.image,
+                    type: 'image/jpeg',
+                    name: `saved_plot_${plotId}.jpg`
+                };
+                setImageData(newData);
+                persistentImageBackup = newData;
+                setResult(null);
+            }
+        }
     };
+
+    const handleReset = useCallback(() => {
+        console.log("handleReset TRIGGERED - clearing image data and backup");
+        persistentImageBackup = { uri: null, type: null, name: null };
+        setImageData(persistentImageBackup);
+        setResult(null);
+    }, []);
 
     const handlePickImage = useCallback(async (useCamera) => {
         const options = {
@@ -56,19 +82,32 @@ const DiseaseDetectionScreen = ({ navigation }) => {
             quality: 0.8,
             maxWidth: 1024,
             maxHeight: 1024,
+            includeBase64: false,
         };
 
         const callback = (res) => {
-            if (res.didCancel) return;
+            if (res.didCancel) {
+                console.log("Picker Cancelled");
+                return;
+            }
             if (res.error) {
+                console.error("Picker Error:", res.error);
                 showToast("ImagePicker Error: " + res.error, 'error');
                 return;
             }
             if (res.assets && res.assets.length > 0) {
                 const asset = res.assets[0];
-                setImageUri(asset.uri);
-                setImageType(asset.type);
-                setImageName(asset.fileName || 'disease_image.jpg');
+                console.log("Picker Success. URI:", asset.uri);
+                setImageData(prev => {
+                    const newData = {
+                        uri: asset.uri,
+                        type: asset.type,
+                        name: asset.fileName || `disease_${Date.now()}.jpg`
+                    };
+                    console.log("Updating ImageData and Backup: from", prev.uri, "to", asset.uri);
+                    persistentImageBackup = newData;
+                    return newData;
+                });
                 setResult(null);
             }
         };
@@ -82,18 +121,19 @@ const DiseaseDetectionScreen = ({ navigation }) => {
         } catch (error) {
             showToast(t.errorPicker || "Image picker error. Please try again.", 'error');
         }
-    }, [t]);
+    }, [t, showToast]);
 
     const handleAnalyze = useCallback(async () => {
-        if (!imageUri) return;
+        if (!imageData.uri) return;
         setAnalyzing(true);
 
         const formData = new FormData();
         formData.append('image', {
-            uri: Platform.OS === 'android' ? imageUri : imageUri.replace('file://', ''),
-            type: imageType || 'image/jpeg',
-            name: imageName || 'upload.jpg',
+            uri: Platform.OS === 'android' ? imageData.uri : imageData.uri.replace('file://', ''),
+            type: imageData.type || 'image/jpeg',
+            name: imageData.name || 'upload.jpg',
         });
+        
         if (selectedPlot) {
             formData.append('plotId', selectedPlot);
         }
@@ -102,7 +142,6 @@ const DiseaseDetectionScreen = ({ navigation }) => {
             const response = await fetch(`${API_URL}/ai/disease-detection`, {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'multipart/form-data',
                     'Authorization': `Bearer ${token}`
                 },
                 body: formData
@@ -125,12 +164,90 @@ const DiseaseDetectionScreen = ({ navigation }) => {
         } finally {
             setAnalyzing(false);
         }
-    }, [imageUri, imageType, imageName, token, selectedPlot, t]);
+    }, [imageData, token, selectedPlot, t, showToast]);
 
-    const handleReset = useCallback(() => {
-        setImageUri(null);
-        setResult(null);
-    }, []);
+    if (result && !analyzing) {
+        return (
+            <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+                <View style={[styles.header, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
+                    <TouchableOpacity 
+                        onPress={() => handleReset()} 
+                        style={[styles.backButton, { backgroundColor: colors.inputBg }]}
+                    >
+                        <ChevronLeft size={24} color={colors.text} />
+                    </TouchableOpacity>
+                    <Text style={[styles.headerTitle, { color: colors.text }]}>
+                        {t.title?.split(' ')[0] || "Disease"}{' '}
+                        <Text style={{ color: '#059669' }}>{t.title?.split(' ').slice(1).join(' ') || "Detection"}</Text>
+                    </Text>
+                </View>
+
+                <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+                    <View style={[styles.resultCard, { backgroundColor: colors.surface, borderColor: colors.border, marginTop: 0 }]}>
+                        <View style={[styles.resultHeader, { backgroundColor: '#DC2626' }]}>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                                <AlertTriangle size={24} color="#FFF" />
+                                <Text style={styles.resultTitle}>{t.diseaseDetected || "Disease Detected"}</Text>
+                            </View>
+                            <View style={styles.confidenceBadge}>
+                                <Text style={styles.confidenceText}>{result.confidence} {t.match || "Match"}</Text>
+                            </View>
+                        </View>
+
+                        <View style={styles.resultBody}>
+                            <View style={[styles.previewContainer, { height: 200, marginBottom: 20 }]}>
+                                <Image 
+                                    source={{ uri: imageData.uri }} 
+                                    style={styles.previewImage} 
+                                    onError={(e) => console.error("Result View Image Load Error:", e.nativeEvent.error)}
+                                />
+                            </View>
+
+                            <Text style={[styles.diseaseName, { color: colors.text }]}>{result.disease}</Text>
+
+                            {result.description && (
+                                <View style={[styles.remedyBox, { backgroundColor: isDark ? '#064E3B' : '#ECFDF5', borderColor: isDark ? '#059669' : '#D1FAE5' }]}>
+                                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+                                        <CheckCircle size={18} color="#059669" />
+                                        <Text style={[styles.remedyTitle, { color: isDark ? '#A7F3D0' : '#065F46' }]}>{t.recommendedTreatment || "Recommended Treatment"}</Text>
+                                    </View>
+                                    <Text style={[styles.remedyText, { color: isDark ? '#D1FAE5' : '#047857' }]}>{result.description}</Text>
+                                </View>
+                            )}
+
+                            <TouchableOpacity 
+                                style={[styles.analyzeBtn, { backgroundColor: '#059669', marginBottom: 12 }]}
+                                onPress={() => downloadReport(
+                                    {
+                                        result: result.disease,
+                                        confidence: parseFloat(result.confidence) / 100,
+                                        advice: result.description,
+                                        inputs: {
+                                            "Detection Model": "v2.4 Pro",
+                                            "Platform": "Mobile App",
+                                            "Plot Context": plots.find(p => p._id === selectedPlot)?.name || "General"
+                                        }
+                                    },
+                                    'disease',
+                                    imageData.uri
+                                )}
+                            >
+                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                                    <Download size={20} color="#FFF" />
+                                    <Text style={styles.btnText}>{t.downloadReport || "DOWNLOAD REPORT"}</Text>
+                                </View>
+                            </TouchableOpacity>
+
+                            <View style={styles.disclaimer}>
+                                <Info size={14} color={colors.textSecondary} />
+                                <Text style={[styles.disclaimerText, { color: colors.textSecondary }]}>{t.disclaimer || "AI diagnosis. Consult an expert for confirmation."}</Text>
+                            </View>
+                        </View>
+                    </View>
+                </ScrollView>
+            </SafeAreaView>
+        );
+    }
 
     return (
         <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
@@ -140,11 +257,8 @@ const DiseaseDetectionScreen = ({ navigation }) => {
                 </TouchableOpacity>
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                     <Text style={[styles.headerTitle, { color: colors.text }]}>
-                        {t.title ? t.title.split(' ')[0] : "Disease"} 
-                        {t.title && t.title.includes(' ') && (
-                            <Text style={{ color: '#059669' }}> {t.title.split(' ')[1]}</Text>
-                        )}
-                        {!t.title && <Text style={{ color: '#059669' }}> Detection</Text>}
+                        {t.title?.split(' ')[0] || "Disease"}{' '}
+                        <Text style={{ color: '#059669' }}>{t.title?.split(' ').slice(1).join(' ') || "Detection"}</Text>
                     </Text>
                 </View>
             </View>
@@ -171,7 +285,7 @@ const DiseaseDetectionScreen = ({ navigation }) => {
                 {/* Upload Area */}
                 <View style={[styles.uploadCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                     <Text style={[styles.sectionHeader, { color: colors.text }]}>{t.analysisSource || "Image Analysis Source"}</Text>
-                    {!imageUri ? (
+                    {!imageData.uri ? (
                         <View style={styles.placeholderContainer}>
                             <TouchableOpacity style={styles.uploadOption} onPress={() => handlePickImage(true)}>
                                 <View style={[styles.iconBox, { backgroundColor: isDark ? '#064E3B' : '#ECFDF5' }]}>
@@ -193,7 +307,11 @@ const DiseaseDetectionScreen = ({ navigation }) => {
                         </View>
                     ) : (
                         <View style={styles.previewContainer}>
-                            <Image source={{ uri: imageUri }} style={styles.previewImage} />
+                            <Image 
+                                source={{ uri: imageData.uri }} 
+                                style={styles.previewImage} 
+                                onError={(e) => console.error("Input View Image Load Error:", e.nativeEvent.error)}
+                            />
                             <TouchableOpacity style={[styles.closeBtn, { backgroundColor: isDark ? 'rgba(0,0,0,0.6)' : 'rgba(255,255,255,0.8)' }]} onPress={handleReset}>
                                 <X size={20} color={isDark ? '#FFF' : '#EF4444'} />
                             </TouchableOpacity>
@@ -201,8 +319,8 @@ const DiseaseDetectionScreen = ({ navigation }) => {
                     )}
 
                     <TouchableOpacity
-                        style={[styles.analyzeBtn, (!imageUri || analyzing) && styles.disabledBtn]}
-                        disabled={!imageUri || analyzing}
+                        style={[styles.analyzeBtn, (!imageData.uri || analyzing) && styles.disabledBtn]}
+                        disabled={!imageData.uri || analyzing}
                         onPress={handleAnalyze}
                     >
                         {analyzing ? (
@@ -215,63 +333,6 @@ const DiseaseDetectionScreen = ({ navigation }) => {
                         )}
                     </TouchableOpacity>
                 </View>
-
-                {/* Results Area */}
-                {result && !analyzing && (
-                    <View style={[styles.resultCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                        <View style={[styles.resultHeader, { backgroundColor: '#DC2626' }]}>
-                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                                <AlertTriangle size={24} color="#FFF" />
-                                <Text style={styles.resultTitle}>{t.diseaseDetected || "Disease Detected"}</Text>
-                            </View>
-                            <View style={styles.confidenceBadge}>
-                                <Text style={styles.confidenceText}>{result.confidence} {t.match || "Match"}</Text>
-                            </View>
-                        </View>
-
-                        <View style={styles.resultBody}>
-                            <Text style={[styles.diseaseName, { color: colors.text }]}>{result.disease}</Text>
-
-                            {result.description && (
-                                <View style={[styles.remedyBox, { backgroundColor: isDark ? '#064E3B' : '#ECFDF5', borderColor: isDark ? '#059669' : '#D1FAE5' }]}>
-                                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-                                        <CheckCircle size={18} color="#059669" />
-                                        <Text style={[styles.remedyTitle, { color: isDark ? '#A7F3D0' : '#065F46' }]}>{t.recommendedTreatment || "Recommended Treatment"}</Text>
-                                    </View>
-                                    <Text style={[styles.remedyText, { color: isDark ? '#D1FAE5' : '#047857' }]}>{result.description}</Text>
-                                </View>
-                            )}
-
-                            <View style={styles.disclaimer}>
-                                <Info size={14} color={colors.textSecondary} />
-                                <Text style={[styles.disclaimerText, { color: colors.textSecondary }]}>{t.disclaimer || "AI diagnosis. Consult an expert for confirmation."}</Text>
-                            </View>
-
-                            <TouchableOpacity 
-                                style={[styles.analyzeBtn, { backgroundColor: '#059669', marginTop: 16 }]}
-                                onPress={() => downloadReport(
-                                    {
-                                        result: result.disease,
-                                        confidence: parseFloat(result.confidence) / 100,
-                                        advice: result.description,
-                                        inputs: {
-                                            "Detection Model": "v2.4 Pro",
-                                            "Platform": "Mobile App",
-                                            "Plot Context": plots.find(p => p._id === selectedPlot)?.name || "General"
-                                        }
-                                    },
-                                    'disease',
-                                    imageUri
-                                )}
-                            >
-                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                                    <Download size={20} color="#FFF" />
-                                    <Text style={styles.btnText}>{t.downloadReport || "DOWNLOAD REPORT"}</Text>
-                                </View>
-                            </TouchableOpacity>
-                        </View>
-                    </View>
-                )}
             </ScrollView>
         </SafeAreaView>
     );

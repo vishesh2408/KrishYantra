@@ -110,16 +110,16 @@ const MarketInsights = () => {
                     <div className="flex flex-col md:flex-row justify-between items-end mb-8 gap-4">
                         <div>
                             <h1 className="text-4xl font-black text-slate-800 mb-2">
-                                Market <span className="text-emerald-600">Insights</span>
+                                {t_m.title?.split(' ')[0] || "Market"} <span className="text-emerald-600">{t_m.title?.split(' ').slice(1).join(' ') || "Insights"}</span>
                             </h1>
-                            <p className="text-lg text-slate-500">Real-time mandi prices and agricultural trends.</p>
+                            <p className="text-lg text-slate-500">{t_m.subtitle || "Real-time mandi prices and agricultural trends."}</p>
                         </div>
                         <div className="flex gap-2">
                             <div className="relative">
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
                                 <input
                                     type="text"
-                                    placeholder="Search crop..."
+                                    placeholder={t_m.searchPlaceholder || "Search crop..."}
                                     className="pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 w-full md:w-64"
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -152,9 +152,9 @@ const MarketInsights = () => {
                     <div className="grid lg:grid-cols-3 gap-8">
                         {/* Main Chart */}
                         <div className="lg:col-span-2 bg-white p-6 rounded-3xl shadow-sm border border-slate-100">
-                            <h3 className="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2">
+                             <h3 className="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2">
                                 <TrendingUp size={20} className="text-emerald-600" />
-                                Price Trends (Historical)
+                                {t_m.priceTrends || t_m.trendAnalysis || "Price Trends (Historical)"}
                             </h3>
                             <div className="h-80 w-full flex items-center justify-center">
                                 {loading ? (
@@ -164,21 +164,21 @@ const MarketInsights = () => {
                                 ) : trends ? (
                                     <Line data={priceChartData} options={options} />
                                 ) : (
-                                    <p className="text-slate-400 italic">No trend data available</p>
+                                    <p className="text-slate-400 italic">{t_m.noPrices || "No trend data available"}</p>
                                 )}
                             </div>
                         </div>
 
                         {/* News Feed */}
-                        <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-100">
-                            <h3 className="text-xl font-bold text-slate-800 mb-6">Latest Updates</h3>
+                         <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-100">
+                            <h3 className="text-xl font-bold text-slate-800 mb-6">{t_m.latestUpdates || "Latest Updates"}</h3>
                             <div className="space-y-6">
                                 {news.map(item => (
                                     <NewsItem key={item.id} item={item} />
                                 ))}
                             </div>
-                            <button className="w-full mt-6 py-2 text-sm font-bold text-slate-500 hover:text-emerald-600 border border-dashed border-slate-200 rounded-xl hover:bg-slate-50 transition-all">
-                                View All News
+                             <button className="w-full mt-6 py-2 text-sm font-bold text-slate-500 hover:text-emerald-600 border border-dashed border-slate-200 rounded-xl hover:bg-slate-50 transition-all">
+                                {t_m.viewAll || "View All News"}
                             </button>
                         </div>
                     </div>
@@ -201,9 +201,9 @@ const PriceCard = React.memo(({ crop, price, change, trend, location }) => (
                 {change}
             </div>
         </div>
-        <div className="mt-4">
+         <div className="mt-4">
             <span className="text-3xl font-black text-slate-800">{price}</span>
-            <span className="text-sm text-slate-400 ml-1">/ Qt</span>
+            <span className="text-sm text-slate-400 ml-1">{translations?.market?.unit || "/ Qt"}</span>
         </div>
     </div>
 ));

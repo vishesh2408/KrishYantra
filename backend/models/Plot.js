@@ -33,6 +33,39 @@ const plotSchema = new mongoose.Schema({
     default: ''
   },
   description: String,
+  
+  // Detailed Analysis Data
+  crop: {
+    nitrogen: Number,
+    phosphorus: Number,
+    potassium: Number,
+    ph: Number,
+    temperature: Number,
+    humidity: Number,
+    rainfall: Number
+  },
+  yield: {
+    state: String,
+    district: String,
+    season: String,
+    year: Number,
+    area: Number,
+    crop: String
+  },
+  fertilizer: {
+    nitrogen: Number,
+    phosphorus: Number,
+    potassium: Number,
+    phLevel: Number,
+    temperature: Number,
+    humidity: Number,
+    rainfall: Number,
+    moisture: Number
+  },
+  disease: {
+    image: String
+  },
+
   createdAt: {
     type: Date,
     default: Date.now

@@ -19,13 +19,13 @@ const Providers = ({ children }) => {
                         <LanguageProvider>
                             <ToastProvider>
                                 <Router>
-                                    <AuthProvider>
-                                        <PlotProvider>
-                                            <PdfProvider>
+                                    <PdfProvider>
+                                        <AuthProvider>
+                                            <PlotProvider>
                                                 {children}
-                                            </PdfProvider>
-                                        </PlotProvider>
-                                    </AuthProvider>
+                                            </PlotProvider>
+                                        </AuthProvider>
+                                    </PdfProvider>
                                 </Router>
                             </ToastProvider>
                         </LanguageProvider>

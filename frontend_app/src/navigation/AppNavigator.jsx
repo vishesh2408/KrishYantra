@@ -168,6 +168,7 @@ const AppNavigator = () => {
                 <Stack.Screen name="TargetAudience" component={withSuspense(TargetAudienceScreen)} options={{ headerShown: false }} />
                 <Stack.Screen name="AccountDeletion" component={withSuspense(AccountDeletionScreen)} options={{ headerShown: false }} />
                 <Stack.Screen name="SecurityPrivacy" component={withSuspense(SecurityPrivacyScreen)} options={{ headerShown: false }} />
+                <Stack.Screen name="Capabilities" component={withSuspense(lazy(() => import('../screens/legal/CapabilitiesScreen')))} options={{ headerShown: false }} />
             </Stack.Navigator>
         </NavigationContainer>
     );

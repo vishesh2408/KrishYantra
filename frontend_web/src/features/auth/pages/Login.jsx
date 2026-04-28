@@ -8,8 +8,12 @@ import Input from '../../../components/common/Input';
 import { Leaf, Lock, Mail, ShieldCheck, User, ArrowRight } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useToast } from '../../../context/ToastContext';
+import { useLanguage } from '../../../context/LanguageContext';
 
 const Login = () => {
+    const { translations, language } = useLanguage();
+    const t = translations?.auth || {};
+
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const { login, loginWithGoogle, error, user } = useAuth();
@@ -43,6 +47,8 @@ const Login = () => {
 
         if (res.selectionRequired) {
             setRoleSelection(res.roles);
+        } else if (res.success) {
+            showToast(t.loginSuccess || "Login Successful", "success");
         }
     };
 
@@ -54,6 +60,8 @@ const Login = () => {
         if (res.selectionRequired) {
             setGoogleCredential(credentialResponse.credential);
             setRoleSelection(res.roles);
+        } else if (res.success) {
+            showToast(t.googleSuccess || "Google Login Successful", "success");
         }
     };
 
@@ -71,6 +79,7 @@ const Login = () => {
 
         setIsSubmitting(false);
         if (res.success) {
+            showToast(t.loginSuccess || "Login Successful", "success");
             setGoogleCredential(null);
             // Navigation handled by useEffect
         }
@@ -88,8 +97,8 @@ const Login = () => {
                         <div className="mx-auto w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center mb-4">
                             <Leaf className="text-emerald-600" size={24} />
                         </div>
-                        <h2 className="text-2xl font-bold text-slate-800 mb-2">Welcome Back</h2>
-                        <p className="text-slate-500">Select which profile you want to access</p>
+                        <h2 className="text-2xl font-bold text-slate-800 mb-2">{t.welcomeBack || "Welcome Back"}</h2>
+                        <p className="text-slate-500">{t.selectProfile || "Select which profile you want to access"}</p>
                     </div>
 
                     <div className="space-y-4">
@@ -110,7 +119,7 @@ const Login = () => {
                                     </div>
                                     <div className="text-left">
                                         <div className="font-semibold text-slate-800 capitalize">{role}</div>
-                                        <div className="text-xs text-slate-500">Access {role} dashboard</div>
+                                        <div className="text-xs text-slate-500">{t.accessDashboard?.replace('{role}', role) || `Access ${role} dashboard`}</div>
                                     </div>
                                 </div>
                                 <ArrowRight className="text-slate-400 group-hover:text-emerald-600 transition-colors" size={20} />
@@ -122,7 +131,7 @@ const Login = () => {
                         onClick={() => setRoleSelection(null)}
                         className="mt-6 w-full py-2 text-slate-400 hover:text-slate-600 text-sm transition-colors"
                     >
-                        Back to Login
+                        {t.backToLogin || "Back to Login"}
                     </button>
                 </motion.div>
             </div>
@@ -139,12 +148,12 @@ const Login = () => {
                             <Lock className="text-emerald-600" size={24} />
                         </div>
                         <h2 className="text-center text-3xl font-extrabold text-slate-900">
-                            Sign in to your account
+                            {t.signInTitle || "Sign in to your account"}
                         </h2>
                         <p className="mt-2 text-center text-sm text-slate-500">
-                            Or{' '}
+                            {t.noAccount || "Don't have an account?"}{' '}
                             <Link to="/register" className="font-medium text-emerald-600 hover:text-emerald-500">
-                                create a new account
+                                {t.registerNow || "register now"}
                             </Link>
                         </p>
                     </div>
@@ -161,7 +170,7 @@ const Login = () => {
                                 type="email"
                                 autoComplete="email"
                                 required
-                                placeholder="Email address"
+                                placeholder={t.email || "Email address"}
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                                 icon={Mail}
@@ -173,7 +182,7 @@ const Login = () => {
                                 type="password"
                                 autoComplete="current-password"
                                 required
-                                placeholder="Password"
+                                placeholder={t.password || "Password"}
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
                                 icon={Lock}
@@ -195,7 +204,7 @@ const Login = () => {
 
                             <div className="text-sm">
                                 <Link to="/forgot-password" className="font-medium text-emerald-600 hover:text-emerald-500">
-                                    Forgot your password?
+                                    {t.forgotPassword || "Forgot your password?"}
                                 </Link>
                             </div>
                         </div>
@@ -207,7 +216,7 @@ const Login = () => {
                                 icon={Lock}
                                 size="lg"
                             >
-                                Sign in
+                                {isSubmitting ? (t.loggingIn || "Logging in...") : (t.signInBtn || "Sign in")}
                             </Button>
                         </div>
                         <div className="relative my-6">
@@ -215,7 +224,7 @@ const Login = () => {
                                 <div className="w-full border-t border-slate-200"></div>
                             </div>
                             <div className="relative flex justify-center text-sm">
-                                <span className="px-2 bg-white text-slate-500">Or continue with</span>
+                                <span className="px-2 bg-white text-slate-500">{t.orContinue || 'Or continue with'}</span>
                             </div>
                         </div>
 
@@ -234,16 +243,16 @@ const Login = () => {
 
                     <div className="mt-8 pt-6 border-t border-slate-100">
                          <div className="flex flex-col items-center gap-2">
-                             <p className="text-xs text-slate-400 font-medium">App reviewer or curious user?</p>
+                             <p className="text-xs text-slate-400 font-medium">{t.reviewerNote || 'App reviewer or curious user?'}</p>
                              <button 
-                                onClick={() => {
-                                    setEmail('tester@krishyantra.ai');
-                                    setPassword('Tester@123');
-                                    showToast('Demo credentials auto-filled!', 'info');
-                                }}
-                                className="text-sm font-bold text-emerald-600 hover:text-emerald-700 bg-emerald-50 px-4 py-2 rounded-xl transition-all border border-emerald-100 animate-pulse"
+                                 onClick={() => {
+                                     setEmail('tester@krishyantra.ai');
+                                     setPassword('Tester@123');
+                                     showToast(t.demoFilled || 'Demo credentials auto-filled!', 'info');
+                                 }}
+                                 className="text-sm font-bold text-emerald-600 hover:text-emerald-700 bg-emerald-50 px-4 py-2 rounded-xl transition-all border border-emerald-100 animate-pulse"
                              >
-                                🧪 Switch to Demo Mode
+                                 🧪 {t.switchDemo || 'Switch to Demo Mode'}
                              </button>
                          </div>
                     </div>

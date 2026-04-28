@@ -1,5 +1,19 @@
 import Plot from '../models/Plot.js';
 
+// Helper: flatten nested object into dot-notation keys for $set
+// e.g. { crop: { nitrogen: 50 } } => { 'crop.nitrogen': 50 }
+const flattenForSet = (obj, prefix = '') => {
+  return Object.entries(obj).reduce((acc, [key, value]) => {
+    const fullKey = prefix ? `${prefix}.${key}` : key;
+    if (value !== null && value !== undefined && typeof value === 'object' && !Array.isArray(value)) {
+      Object.assign(acc, flattenForSet(value, fullKey));
+    } else if (value !== undefined) {
+      acc[fullKey] = value;
+    }
+    return acc;
+  }, {});
+};
+
 // @desc    Get all plots for the logged in user
 // @route   GET /api/plots
 // @access  Private
@@ -77,13 +91,26 @@ export const updatePlot = async (req, res) => {
       return res.status(401).json({ success: false, error: 'Not authorized to update this plot' });
     }
 
-    plot = await Plot.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true
-    });
+    // Flatten to dot-notation $set so nested fields are updated individually
+    // This prevents sending { crop: {} } from wiping all existing crop data
+    const body = { ...req.body };
+
+    // Remove soilType from update if it's an empty string to avoid enum validation error
+    if (body.soilType === '' || body.soilType === null) {
+      delete body.soilType;
+    }
+
+    const flatSet = flattenForSet(body);
+
+    plot = await Plot.findByIdAndUpdate(
+      req.params.id,
+      { $set: flatSet },
+      { new: true, runValidators: false }
+    );
 
     res.status(200).json({ success: true, data: plot });
   } catch (err) {
+    console.error('updatePlot error:', err);
     res.status(500).json({ success: false, error: 'Server Error' });
   }
 };

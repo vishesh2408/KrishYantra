@@ -25,9 +25,11 @@ import { useTheme } from '../context/ThemeContext';
 import JoinAgronomistModal from '../components/JoinAgronomistModal';
 import { API_URL } from '../config';
 import tw from 'twrnc';
+const heroBg = require('../assets/hero.png');
 
-if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
-}
+// LayoutAnimation is enabled by default in the New Architecture, 
+// and setLayoutAnimationEnabledExperimental is a no-op.
+// Keeping the check only for older versions if needed, but removing to clear warning.
 
 const SideMenuItem = ({ icon, label, onPress }) => {
     const { colors } = useTheme();
@@ -122,7 +124,7 @@ const DashboardScreen = ({ navigation }) => {
                         <Text style={[tw`text-xl font-black leading-6`, { color: colors.text }]}>
                             Krish<Text style={tw`text-emerald-600`}>Yantra</Text>
                         </Text>
-                        <Text style={[tw`text-[10px] font-bold text-slate-400 uppercase`, { letterSpacing: 1.5 }]}>AI-Powered Farming</Text>
+                        <Text style={[tw`text-[10px] font-bold text-slate-400 uppercase`, { letterSpacing: 1.5 }]}>{t.aiPoweredFarming || "AI-Powered Farming"}</Text>
                     </View>
                 </View>
 
@@ -142,6 +144,7 @@ const DashboardScreen = ({ navigation }) => {
                 visible={isMenuOpen}
                 transparent={true}
                 animationType="fade"
+                statusBarTranslucent={true}
                 onRequestClose={() => setIsMenuOpen(false)}
             >
                 <View style={tw`w-full h-full bg-slate-900/40 flex-row justify-end`}>
@@ -149,10 +152,10 @@ const DashboardScreen = ({ navigation }) => {
                         <View style={tw`absolute inset-0`} />
                     </TouchableWithoutFeedback>
 
-                    <View style={[tw`w-[85%] h-full px-5 py-3 rounded-l-[30px] shadow-2xl elevation-10`, { backgroundColor: colors.surface }]}>
+                    <View style={[tw`w-[85%] h-full px-5 pt-12 pb-3 rounded-l-[30px] shadow-2xl elevation-10`, { backgroundColor: colors.surface }]}>
                         <View style={tw`flex-1`}>
-                            <View style={tw`flex-row justify-between items-center mb-2 pt-1`}>
-                                <Text style={[tw`text-2xl font-extrabold`, { letterSpacing: -1, color: colors.text }]}>Menu</Text>
+                            <View style={tw`flex-row justify-between items-center mb-2`}>
+                                <Text style={[tw`text-2xl font-extrabold`, { letterSpacing: -1, color: colors.text }]}>{translations?.common?.menu || "Menu"}</Text>
                                 <TouchableOpacity onPress={() => setIsMenuOpen(false)} style={[tw`p-2 rounded-xl`, { backgroundColor: colors.inputBg }]}>
                                     <X size={24} color={colors.textSecondary} />
                                 </TouchableOpacity>
@@ -215,31 +218,33 @@ const DashboardScreen = ({ navigation }) => {
                                             <Text style={[tw`text-[15px] font-semibold`, { color: colors.text }]}>{translations?.nav?.myPlots || 'My Plots'}</Text>
                                         </TouchableOpacity>
 
-                                        <TouchableOpacity style={tw`flex-row items-center gap-3 py-1.5 px-2 rounded-xl`} onPress={toggleTheme}>
-                                            <View style={[tw`w-8 h-8 items-center justify-center rounded-lg`, { backgroundColor: isDark ? '#334155' : '#FBBF2420' }]}>
-                                                {isDark ? <Sun size={20} color="#FBBF24" /> : <Moon size={20} color="#64748B" />}
-                                            </View>
-                                            <View style={tw`flex-1`}>
-                                                <Text style={[tw`text-[15px] font-semibold`, { color: colors.text }]}>{isDark ? (translations?.nav?.lightMode || 'Light Mode') : (translations?.nav?.darkMode || 'Dark Mode')}</Text>
-                                            </View>
-                                            <View style={[tw`w-8 h-4 rounded-full p-0.5 justify-center`, { backgroundColor: isDark ? '#059669' : '#CBD5E1' }]}>
-                                                <View style={[tw`w-3 h-3 rounded-full bg-white`, isDark ? tw`self-end` : tw`self-start` ]} />
-                                            </View>
-                                        </TouchableOpacity>
-
-                                        <TouchableOpacity style={tw`flex-row items-center gap-3 py-1.5 px-2 rounded-xl`} onPress={toggleLanguage}>
-                                            <View style={[tw`w-8 h-8 items-center justify-center rounded-lg`, { backgroundColor: colors.inputBg }]}>
-                                                <Globe size={20} color={colors.primary} />
-                                            </View>
-                                            <View style={tw`flex-1`}>
-                                                <Text style={[tw`text-[15px] font-semibold`, { color: colors.text }]}>{translations?.nav?.lang || "App Language"}</Text>
-                                            </View>
-                                            <View style={[tw`px-2 py-1 rounded-lg`, { backgroundColor: colors.primaryLight }]}>
-                                                <Text style={[tw`text-[10px] font-black uppercase`, { color: colors.primary }]}>{language === 'en' ? 'EN' : 'HI'}</Text>
-                                            </View>
-                                        </TouchableOpacity>
                                     </>
                                 )}
+
+                                <TouchableOpacity style={tw`flex-row items-center gap-3 py-1.5 px-2 rounded-xl`} onPress={toggleTheme}>
+                                    <View style={[tw`w-8 h-8 items-center justify-center rounded-lg`, { backgroundColor: isDark ? '#334155' : '#FBBF2420' }]}>
+                                        {isDark ? <Sun size={20} color="#FBBF24" /> : <Moon size={20} color="#64748B" />}
+                                    </View>
+                                    <View style={tw`flex-1`}>
+                                        <Text style={[tw`text-[15px] font-semibold`, { color: colors.text }]}>{isDark ? (translations?.nav?.lightMode || 'Light Mode') : (translations?.nav?.darkMode || 'Dark Mode')}</Text>
+                                    </View>
+                                    <View style={[tw`w-8 h-4 rounded-full p-0.5 justify-center`, { backgroundColor: isDark ? '#059669' : '#CBD5E1' }]}>
+                                        <View style={[tw`w-3 h-3 rounded-full bg-white`, isDark ? tw`self-end` : tw`self-start` ]} />
+                                    </View>
+                                </TouchableOpacity>
+
+                                <TouchableOpacity style={tw`flex-row items-center gap-3 py-1.5 px-2 rounded-xl`} onPress={toggleLanguage}>
+                                    <View style={[tw`w-8 h-8 items-center justify-center rounded-lg`, { backgroundColor: colors.inputBg }]}>
+                                        <Globe size={20} color={colors.primary} />
+                                    </View>
+                                    <View style={tw`flex-1`}>
+                                        <Text style={[tw`text-[15px] font-semibold`, { color: colors.text }]}>{translations?.nav?.lang || "App Language"}</Text>
+                                    </View>
+                                    <View style={[tw`px-2 py-1 rounded-lg`, { backgroundColor: colors.primaryLight }]}>
+                                        <Text style={[tw`text-[10px] font-black uppercase`, { color: colors.primary }]}>{language === 'en' ? 'EN' : 'HI'}</Text>
+                                    </View>
+                                </TouchableOpacity>
+
 
                                 {/* MAIN FEATURES LIST */}
                                 <TouchableOpacity style={tw`flex-row items-center gap-3 py-1.5 px-2 rounded-xl`} onPress={() => handleNavigate('CropAdvisorTab')}>
@@ -314,96 +319,102 @@ const DashboardScreen = ({ navigation }) => {
                 directionalLockEnabled={true}
                 alwaysBounceVertical={false}
             >
-                <View style={tw`mb-8`}>
+                <View style={tw`mb-10`}>
                     {user && (
-                        <View style={[tw`flex-row items-center self-start py-1.5 px-3 rounded-full border mb-4 gap-2`, { backgroundColor: isDark ? 'rgba(5, 150, 105, 0.2)' : '#ECFDF5', borderColor: isDark ? '#059669' : '#D1FAE5' }]}>
-                            <View style={tw`w-2 h-2 justify-center items-center`}>
-                                <View style={tw`absolute w-3 h-3 bg-emerald-500 rounded-full opacity-50`} />
-                                <View style={tw`w-2 h-2 bg-emerald-500 rounded-full`} />
-                            </View>
-                            <Text style={[tw`text-[13px] font-bold`, { color: isDark ? '#A7F3D0' : '#047857' }]}>
+                        <View style={[tw`flex-row items-center self-start py-2 px-4 rounded-full border mb-6 gap-2`, { backgroundColor: isDark ? colors.inputBg : '#F0FDF4', borderColor: isDark ? colors.border : '#BBF7D0' }]}>
+                            <View style={tw`w-2 h-2 bg-emerald-500 rounded-full`} />
+                            <Text style={[tw`text-[13px] font-extrabold`, { color: isDark ? colors.primary : '#065F46' }]}>
                                 {translations?.nav?.welcome || 'Welcome'}, {user.name?.split(' ')[0]}!
                             </Text>
                         </View>
                     )}
 
                     <View style={tw`mb-6`}>
-                        <Text style={[tw`text-4xl font-black leading-[44px]`, { letterSpacing: -1, color: colors.text }]}>{t.heroTitleMain || "Empowering Your Farm with"}</Text>
-                        <Text style={[tw`text-4xl font-black text-emerald-600 leading-[44px] shadow-sm`, { letterSpacing: -1 }]}>KrishYantra</Text>
+                        <Text style={[tw`text-[34px] font-black leading-[40px]`, { letterSpacing: -1.5, color: colors.text }]}>{t.empowering || "Empowering Your Farm"}</Text>
+                        <Text style={[tw`text-[34px] font-black leading-[40px]`, { letterSpacing: -1.5, color: colors.text }]}>{t.with || "with"}</Text>
+                        <Text style={[tw`text-[42px] font-black leading-[48px] text-[#059669]`, { letterSpacing: -2 }]}>KrishYantra</Text>
                     </View>
-                    <Text style={[tw`text-base font-semibold leading-6 mb-8`, { color: colors.textSecondary }]}>
-                        {t.heroDesc || "Unlock the potential of your land with AI-driven insights."}
+
+                    <Text style={[tw`text-[17px] font-medium leading-6`, { letterSpacing: -0.2, color: colors.textSecondary }]}>
+                        Unlock the potential of your land with AI-driven{'\n'}insights.
                     </Text>
+                </View>
 
-                    <WeatherWidget />
+                {/* Hero Section with Background Image (Weather & Alerts Only) */}
+                <View style={tw`mb-8 rounded-[40px] overflow-hidden shadow-2xl elevation-8`}>
+                    <Image 
+                        source={heroBg} 
+                        style={[tw`absolute inset-0 w-full h-full`, { opacity: 0.95 }]} 
+                        resizeMode="cover"
+                    />
+                    <View style={tw`absolute inset-0 bg-emerald-900/10`} />
+                    
+                    <View style={tw`p-6`}>
+                        <WeatherWidget />
 
-                    {alerts.length > 0 && (
-                        <View style={[tw`p-5 rounded-[32px] border mb-8 shadow-lg elevation-3 overflow-hidden`, { backgroundColor: isDark ? 'rgba(30, 41, 59, 0.6)' : 'rgba(255, 255, 255, 0.6)', borderColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.5)' }]}>
-                             <View style={tw`flex-row justify-between items-center mb-5`}>
-                                <View style={tw`flex-row items-center gap-3`}>
-                                    <View style={[tw`p-2.5 rounded-2xl border`, { backgroundColor: isDark ? 'rgba(239, 68, 68, 0.15)' : '#FFF1F2', borderColor: isDark ? 'rgba(239, 68, 68, 0.3)' : '#FEE2E2' }]}>
-                                        <Bell size={18} color="#EF4444" />
-                                    </View>
-                                    <View>
-                                        <View style={tw`flex-row items-center gap-2`}>
-                                            <Text style={[tw`text-base font-black`, { letterSpacing: -0.5, color: colors.text }]}>Recent Alerts</Text>
-                                            <View style={tw`w-1.5 h-1.5 bg-red-500 rounded-full`} />
+                        {alerts.length > 0 && (
+                            <View style={[tw`p-[15px] rounded-[32px] border mb-2 shadow-lg elevation-3 overflow-hidden`, { backgroundColor: 'rgba(255, 255, 255, 0.5)', borderColor: 'rgba(255,255,255,0.6)' }]}>
+                                <View style={tw`flex-row justify-between items-center mb-3`}>
+                                    <View style={tw`flex-row items-center gap-3`}>
+                                        <View style={[tw`p-2.5 rounded-2xl bg-emerald-100/50 border border-emerald-200/50`]}>
+                                            <Bell size={18} color="#065F46" />
                                         </View>
-                                        <Text style={[tw`text-[10px] font-bold uppercase tracking-tighter`, { color: colors.textSecondary }]}>
-                                            Last Updated: {alerts.length > 0 ? new Date(Math.max(...alerts.map(a => new Date(a.createdAt)))).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '---'}
-                                        </Text>
+                                        <View>
+                                            <View style={tw`flex-row items-center gap-2`}>
+                                                <Text style={[tw`text-sm font-black text-slate-800`, { letterSpacing: -0.5 }]}>Recent alerts</Text>
+                                                <View style={tw`w-1.5 h-1.5 bg-red-500 rounded-full`} />
+                                            </View>
+                                            <Text style={[tw`text-[10px] font-bold uppercase tracking-tighter text-slate-600`]}>
+                                                Last updated: {alerts.length > 0 ? new Date(Math.max(...alerts.map(a => new Date(a.createdAt)))).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '---'}
+                                            </Text>
+                                        </View>
                                     </View>
                                 </View>
-                                {alerts.length > 2 && (
-                                    <View style={[tw`px-2.5 py-1 rounded-lg`, { backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#F1F5F9' }]}>
-                                        <Text style={[tw`text-[10px] font-black`, { color: colors.textSecondary }]}>{activeAlertIndex + 1}/{alerts.length}</Text>
-                                    </View>
-                                )}
-                            </View>
 
-                            <View style={tw`h-[185px]`}> 
-                                {/* Show 2 at a time or scroll */}
-                                {alerts.length <= 2 ? (
-                                    alerts.map((item, idx) => (
-                                        <View key={item._id} style={[tw`p-4 rounded-2xl mb-2.5 border border-transparent shadow-sm flex-row gap-3`, { backgroundColor: colors.surface }]}>
-                                            <View style={[tw`justify-center items-center pr-3 border-r`, { borderColor: colors.border }]}>
-                                                <Text style={[tw`text-[10px] font-black italic`, { color: '#10B981' }]}>LIVE</Text>
-                                                <Text style={[tw`text-[11px] font-bold`, { color: colors.textSecondary }]}>
-                                                    {new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}
-                                                </Text>
-                                            </View>
-                                            <View style={tw`flex-1`}>
-                                                <Text style={[tw`text-[13px] font-bold mb-0.5`, { color: colors.text }]}>{item.title}</Text>
-                                                <Text style={[tw`text-[11px] font-medium leading-4`, { color: colors.textSecondary }]}>{item.message}</Text>
-                                            </View>
-                                        </View>
-                                    ))
-                                ) : (
-                                    <View>
-                                        {[0, 1].map(offset => {
-                                            const alertIdx = (activeAlertIndex + offset) % alerts.length;
-                                            const item = alerts[alertIdx];
-                                            if (!item) return null;
-                                            return (
-                                                <View key={item._id} style={[tw`p-4 rounded-2xl mb-2.5 border border-transparent shadow-sm flex-row gap-3`, { backgroundColor: colors.surface }]}>
-                                                    <View style={[tw`justify-center items-center pr-3 border-r`, { borderColor: colors.border }]}>
-                                                        <Text style={[tw`text-[10px] font-black italic`, { color: '#10B981' }]}>LIVE</Text>
-                                                        <Text style={[tw`text-[11px] font-bold`, { color: colors.textSecondary }]}>
-                                                            {new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}
-                                                        </Text>
-                                                    </View>
-                                                    <View style={tw`flex-1`}>
-                                                        <Text style={[tw`text-[13px] font-bold mb-0.5`, { color: colors.text }]}>{item.title}</Text>
-                                                        <Text style={[tw`text-[11px] font-medium leading-4`, { color: colors.textSecondary }]}>{item.message}</Text>
-                                                    </View>
+                                <View style={tw`h-[175px]`}> 
+                                    {alerts.length <= 2 ? (
+                                        alerts.map((item, idx) => (
+                                            <View key={item._id} style={[tw`p-2.5 rounded-2xl mb-2 border border-white/50 shadow-sm flex-row gap-3`, { backgroundColor: 'rgba(255, 255, 255, 0.7)' }]}>
+                                                <View style={[tw`justify-center items-center pr-3 border-r border-emerald-100`]}>
+                                                    <Text style={[tw`text-[10px] font-black italic`, { color: '#10B981' }]}>Live</Text>
+                                                    <Text style={[tw`text-[11px] font-bold`, { color: '#64748B' }]}>
+                                                        {new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}
+                                                    </Text>
                                                 </View>
-                                            );
-                                        })}
-                                    </View>
-                                )}
+                                                <View style={tw`flex-1`}>
+                                                    <Text numberOfLines={1} style={[tw`text-[13px] font-bold mb-0.5 text-slate-800`]}>{item.title}</Text>
+                                                    <Text numberOfLines={2} style={[tw`text-[11px] font-medium leading-4 text-slate-600`]}>{item.message}</Text>
+                                                </View>
+                                            </View>
+                                        ))
+                                    ) : (
+                                        <View>
+                                            {[0, 1].map(offset => {
+                                                const alertIdx = (activeAlertIndex + offset) % alerts.length;
+                                                const item = alerts[alertIdx];
+                                                if (!item) return null;
+                                                return (
+                                                    <View key={item._id} style={[tw`p-2.5 rounded-2xl mb-2 border border-white/50 shadow-sm flex-row gap-3`, { backgroundColor: 'rgba(255, 255, 255, 0.7)' }]}>
+                                                        <View style={[tw`justify-center items-center pr-3 border-r border-emerald-100`]}>
+                                                            <Text style={[tw`text-[10px] font-black italic`, { color: '#10B981' }]}>Live</Text>
+                                                            <Text style={[tw`text-[11px] font-bold`, { color: '#64748B' }]}>
+                                                                {new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}
+                                                            </Text>
+                                                        </View>
+                                                        <View style={tw`flex-1`}>
+                                                            <Text numberOfLines={1} style={[tw`text-[13px] font-bold mb-0.5 text-slate-800`]}>{item.title}</Text>
+                                                            <Text numberOfLines={2} style={[tw`text-[11px] font-medium leading-4 text-slate-600`]}>{item.message}</Text>
+                                                        </View>
+                                                    </View>
+                                                );
+                                            })}
+                                        </View>
+                                    )}
+                                </View>
                             </View>
-                        </View>
-                    )}
+                        )}
+                    </View>
+                </View>
 
                     <View style={tw`gap-3 mb-2`}>
                         <TouchableOpacity 
@@ -438,7 +449,6 @@ const DashboardScreen = ({ navigation }) => {
                             </TouchableOpacity>
                         )}
                     </View>
-                </View>
 
 
                 {/* Comprehensive Weather Dashboard */}

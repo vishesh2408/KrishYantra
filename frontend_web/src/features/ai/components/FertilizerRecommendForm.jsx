@@ -8,11 +8,12 @@ import { MapPin } from 'lucide-react';
 
 import { useLanguage } from '../../../context/LanguageContext';
 import { generateReport } from '../../../utils/pdfUtils';
+import { useToast } from '../../../context/ToastContext';
 import PdfReportCard from './PdfReportCard';
 import { Download } from 'lucide-react';
 
 const FertilizerRecommendForm = () => {
-    const { translations } = useLanguage();
+    const { translations, language } = useLanguage();
     const t = translations?.forms?.fertilizer;
     const common = translations?.forms?.common;
     const crop = translations?.forms?.crop;
@@ -23,6 +24,7 @@ const FertilizerRecommendForm = () => {
     const [result, setResult] = useState(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
+    const { showToast } = useToast();
     const [plots, setPlots] = useState([]);
     const [selectedPlot, setSelectedPlot] = useState('');
 
@@ -52,6 +54,13 @@ const FertilizerRecommendForm = () => {
             if (plot) {
                 setFormData(prev => ({
                     ...prev,
+                    N: plot.fertilizer?.nitrogen?.toString() || prev.N,
+                    P: plot.fertilizer?.phosphorus?.toString() || prev.P,
+                    K: plot.fertilizer?.potassium?.toString() || prev.K,
+                    ph: plot.fertilizer?.phLevel?.toString() || prev.ph,
+                    temperature: plot.fertilizer?.temperature?.toString() || prev.temperature,
+                    humidity: plot.fertilizer?.humidity?.toString() || prev.humidity,
+                    rainfall: plot.fertilizer?.rainfall?.toString() || prev.rainfall,
                     label: plot.primaryCrop || prev.label
                 }));
             }
@@ -70,7 +79,12 @@ const FertilizerRecommendForm = () => {
             });
             setResult(res.data);
         } catch (err) {
-            setError(err.response?.data?.error || common?.error || 'Failed to get recommendation');
+            const errorMsg = err.response?.data?.error || common?.error || 'Failed to get recommendation';
+            if (errorMsg.includes('not supported')) {
+                showToast("Model is not trained for this crop", "error");
+            } else {
+                setError(errorMsg);
+            }
         } finally {
             setLoading(false);
         }
@@ -88,14 +102,14 @@ const FertilizerRecommendForm = () => {
             </h2>
 
             <div className="mb-4 bg-emerald-50/50 p-3 rounded-xl border border-emerald-100">
-                <label className="block text-[10px] font-black text-emerald-600 mb-1 uppercase tracking-[0.2em]">Deployment Plot</label>
+                <label className="block text-[10px] font-black text-emerald-600 mb-1 uppercase tracking-[0.2em]">{translations?.forms?.disease?.selectPlot || "Deployment Plot"}</label>
                 <div className="relative">
                     <select
                         value={selectedPlot}
                         onChange={handlePlotChange}
                         className="w-full bg-white border border-slate-300 rounded-xl p-2.5 pl-10 text-slate-700 font-bold focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all appearance-none text-sm"
                     >
-                        <option value="">General (No specific plot)</option>
+                        <option value="">{language === 'hi' ? 'सामान्य (कोई विशिष्ट प्लॉट नहीं)' : 'General (No specific plot)'}</option>
                         {plots.map(plot => (
                             <option key={plot._id} value={plot._id}>{plot.name} ({plot.area} HA)</option>
                         ))}
@@ -123,7 +137,7 @@ const FertilizerRecommendForm = () => {
                 </div>
             </form>
 
-            {error && <div className="mt-4 p-3 bg-red-100 text-red-700 rounded">{error}</div>}
+            {error && !error.includes('not supported') && <div className="mt-4 p-3 bg-red-100 text-red-700 rounded-xl font-bold text-center border border-red-200">{error}</div>}
 
             {result && (
                 <>

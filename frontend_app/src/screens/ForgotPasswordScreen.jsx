@@ -13,6 +13,8 @@ import { ArrowLeft, Mail, Key, Lock, Eye, EyeOff } from 'lucide-react-native';
 import AuthContext from '../features/auth/context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
+import { useLanguage } from '../context/LanguageContext';
+
 const ForgotPasswordScreen = ({ navigation }) => {
     const { colors, isDark } = useTheme();
     const [email, setEmail] = useState('');
@@ -23,24 +25,26 @@ const ForgotPasswordScreen = ({ navigation }) => {
 
     const { forgotPassword, resetPassword } = useContext(AuthContext);
     const { showToast } = useToast();
+    const { translations } = useLanguage();
+    const ta = translations?.auth || {};
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const handleSendOTP = async () => {
         if (!email) {
-            showToast("Please enter your email", "error");
+            showToast(ta.emailPlaceholder || "Please enter your email", "error");
             return;
         }
         setIsSubmitting(true);
         try {
             const res = await forgotPassword(email);
             if (res.success) {
-                showToast("OTP sent to your email!", "success");
+                showToast(ta.otpSent || "OTP sent to your email!", "success");
                 setStep(2);
             } else {
                 showToast(res.error || "Failed to send OTP", "error");
             }
         } catch (e) {
-            showToast("An error occurred", "error");
+            showToast(ta.error || "An error occurred", "error");
         } finally {
             setIsSubmitting(false);
         }
@@ -48,11 +52,11 @@ const ForgotPasswordScreen = ({ navigation }) => {
 
     const handleResetPassword = async () => {
         if (!otp || !password) {
-            showToast("Please fill all fields", "error");
+            showToast(ta.fillFields || "Please fill all fields", "error");
             return;
         }
         if (password.length < 6) {
-            showToast("Password must be at least 6 characters", "error");
+            showToast(ta.passMin || "Password must be at least 6 characters", "error");
             return;
         }
 
@@ -60,13 +64,13 @@ const ForgotPasswordScreen = ({ navigation }) => {
         try {
             const res = await resetPassword(email, otp, password);
             if (res.success) {
-                showToast("Password reset successful!", "success");
+                showToast(ta.resetSuccess || "Password reset successful!", "success");
                 navigation.replace('Login');
             } else {
-                showToast(res.error || "Reset failed", "error");
+                showToast(res.error || ta.resetFailed || "Reset failed", "error");
             }
         } catch (e) {
-            showToast("An error occurred", "error");
+            showToast(ta.error || "An error occurred", "error");
         } finally {
             setIsSubmitting(false);
         }
@@ -83,9 +87,9 @@ const ForgotPasswordScreen = ({ navigation }) => {
                     <View style={[styles.iconContainer, { backgroundColor: isDark ? 'rgba(16, 185, 129, 0.2)' : '#D1FAE5' }]}>
                         {step === 1 ? <Mail size={32} color="#059669" /> : <Key size={32} color="#059669" />}
                     </View>
-                    <Text style={[styles.title, { color: colors.text }]}>{step === 1 ? "Reset Password" : "Verify & Reset"}</Text>
+                    <Text style={[styles.title, { color: colors.text }]}>{step === 1 ? ta.resetPassword : ta.verifyReset}</Text>
                     <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-                        {step === 1 ? "Enter email to receive OTP" : "Enter OTP sent to your email"}
+                        {step === 1 ? ta.enterEmailOtp : ta.enterOtp?.replace('{email}', email)}
                     </Text>
                 </View>
 
@@ -96,7 +100,7 @@ const ForgotPasswordScreen = ({ navigation }) => {
                                 <Mail size={20} color={colors.textSecondary} style={styles.inputIcon} />
                                 <TextInput
                                     style={[styles.input, { color: colors.text }]}
-                                    placeholder="Email address"
+                                    placeholder={ta.emailPlaceholder || "Email address"}
                                     placeholderTextColor={colors.textSecondary}
                                     value={email}
                                     onChangeText={setEmail}
@@ -113,7 +117,7 @@ const ForgotPasswordScreen = ({ navigation }) => {
                                 {isSubmitting ? (
                                     <ActivityIndicator color="#fff" />
                                 ) : (
-                                    <Text style={styles.buttonText}>Send OTP</Text>
+                                    <Text style={styles.buttonText}>{ta.sendOtp || "Send OTP"}</Text>
                                 )}
                             </TouchableOpacity>
                         </>
@@ -123,7 +127,7 @@ const ForgotPasswordScreen = ({ navigation }) => {
                                 <Key size={20} color={colors.textSecondary} style={styles.inputIcon} />
                                 <TextInput
                                     style={[styles.input, { color: colors.text }]}
-                                    placeholder="Enter 6-digit OTP"
+                                    placeholder={ta.otpPlaceholder || "Enter 6-digit OTP"}
                                     placeholderTextColor={colors.textSecondary}
                                     value={otp}
                                     onChangeText={setOtp}
@@ -136,7 +140,7 @@ const ForgotPasswordScreen = ({ navigation }) => {
                                 <Lock size={20} color={colors.textSecondary} style={styles.inputIcon} />
                                 <TextInput
                                     style={[styles.input, { color: colors.text }]}
-                                    placeholder="New Password"
+                                    placeholder={ta.newPasswordPlaceholder || "New Password"}
                                     placeholderTextColor={colors.textSecondary}
                                     value={password}
                                     onChangeText={setPassword}
@@ -155,12 +159,12 @@ const ForgotPasswordScreen = ({ navigation }) => {
                                 {isSubmitting ? (
                                     <ActivityIndicator color="#fff" />
                                 ) : (
-                                    <Text style={styles.buttonText}>Reset Password</Text>
+                                    <Text style={styles.buttonText}>{ta.resetPassword || "Reset Password"}</Text>
                                 )}
                             </TouchableOpacity>
 
                             <TouchableOpacity onPress={() => setStep(1)} style={{ alignItems: 'center', marginTop: 12 }}>
-                                <Text style={{ color: '#059669', fontWeight: '700' }}>Change Email / Resend OTP</Text>
+                                <Text style={{ color: '#059669', fontWeight: '700' }}>{ta.changeEmail || "Change Email"} / {ta.resendOtp || "Resend OTP"}</Text>
                             </TouchableOpacity>
                         </>
                     )}

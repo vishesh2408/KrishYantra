@@ -65,7 +65,10 @@ const DataSafetyScreen = ({ navigation }) => {
                 <TouchableOpacity onPress={() => navigation.goBack()} style={tw`p-2 rounded-xl bg-slate-800`}>
                     <ChevronLeft size={24} color="#FFF" />
                 </TouchableOpacity>
-                <Text style={tw`flex-1 text-center text-lg font-black mr-10 text-white`}>{content.title}</Text>
+                <Text style={tw`flex-1 text-center text-lg font-black mr-10 text-white`}>
+                    {content.title?.split(' ')[0] || ''}{' '}
+                    <Text style={tw`text-emerald-500`}>{content.title?.split(' ').slice(1).join(' ') || ''}</Text>
+                </Text>
             </View>
 
             <ScrollView contentContainerStyle={tw`p-4 pb-12`} showsVerticalScrollIndicator={false}>

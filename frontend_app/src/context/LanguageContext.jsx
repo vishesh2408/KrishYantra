@@ -1,7 +1,11 @@
 import React, { createContext, useState, useContext } from 'react';
 import { translations } from '../utils/translations'; // Import your translations
 
-const LanguageContext = createContext();
+const LanguageContext = createContext({
+    language: 'en',
+    toggleLanguage: () => {},
+    translations: translations['en'],
+});
 
 export const LanguageProvider = ({ children }) => {
     const [language, setLanguage] = useState('en');
@@ -24,11 +28,7 @@ export const LanguageProvider = ({ children }) => {
 };
 
 export const useLanguage = () => {
-    const context = useContext(LanguageContext);
-    if (!context) {
-        throw new Error('useLanguage must be used within a LanguageProvider');
-    }
-    return context;
+    return useContext(LanguageContext);
 };
 
 export default LanguageContext;

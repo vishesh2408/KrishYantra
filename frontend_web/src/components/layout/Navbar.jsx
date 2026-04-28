@@ -63,7 +63,7 @@ const Navbar = () => {
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [mobileProfileOpen, setMobileProfileOpen] = useState(false);
     const [scrolled, setScrolled] = useState(false);
-    const { user, logout } = useAuth();
+    const { user, logout, loading } = useAuth();
     const { translations, toggleLanguage, language } = useLanguage();
     const { isDark, toggleTheme } = useTheme();
     const navigate = useNavigate();
@@ -327,6 +327,11 @@ const Navbar = () => {
                                     </AnimatePresence>
                                 </div>
                             </>
+                        ) : loading ? (
+                            <div className="flex items-center gap-3 px-4">
+                                <div className="w-20 h-4 bg-slate-100 dark:bg-slate-800 animate-pulse rounded-md" />
+                                <div className="w-24 h-10 bg-slate-100 dark:bg-slate-800 animate-pulse rounded-xl" />
+                            </div>
                         ) : (
                             <>
                                 <button
@@ -462,6 +467,11 @@ const Navbar = () => {
 
                                     <div className="h-px bg-slate-100 mb-6" />
                                 </>
+                            ) : loading ? (
+                                <div className="mb-8 grid grid-cols-2 gap-3">
+                                    <div className="h-12 bg-slate-50 animate-pulse rounded-xl" />
+                                    <div className="h-12 bg-slate-50 animate-pulse rounded-xl" />
+                                </div>
                             ) : (
                                 <div className="mb-8 grid grid-cols-2 gap-3">
                                     <button

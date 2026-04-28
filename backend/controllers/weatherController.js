@@ -7,15 +7,23 @@ const httpsAgent = new https.Agent({ rejectUnauthorized: false });
 // GET /api/weather?lat=...&lon=... (existing OpenWeather-compatible endpoint)
 export const getWeather = async (req, res) => {
     try {
-        const { lat, lon } = req.query;
+        const { lat, lon, city } = req.query;
         const apiKey = process.env.WEATHERAPI_KEY || process.env.WEATHER_API_KEY;
 
-        if (!lat || !lon) {
-            return res.status(400).json({ success: false, error: 'lat and lon are required' });
+        if (!city && (!lat || !lon)) {
+            console.log('Weather Validation Failed. Query:', req.query);
+            return res.status(400).json({ 
+                success: false, 
+                error: 'Required parameters missing. Provide "city" OR ("lat" AND "lon").',
+                received: req.query 
+            });
         }
 
+        const query = city ? city : `${lat},${lon}`;
+        console.log(`Fetching weather for: ${query}`);
+
         const response = await axios.get(`${WEATHER_API_BASE}/current.json`, {
-            params: { key: apiKey, q: `${lat},${lon}`, aqi: 'no' },
+            params: { key: apiKey, q: query, aqi: 'no' },
             httpsAgent
         });
 
@@ -31,8 +39,14 @@ export const getWeather = async (req, res) => {
             }
         });
     } catch (error) {
-        console.error('Weather API Error:', error.response?.data || error.message);
-        res.status(500).json({ success: false, error: 'Weather service unavailable' });
+        const status = error.response?.status || 500;
+        const errorData = error.response?.data || error.message;
+        console.error(`Weather API Error (${status}):`, errorData);
+        res.status(status).json({ 
+            success: false, 
+            error: 'Weather service error',
+            details: errorData
+        });
     }
 };
 

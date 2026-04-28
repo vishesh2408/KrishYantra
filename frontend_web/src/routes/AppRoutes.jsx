@@ -32,6 +32,8 @@ const TermsOfService = lazy(() => import('../pages/legal/TermsOfService'));
 const TargetAudience = lazy(() => import('../pages/legal/TargetAudience'));
 const AccountDeletion = lazy(() => import('../pages/legal/AccountDeletion'));
 const FAQ = lazy(() => import('../pages/legal/FAQ'));
+const Capabilities = lazy(() => import('../pages/legal/Capabilities'));
+
 
 import SkeletonLoader from '../components/common/SkeletonLoader';
 
@@ -82,6 +84,8 @@ const AppRoutes = () => {
                     <Route path="/target-audience" element={<TargetAudience />} />
                     <Route path="/delete-account" element={<AccountDeletion />} />
                     <Route path="/faq" element={<FAQ />} />
+                    <Route path="/capabilities" element={<Capabilities />} />
+
 
                     {/* Protected Routes */}
                     <Route

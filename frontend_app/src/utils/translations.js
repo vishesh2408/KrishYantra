@@ -1,10 +1,22 @@
 export const translations = {
     en: {
+        common: {
+            all: "All",
+            select: "Select",
+            close: "Close",
+            menu: "Menu",
+            today: "Today",
+            update: "Update",
+            loading: "Loading..."
+        },
         dashboard: {
             greeting: "Hello",
             welcome: "Welcome, Guest",
             roleAdmin: "Administrator",
             roleNormal: "Farmer Dashboard",
+            empowering: "Empowering Your Farm",
+            with: "with",
+            aiPoweredFarming: "AI-Powered Farming",
             heroTitle: "Smart Farming with",
             heroTitleMain: "Empowering Your Farm with",
             heroSubtitle: "Get instant crop recommendations, yield predictions, and disease detection with AI.",
@@ -88,7 +100,13 @@ export const translations = {
                 k: "Potassium",
                 topDisease: "Top Disease",
                 topFert: "Top Fertilizer",
-                totalScans: "Total Scans"
+                totalScans: "Total Scans",
+                healthy: "Healthy",
+                kharif: "Kharif",
+                rabi: "Rabi",
+                zaid: "Zaid",
+                whole: "Whole Year",
+                other: "Other"
             },
             charts: {
                 tempTrend: "Temperature Trend",
@@ -108,7 +126,16 @@ export const translations = {
                 phDist: "pH Distribution",
                 phSub: "Acidity / alkalinity of tests",
                 recCrops: "Recommended Crops",
-                recCropsSub: "Most recommended from analysis"
+                recCropsSub: "Most recommended from analysis",
+                fertHistory: "Nitrogen History",
+                fertSub: "Recent nutrient levels",
+                commonSupport: "Common Support",
+                supportSub: "Top fertilizers recommended",
+                detectionAccuracy: "Detection Accuracy",
+                accuracySub: "Historical confidence levels %",
+                pathologyBreakdown: "Pathology Breakdown",
+                pathologySub: "Distribution of detected diseases",
+                confidenceAccuracy: "Accuracy %"
             },
             empty: {
                 noWeather: "No Weather Data",
@@ -128,18 +155,105 @@ export const translations = {
                 noPH: "No pH Data",
                 phAction: "Add soil records to see pH distribution.",
                 noRec: "No Recommendation Data",
-                recAction: "Get soil recommendations to see crop breakdown."
-            }
+                recAction: "Get soil recommendations to see crop breakdown.",
+                noFert: "No Fertilizer Data",
+                fertAction: "Predict fertilizer to see nutritional history.",
+                noDist: "No Distribution Data",
+                distAction: "Use Fertilizer Advisor to see trends.",
+                noConfidence: "No Confidence Data",
+                confidenceAction: "Scan crops to track diagnostic accuracy.",
+                noPathology: "No Disease History",
+                pathologyAction: "Monitor crop health to see prevalence stats."
+            },
+            loading: "Loading market data...",
+            error: "Failed to load market prices.",
+            note: "Market Note"
+        },
+        profile: {
+            editProfile: "Edit Profile",
+            editProfileSubtitle: "Update your profile information",
+            deletePhoto: "Delete Photo",
+            removePhotoMsg: "Remove your profile photo?",
+            cancel: "Cancel",
+            remove: "Remove",
+            photoRemoved: "Profile photo removed",
+            updateSuccess: "Profile updated successfully",
+            updateFailed: "Update failed",
+            error: "Something went wrong",
+            saveChanges: "Save Changes",
+            sectionActivity: "Activity",
+            myActivity: "My Activity History",
+            sectionAccount: "Account",
+            personalInfo: "Personal Information",
+            securityPrivacy: "Security & Privacy",
+            sectionSupport: "Support",
+            faqPolicies: "FAQ & Policies",
+            contactSupport: "Contact Support",
+            contactSupportDesc: "Our support team is always ready to help you with any issues.",
+            logout: "Log Out",
+            helpHeader: "How can we help?",
+            foundInVersion: "Found in Version",
+            stillQuestions: "Still have questions?"
+        },
+        auth: {
+            welcomeBack: "Welcome Back",
+            signInSubtitle: "Sign in to your account",
+            emailPlaceholder: "Email address",
+            passwordPlaceholder: "Password",
+            forgotPassword: "Forgot Password?",
+            signIn: "Sign In",
+            noAccount: "Don't have an account?",
+            signUp: "Sign up",
+            or: "OR",
+            continueWithGoogle: "Continue with Google",
+            demoTitle: "App reviewer or curious user?",
+            demoBtn: "🧪 Switch to Demo Mode",
+            demoToast: "Demo credentials auto-filled!",
+            selectAccount: "Select Account",
+            chooseProfile: "Choose which profile to access",
+            accessDashboard: "Access {role} dashboard",
+            cancel: "Cancel",
+            loginSuccess: "Login Successful",
+            googleSuccess: "Google Login Successful",
+            fillFields: "Please fill in all fields",
+            createAccount: "Create Account",
+            joinFarmers: "Join thousands of smart farmers",
+            fullName: "Full Name",
+            confirmPassword: "Confirm Password",
+            verifyEmail: "Verify Email",
+            enterOtp: "Enter code sent to {email}",
+            verifyCode: "Verify Code",
+            passwordsMatch: "Passwords do not match",
+            regSuccess: "Registration successful. Check your email for OTP.",
+            invalidCode: "Invalid code or expired",
+            emailVerified: "Email Verified!",
+            accExists: "Account exists. Please login to select role.",
+            googleFail: "Google Sign-In Failed",
+            resetPassword: "Reset Password",
+            enterEmailOtp: "Enter email to receive OTP",
+            sendOtp: "Send OTP",
+            verifyReset: "Verify & Reset",
+            newPassword: "New Password",
+            otpSent: "OTP sent to your email!",
+            resetSuccess: "Password reset successful!",
+            selectRoleFailed: "Failed to select role"
         },
         history: {
             title: "Prediction History",
             subtitle: "Track all your past AI analyses",
             noRecords: "No records found.",
             tabs: {
-                soil: "Soil",
+                soil: "Crop",
                 yield: "Yield",
                 fertilizer: "Fertilizer",
-                disease: "Disease"
+                disease: "Disease",
+                expert: "Expert"
+            },
+            expert: {
+                title: "Agronomist Response",
+                question: "Your Question:",
+                reply: "Expert Reply",
+                pending: "Pending Expert Review..."
             },
             cards: {
                 soil: "Crop Recommendation",
@@ -163,7 +277,8 @@ export const translations = {
                 area: "Area",
                 soil: "Soil",
                 moist: "Moist",
-                confidence: "Confidence"
+                confidence: "Confidence",
+                date: "Record Date"
             },
             actions: {
                 showImage: "Show Image",
@@ -218,6 +333,14 @@ export const translations = {
                     soil: "e.g. Black Soil, Alluvial",
                     crop: "e.g. Basmati Rice",
                     notes: "Any specific characteristics..."
+                },
+                analysisLabel: "ANALYSIS INPUTS:",
+                tabs: {
+                    basic: "Basic",
+                    crop: "Crop",
+                    yield: "Yield",
+                    fertilizer: "Fertilizer",
+                    disease: "Disease"
                 }
             },
             actions: {
@@ -420,7 +543,11 @@ export const translations = {
             downloadReport: "DOWNLOAD REPORT",
             errorAnalyze: "Failed to analyze image",
             errorServer: "Could not connect to analysis server.",
-            errorPicker: "Image picker error. Please try again."
+            errorPicker: "Image picker error. Please try again.",
+            sourceLabel: "DISEASE ANALYSIS SOURCE",
+            camera: "Camera",
+            gallery: "Gallery",
+            autoLoadInfo: "This image will be automatically loaded when you open the Disease Detection tool."
         },
         precision: {
             title: "Precision Farming",
@@ -431,6 +558,8 @@ export const translations = {
             searchCity: "City...",
             locNotFound: "Location not found.",
             searchFailed: "Search failed.",
+            defaultLoc: "Phagwara, IN",
+            issued: "Issued",
             weatherPortal: "IMD Official Weather Portal",
             officialData: "Official Data for Indian States & Districts",
             imdWarnings: "IMD Warnings",
@@ -479,7 +608,23 @@ export const translations = {
                 maize: { name: "Maize", rec: "Soybean or Groundnut", reason: "Legumes replenish nutrients depleted by Maize." },
                 cotton: { name: "Cotton", rec: "Wheat or Sorghum", reason: "Improve soil structure & break pest cycles." },
                 sugarcane: { name: "Sugarcane", rec: "Ratoon or Legumes", reason: "Maintains long-term soil fertility." }
-            }
+            },
+            investmentTitle: "Investment Planner",
+            investmentDesc: "Calculate ROI, planned yield, and financial feasibility.",
+            marketPrice: "Market Price (₹/Quintal)",
+            seedCost: "Seed Cost (₹)",
+            miscCost: "Other Costs (₹)",
+            investmentInsights: "Investment Insights",
+            netProfit: "Est. Net Profit",
+            roi: "ROI",
+            plannedYield: "Planned Yield",
+            expectedRev: "Expected Revenue",
+            inputCosts: "Input Costs",
+            riskLevel: "Risk Level",
+            low: "Low",
+            moderate: "Moderate",
+            high: "High",
+            tons: "Tons"
         },
         market: {
             title: "Market Insights",
@@ -506,15 +651,99 @@ export const translations = {
             expectedPrice: "EXPECTED PRICE",
             projectionData: "No projection data",
             forecastDisclaimer: "*Predictions are generated using AI modeling and should be used as strategic guidance, not financial certainty. Market dynamics can shift rapidly.",
-            forecast: "Forecast"
+            forecast: "Forecast",
+            monthLabel: "Month ",
+            update: "UPDATE"
+        },
+        auth: {
+            welcomeBack: "Welcome Back",
+            signInSubtitle: "Sign in to your account",
+            emailPlaceholder: "Email Address",
+            passwordPlaceholder: "Password",
+            fullNamePlaceholder: "Full Name",
+            confirmPasswordPlaceholder: "Confirm Password",
+            forgotPassword: "Forgot your password?",
+            signIn: "Sign In",
+            signUp: "Sign Up",
+            noAccount: "Don't have an account?",
+            alreadyAccount: "Already have an account?",
+            or: "OR",
+            continueWithGoogle: "Continue with Google",
+            demoTitle: "App Reviewer or Curious User?",
+            demoBtn: "🧪 Switch to Demo Mode",
+            selectAccount: "Select Account",
+            chooseProfile: "Choose which profile to access",
+            accessDashboard: "Access {role} Dashboard",
+            cancel: "Cancel",
+            loginSuccess: "Login Successful",
+            googleSuccess: "Google Login Successful",
+            fillFields: "Please fill in all fields",
+            passMatch: "Passwords do not match",
+            regSuccess: "Registration successful. Check your email for OTP.",
+            demoToast: "Demo credentials auto-filled!",
+            createAccount: "Create Account",
+            joinFarmers: "Join thousands of smart farmers",
+            verifyEmail: "Verify Email",
+            enterOtp: "Enter code sent to {email}",
+            verifyCode: "Verify Code",
+            resetPassword: "Reset Password",
+            verifyReset: "Verify Reset",
+            enterEmailOtp: "Enter your email to receive a reset code",
+            otpSent: "OTP sent to your email!",
+            sendOtp: "Send OTP",
+            resetSuccess: "Password reset successful!",
+            changeEmail: "Change Email",
+            resendOtp: "Resend OTP",
+            newPasswordPlaceholder: "New Password",
+            otpPlaceholder: "Enter 6-digit OTP"
+        },
+        profile: {
+            title: "My Profile",
+            subtitle: "Manage your account & preferences",
+            editProfile: "Edit Profile",
+            sectionActivity: "Activity",
+            myActivity: "My Activity History",
+            sectionAccount: "Account",
+            personalInfo: "Personal Information",
+            securityPrivacy: "Security & Privacy",
+            sectionSupport: "Support",
+            faqPolicies: "FAQ & Policies",
+            contactSupport: "Contact Support",
+            logout: "Log Out",
+            roleAdmin: "Administrator",
+            roleAgronomist: "Agronomist",
+            roleFarmer: "Farmer",
+            updateSuccess: "Profile updated successfully",
+            updateFailed: "Update failed",
+            error: "Something went wrong",
+            cancel: "Cancel",
+            saveChanges: "Save Changes",
+            deletePhoto: "Delete Photo",
+            removePhotoMsg: "Remove your profile photo?",
+            remove: "Remove",
+            photoRemoved: "Profile photo removed",
+            pickFailed: "Failed to pick image",
+            updateDetails: "Update your personal details"
         }
     },
     hi: {
+        common: {
+            all: "सभी",
+            select: "चुनें",
+            close: "बंद करें",
+            menu: "मेनू",
+            today: "आज",
+            update: "अपडेट",
+            loading: "लोड हो रहा है..."
+        },
         dashboard: {
             greeting: "नमस्ते",
             welcome: "स्वागत है",
             roleAdmin: "प्रशासक",
             roleNormal: "किसान डैशबोर्ड",
+            empowering: "अपने खेत को सशक्त बनाएं",
+            with: "साथ",
+            aiPoweredFarming: "AI-संचालित खेती",
             heroTitle: "स्मार्ट खेती",
             heroTitleMain: "आपके खेत को सशक्त बनाएं",
             heroSubtitle: "एआई के साथ फसल की सिफारिशें, उपज की भविष्यवाणी और रोग का पता लगाएं।",
@@ -550,6 +779,25 @@ export const translations = {
             alertSowing: "🌱 गेहूं की बुवाई के लिए अनुकूल समय अगले सप्ताह खुल रहा है।",
             joinAgronomist: "एग्रोनोमिस्ट के रूप में जुड़ें",
             joinAgronomistDesc: "विशेषज्ञ सलाह के साथ किसानों की मदद करें"
+        },
+        mission: {
+            title: "वैश्विक मिशन",
+            subtitle: "अग्रणी {sustainable} कृषि",
+            description: "{krishyantra} प्रणाली दुनिया भर में {foodSecurity} और {sustainabilityChallenges} को संबोधित करने के लिए एक बड़ी छलांग है।",
+            badge: "इको-फ्रेंडली एआई",
+            pillars: {
+                transparency: { title: "पारदर्शिता", desc: "सत्यापित डेटा और एआई जवाबदेही।" },
+                monitoring: { title: "निगरानी", desc: "24/7 उपग्रह-आधारित मिट्टी स्वास्थ्य।" },
+                planning: { title: "रणनीतिक योजना", desc: "अनुमानित सिंचाई और फसल चक्र।" }
+            },
+            adminBtn: "प्रशासक डैशबोर्ड पर जाएं",
+            agronomistBtn: "एग्रोनोमिस्ट पोर्टल पर जाएं",
+            sustainable: "सतत",
+            krishyantra: "KrishYantra",
+            foodSecurity: "खाद्य सुरक्षा",
+            sustainabilityChallenges: "स्थिरता चुनौतियां",
+            btn: "प्रणाली अखंडता देखें",
+            allRightsReserved: "सर्वाधिकार सुरक्षित"
         },
         nav: {
             profile: "मेरी प्रोफाइल",
@@ -594,7 +842,13 @@ export const translations = {
                 k: "पोटेशियम",
                 topDisease: "मुख्य रोग",
                 topFert: "मुख्य उर्वरक",
-                totalScans: "कुल स्कैन"
+                totalScans: "कुल स्कैन",
+                healthy: "स्वस्थ",
+                kharif: "खरीफ",
+                rabi: "रबी",
+                zaid: "जायद",
+                whole: "पूरा साल",
+                other: "अन्य"
             },
             charts: {
                 tempTrend: "तापमान रुझान",
@@ -614,7 +868,16 @@ export const translations = {
                 phDist: "pH वितरण",
                 phSub: "परीक्षणों की अम्लता / क्षारीयता",
                 recCrops: "अनुशंसित फसलें",
-                recCropsSub: "विश्लेषण से सबसे अधिक अनुशंसित"
+                recCropsSub: "विश्लेषण से सबसे अधिक अनुशंसित",
+                fertHistory: "नाइट्रोजन इतिहास",
+                fertSub: "हाल के पोषक तत्व स्तर",
+                commonSupport: "सामान्य समर्थन",
+                supportSub: "शीर्ष अनुशंसित उर्वरक",
+                detectionAccuracy: "पहचान सटीकता",
+                accuracySub: "ऐतिहासिक विश्वास स्तर %",
+                pathologyBreakdown: "रोग विश्लेषण",
+                pathologySub: "बीमारी का वितरण",
+                confidenceAccuracy: "सटीकता %"
             },
             empty: {
                 noWeather: "कोई मौसम डेटा नहीं",
@@ -634,18 +897,62 @@ export const translations = {
                 noPH: "कोई pH डेटा नहीं",
                 phAction: "pH वितरण देखने के लिए मिट्टी के रिकॉर्ड जोड़ें।",
                 noRec: "कोई सिफारिश डेटा नहीं",
-                recAction: "फसल विश्लेषण देखने के लिए मिट्टी की सिफारिशें प्राप्त करें।"
-            }
+                recAction: "फसल विश्लेषण देखने के लिए मिट्टी की सिफारिशें प्राप्त करें।",
+                noFert: "कोई उर्वरक डेटा नहीं",
+                fertAction: "पोषण इतिहास देखने के लिए उर्वरक का अनुमान लगाएं।",
+                noDist: "कोई वितरण डेटा नहीं",
+                distAction: "रुझान देखने के लिए उर्वरक सलाहकार का उपयोग करें।",
+                noConfidence: "कोई विश्वास डेटा नहीं",
+                confidenceAction: "नैदानिक सटीकता को ट्रैक करने के लिए फसलों को स्कैन करें।",
+                noPathology: "कोई रोग इतिहास नहीं",
+                pathologyAction: "प्रसार आँकड़े देखने के लिए फसल स्वास्थ्य की निगरानी करें।"
+            },
+            loading: "बाजार डेटा लोड हो रहा है...",
+            error: "बाजार की कीमतें लोड करने में विफल।",
+            note: "बाजार सूचना"
+        },
+        profile: {
+            editProfile: "प्रोफ़ाइल संपादित करें",
+            editProfileSubtitle: "अपनी प्रोफ़ाइल जानकारी अपडेट करें",
+            deletePhoto: "फोटो हटाएँ",
+            removePhotoMsg: "अपनी प्रोफ़ाइल फोटो हटाना चाहते हैं?",
+            cancel: "रद्द करें",
+            remove: "हटाएँ",
+            photoRemoved: "प्रोफ़ाइल फोटो हटा दी गई",
+            updateSuccess: "प्रोफ़ाइल सफलतापूर्वक अपडेट हो गई",
+            updateFailed: "अपडेट विफल रहा",
+            error: "कुछ गलत हो गया",
+            saveChanges: "परिवर्तन सहेजें",
+            sectionActivity: "गतिविधि",
+            myActivity: "मेरी गतिविधि का इतिहास",
+            sectionAccount: "खाता",
+            personalInfo: "व्यक्तिगत जानकारी",
+            securityPrivacy: "सुरक्षा और गोपनीयता",
+            sectionSupport: "सहायता",
+            faqPolicies: "FAQ और नीतियां",
+            contactSupport: "सहायता से संपर्क करें",
+            contactSupportDesc: "हमारी सहायता टीम आपकी किसी भी समस्या में मदद के लिए हमेशा तैयार है।",
+            logout: "लॉग आउट",
+            helpHeader: "हम आपकी कैसे मदद कर सकते हैं?",
+            foundInVersion: "संस्करण में पाया गया",
+            stillQuestions: "अभी भी प्रश्न हैं?"
         },
         history: {
             title: "प्रेडिक्शन इतिहास",
             subtitle: "अपने सभी पिछले एआई विश्लेषणों को ट्रैक करें",
             noRecords: "कोई रिकॉर्ड नहीं मिला।",
             tabs: {
-                soil: "मिट्टी",
+                soil: "फसल",
                 yield: "उपज",
                 fertilizer: "उर्वरक",
-                disease: "रोग"
+                disease: "रोग",
+                expert: "विशेषज्ञ"
+            },
+            expert: {
+                title: "एग्रोनोमिस्ट प्रतिक्रिया",
+                question: "आपका प्रश्न:",
+                reply: "विशेषज्ञ उत्तर",
+                pending: "विशेषज्ञ समीक्षा लंबित..."
             },
             cards: {
                 soil: "फसल सिफारिश",
@@ -669,7 +976,8 @@ export const translations = {
                 area: "क्षेत्रफल",
                 soil: "मिट्टी",
                 moist: "नमी स्तर",
-                confidence: "आत्मविश्वास"
+                confidence: "आत्मविश्वास",
+                date: "रिकॉर्ड की तारीख"
             },
             actions: {
                 showImage: "फोटो देखें",
@@ -724,6 +1032,14 @@ export const translations = {
                     soil: "जैसे: काली मिट्टी, जलोढ़",
                     crop: "जैसे: बासमती चावल",
                     notes: "कोई विशेष विशेषताएं..."
+                },
+                analysisLabel: "विश्लेषण इनपुट:",
+                tabs: {
+                    basic: "बुनियादी",
+                    crop: "फसल",
+                    yield: "उपज",
+                    fertilizer: "उर्वरक",
+                    disease: "रोग"
                 }
             },
             actions: {
@@ -954,7 +1270,11 @@ export const translations = {
             downloadReport: "रिपोर्ट डाउनलोड करें",
             errorAnalyze: "छवि का विश्लेषण करने में विफल",
             errorServer: "विश्लेषण सर्वर से कनेक्ट नहीं हो सका।",
-            errorPicker: "इमेज पिकर त्रुटि। कृपया पुनः प्रयास करें।"
+            errorPicker: "इमेज पिकर त्रुटि। कृपया पुनः प्रयास करें।",
+            sourceLabel: "रोग विश्लेषण स्रोत",
+            camera: "कैमरा",
+            gallery: "गैलरी",
+            autoLoadInfo: "जब आप रोग पहचान उपकरण खोलेंगे तो यह छवि अपने आप लोड हो जाएगी।"
         },
         precision: {
             title: "सटीक खेती",
@@ -965,6 +1285,8 @@ export const translations = {
             searchCity: "शहर...",
             locNotFound: "स्थान नहीं मिला।",
             searchFailed: "खोज विफल रही।",
+            defaultLoc: "फगवाड़ा, पंजाब",
+            issued: "जारी किया गया",
             weatherPortal: "IMD आधिकारिक मौसम पोर्टल",
             officialData: "भारतीय राज्यों और जिलों के लिए आधिकारिक डेटा",
             imdWarnings: "IMD चेतावनियाँ",
@@ -1001,7 +1323,19 @@ export const translations = {
             fertError: "उर्वरक गणना विफल रही।",
             networkError: "नेटवर्क त्रुटि।",
             validationError: "कृपया N, P और K मान दर्ज करें।",
-            reportAdvice: "वर्तमान मिट्टी के पोषक तत्वों की कमी को दूर करने के लिए {result} का उपयोग करें।"
+            reportAdvice: "वर्तमान मिट्टी के पोषक तत्वों की कमी को दूर करने के लिए {result} का उपयोग करें।",
+            adviceLabels: {
+                full: "पूर्ण सिंचाई",
+                skip: "छोड़ें",
+                light: "हल्की सिंचाई"
+            },
+            rotation: {
+                rice: { name: "धान", rec: "गेहूं, दलहन या सरसों", reason: "नाइट्रोजन बहाल करता है और कीट चक्रों को तोड़ता है।" },
+                wheat: { name: "गेहूं", rec: "दलहन या मक्का", reason: "दलहन नाइट्रोजन स्थिर करते हैं; मक्का विभिन्न मिट्टी क्षेत्रों का उपयोग करता है।" },
+                maize: { name: "मक्का", rec: "सोयाबीन या मूंगफली", reason: "दलहन मक्का द्वारा कम किए गए पोषक तत्वों की पूर्ति करते हैं।" },
+                cotton: { name: "कपास", rec: "गेहूं या ज्वार", reason: "मिट्टी की संरचना में सुधार और कीट चक्रों को तोड़ना।" },
+                sugarcane: { name: "गन्ना", rec: "रतून या दलहन", reason: "मिट्टी की दीर्घकालिक उर्वरता बनाए रखता है।" }
+            }
         },
         market: {
             title: "बाजार अंतर्दृष्टि",
@@ -1028,7 +1362,84 @@ export const translations = {
             expectedPrice: "अनुमानित भाव",
             projectionData: "कोई अनुमानित डेटा नहीं है",
             forecastDisclaimer: "*भविष्यवाणियां AI मॉडलिंग का उपयोग करके तैयार की जाती हैं और इनका उपयोग रणनीतिक मार्गदर्शन के रूप में किया जाना चाहिए, वित्तीय निश्चितता के रूप में नहीं।",
-            forecast: "पूर्वानुमान"
+            forecast: "पूर्वानुमान",
+            monthLabel: "महीना ",
+            update: "अपडेट"
+        },
+        auth: {
+            welcomeBack: "वापसी पर स्वागत है",
+            signInSubtitle: "अपने खाते में साइन इन करें",
+            emailPlaceholder: "ईमेल पता",
+            passwordPlaceholder: "पासवर्ड",
+            forgotPassword: "पासवर्ड भूल गए?",
+            signIn: "साइन इन करें",
+            noAccount: "खाता नहीं है?",
+            signUp: "साइन अप करें",
+            or: "या",
+            continueWithGoogle: "गूगल के साथ जारी रखें",
+            demoTitle: "ऐप समीक्षक या उत्सुक उपयोगकर्ता?",
+            demoBtn: "🧪 डेमो मोड पर स्विच करें",
+            selectAccount: "खाता चुनें",
+            chooseProfile: "चुनें कि किस प्रोफाइल को एक्सेस करना है",
+            accessDashboard: "{role} डैशबोर्ड एक्सेस करें",
+            cancel: "रद्द करें",
+            loginSuccess: "लॉगिन सफल रहा",
+            googleSuccess: "गूगल लॉगिन सफल रहा",
+            fillFields: "कृपया सभी फ़ील्ड भरें",
+            passMatch: "पासवर्ड मेल नहीं खाते",
+            regSuccess: "पंजीकरण सफल। ओटीपी के लिए अपना ईमेल जांचें।",
+            invalidCode: "अमान्य कोड या समाप्त हो गया",
+            emailVerified: "ईमेल सत्यापित!",
+            accExists: "खाता मौजूद है। भूमिका चुनने के लिए कृपया लॉगिन करें।",
+            googleFail: "गूगल साइन-इन विफल",
+            selectRoleFailed: "भूमिका चुनने में विफल",
+            demoToast: "डेमो क्रेडेंशियल ऑटो-फिल!",
+            createAccount: "खाता बनाएं",
+            joinFarmers: "हजारों स्मार्ट किसानों से जुड़ें",
+            fullNamePlaceholder: "पूरा नाम",
+            confirmPasswordPlaceholder: "पासवर्ड की पुष्टि करें",
+            alreadyAccount: "क्या आपके पास पहले से खाता है?",
+            verifyEmail: "ईमेल सत्यापित करें",
+            enterOtp: "{email} पर भेजा गया कोड दर्ज करें",
+            verifyCode: "कोड सत्यापित करें",
+            resetPassword: "पासवर्ड रीसेट करें",
+            verifyReset: "रीसेट सत्यापित करें",
+            enterEmailOtp: "रीसेट कोड प्राप्त करने के लिए अपना ईमेल दर्ज करें",
+            otpSent: "ओटीपी आपके ईमेल पर भेज दिया गया है!",
+            sendOtp: "ओटीपी भेजें",
+            resetSuccess: "पासवर्ड रीसेट सफल रहा!",
+            changeEmail: "ईमेल बदलें",
+            resendOtp: "ओटीपी पुनः भेजें",
+            newPasswordPlaceholder: "नया पासवर्ड",
+            otpPlaceholder: "6-अंकीय ओटीपी दर्ज करें"
+        },
+        profile: {
+            title: "मेरी प्रोफाइल",
+            subtitle: "अपना खाता और प्राथमिकताएं प्रबंधित करें",
+            editProfile: "प्रोफ़ाइल संपादित करें",
+            sectionActivity: "गतिविधि",
+            myActivity: "मेरा गतिविधि इतिहास",
+            sectionAccount: "खाता",
+            personalInfo: "व्यक्तिगत जानकारी",
+            securityPrivacy: "सुरक्षा और गोपनीयता",
+            sectionSupport: "सहायता",
+            faqPolicies: "एफएक्यू और नीतियां",
+            contactSupport: "सहायता से संपर्क करें",
+            logout: "लॉग आउट",
+            roleAdmin: "प्रशासक",
+            roleAgronomist: "कृषि विज्ञानी",
+            roleFarmer: "किसान",
+            updateSuccess: "प्रोफ़ाइल सफलतापूर्वक अपडेट की गई",
+            updateFailed: "अपडेट विफल रहा",
+            error: "कुछ गलत हो गया",
+            cancel: "रद्द करें",
+            saveChanges: "परिवर्तन सहेजें",
+            deletePhoto: "फोटो हटाएं",
+            removePhotoMsg: "अपनी प्रोफाइल फोटो हटाएं?",
+            remove: "हटाएं",
+            photoRemoved: "प्रोफ़ाइल फोटो हटा दी गई",
+            pickFailed: "छवि चुनने में विफल",
+            updateDetails: "अपने व्यक्तिगत विवरण अपडेट करें"
         }
     }
 };

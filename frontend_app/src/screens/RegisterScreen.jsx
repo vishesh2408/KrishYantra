@@ -9,6 +9,7 @@ import { Mail, Lock, User, ArrowLeft } from 'lucide-react-native';
 import InputField from '../components/common/InputField';
 import Button from '../components/common/Button';
 import AuthHeader from '../features/auth/components/AuthHeader';
+import { useLanguage } from '../context/LanguageContext';
 import tw from 'twrnc';
 
 const RegisterScreen = ({ navigation }) => {
@@ -22,15 +23,17 @@ const RegisterScreen = ({ navigation }) => {
     const { register, verifyEmail, loginWithGoogle } = useContext(AuthContext);
     const { colors, isDark } = useTheme();
     const { showToast } = useToast();
+    const { translations } = useLanguage();
+    const ta = translations?.auth || {};
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const handleRegister = useCallback(async () => {
         if (!name || !email || !password || !confirmPassword) {
-            showToast("Please fill in all fields", "error");
+            showToast(ta.fillFields || "Please fill in all fields", "error");
             return;
         }
         if (password !== confirmPassword) {
-            showToast("Passwords do not match", "error");
+            showToast(ta.passwordsMatch || "Passwords do not match", "error");
             return;
         }
         setIsSubmitting(true);
@@ -38,7 +41,7 @@ const RegisterScreen = ({ navigation }) => {
         setIsSubmitting(false);
 
         if (res.success) {
-            showToast("Registration successful. Check your email for OTP.", "success");
+            showToast(ta.regSuccess || "Registration successful. Check your email for OTP.", "success");
             setStep(1);
         } else {
             showToast(res.error, "error");
@@ -47,7 +50,7 @@ const RegisterScreen = ({ navigation }) => {
 
     const handleVerify = useCallback(async () => {
         if (!otp || otp.length !== 6) {
-            showToast("Please enter a valid 6-digit code", "error");
+            showToast(ta.verifyCode || "Please enter a valid 6-digit code", "error");
             return;
         }
         setIsSubmitting(true);
@@ -55,9 +58,9 @@ const RegisterScreen = ({ navigation }) => {
         setIsSubmitting(false);
 
         if (!res.success) {
-            showToast("Invalid code or expired", "error");
+            showToast(ta.invalidCode || "Invalid code or expired", "error");
         } else {
-            showToast("Email Verified!", "success");
+            showToast(ta.emailVerified || "Email Verified!", "success");
         }
     }, [otp, email, verifyEmail, showToast]);
 
@@ -73,10 +76,10 @@ const RegisterScreen = ({ navigation }) => {
                 setIsSubmitting(false);
 
                 if (res.selectionRequired) {
-                    showToast("Account exists. Please login to select role.", "info");
+                    showToast(ta.accExists || "Account exists. Please login to select role.", "info");
                     navigation.replace('Login');
                 } else if (res.success) {
-                    showToast("Google Login Successful", "success");
+                    showToast(ta.googleSuccess || "Google Login Successful", "success");
                     const role = res.user?.role;
                     if (role === 'admin') navigation.replace('Admin');
                     else if (role === 'agronomist') navigation.replace('Agronomist');
@@ -87,7 +90,7 @@ const RegisterScreen = ({ navigation }) => {
             }
         } catch (error) {
             if (error.code !== statusCodes.SIGN_IN_CANCELLED && error.code !== statusCodes.IN_PROGRESS) {
-                showToast("Google Sign-In Failed", "error");
+                showToast(ta.googleFail || "Google Sign-In Failed", "error");
             }
         }
     };
@@ -101,15 +104,15 @@ const RegisterScreen = ({ navigation }) => {
                     </TouchableOpacity>
 
                     <AuthHeader
-                        title="Verify Email"
-                        subtitle={`Enter code sent to ${email}`}
+                        title={ta.verifyEmail || "Verify Email"}
+                        subtitle={ta.enterOtp?.replace('{email}', email) || `Enter code sent to ${email}`}
                         icon={Mail}
                     />
 
                     <View style={tw`gap-0`}>
                         <InputField
                             icon={Lock}
-                            placeholder="CODE"
+                            placeholder={ta.verifyCode || "CODE"}
                             value={otp}
                             onChangeText={setOtp}
                             maxLength={6}
@@ -118,7 +121,7 @@ const RegisterScreen = ({ navigation }) => {
                         />
 
                         <Button
-                            title="Verify Code"
+                            title={ta.verifyCode || "Verify Code"}
                             onPress={handleVerify}
                             loading={isSubmitting}
                         />
@@ -132,22 +135,22 @@ const RegisterScreen = ({ navigation }) => {
         <SafeAreaView style={[tw`flex-1`, { backgroundColor: colors.background }]}>
             <ScrollView contentContainerStyle={tw`flex-grow justify-center p-6`} showsVerticalScrollIndicator={false}>
                 <AuthHeader
-                    title="Create Account"
-                    subtitle="Join thousands of smart farmers"
+                    title={ta.createAccount || "Create Account"}
+                    subtitle={ta.joinFarmers || "Join thousands of smart farmers"}
                     icon={User}
                 />
 
                 <View style={tw`gap-0`}>
                     <InputField
                         icon={User}
-                        placeholder="Full Name"
+                        placeholder={ta.fullNamePlaceholder || "Full Name"}
                         value={name}
                         onChangeText={setName}
                     />
 
                     <InputField
                         icon={Mail}
-                        placeholder="Email address"
+                        placeholder={ta.emailPlaceholder || "Email address"}
                         value={email}
                         onChangeText={setEmail}
                         keyboardType="email-address"
@@ -156,7 +159,7 @@ const RegisterScreen = ({ navigation }) => {
 
                     <InputField
                         icon={Lock}
-                        placeholder="Password"
+                        placeholder={ta.passwordPlaceholder || "Password"}
                         value={password}
                         onChangeText={setPassword}
                         secureTextEntry
@@ -164,27 +167,27 @@ const RegisterScreen = ({ navigation }) => {
 
                     <InputField
                         icon={Lock}
-                        placeholder="Confirm Password"
+                        placeholder={ta.confirmPasswordPlaceholder || "Confirm Password"}
                         value={confirmPassword}
                         onChangeText={setConfirmPassword}
                         secureTextEntry
                     />
 
                     <Button
-                        title="Sign Up"
+                        title={ta.signUp || "Sign Up"}
                         onPress={handleRegister}
                         loading={isSubmitting}
                     />
 
                     <TouchableOpacity onPress={() => navigation.navigate('Login')}>
                         <Text style={[tw`text-center mt-4 font-semibold`, { color: colors.textSecondary }]}>
-                            Already have an account? <Text style={[tw`font-black`, { color: colors.primary }]}>Sign in</Text>
+                            {ta.alreadyAccount || "Already have an account?"} <Text style={[tw`font-black`, { color: colors.signIn || "Sign in" }]}>{ta.signIn || "Sign in"}</Text>
                         </Text>
                     </TouchableOpacity>
 
                     <View style={tw`flex-row items-center my-8`}>
                         <View style={[tw`flex-1 h-px`, { backgroundColor: colors.border }]} />
-                        <Text style={[tw`mx-5 text-xs font-black`, { color: colors.textSecondary }]}>OR</Text>
+                        <Text style={[tw`mx-5 text-xs font-black`, { color: colors.textSecondary }]}>{ta.or || "OR"}</Text>
                         <View style={[tw`flex-1 h-px`, { backgroundColor: colors.border }]} />
                     </View>
 
@@ -192,7 +195,7 @@ const RegisterScreen = ({ navigation }) => {
                         style={[tw`flex-row items-center justify-center p-4.5 border rounded-2xl mb-4`, { backgroundColor: colors.surface, borderColor: colors.border }]}
                         onPress={handleGoogleLogin}
                     >
-                        <Text style={[tw`text-base font-extrabold`, { color: colors.text }]}>Sign up with Google</Text>
+                        <Text style={[tw`text-base font-extrabold`, { color: colors.text }]}>{ta.continueWithGoogle || "Sign up with Google"}</Text>
                     </TouchableOpacity>
                 </View>
             </ScrollView>

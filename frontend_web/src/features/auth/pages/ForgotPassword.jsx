@@ -6,8 +6,11 @@ import Button from '../../../components/common/Button';
 import Input from '../../../components/common/Input';
 import { Mail, ArrowLeft, Key, Lock } from 'lucide-react';
 import { useToast } from '../../../context/ToastContext';
+import { useLanguage } from '../../../context/LanguageContext';
 
 const ForgotPassword = () => {
+    const { translations } = useLanguage();
+    const t = translations?.auth || {};
     const [email, setEmail] = useState('');
     const [otp, setOtp] = useState('');
     const [password, setPassword] = useState('');
@@ -25,7 +28,7 @@ const ForgotPassword = () => {
         const res = await forgotPassword(email);
         setIsSubmitting(false);
         if (res.success) {
-            setMessage('OTP sent to your email.');
+            setMessage(t.otpSent || 'OTP sent to your email.');
             setStep(2);
         }
     };
@@ -36,7 +39,7 @@ const ForgotPassword = () => {
         const res = await resetPassword(email, otp, password);
         setIsSubmitting(false);
         if (res.success) {
-            showToast('Password reset successful! Logging you in...', 'success');
+            showToast(t.passwordResetSuccess || 'Password reset successful! Logging you in...', 'success');
             navigate('/dashboard');
         }
     };
@@ -50,10 +53,10 @@ const ForgotPassword = () => {
                             <Mail className="text-emerald-600" size={24} />
                         </div>
                         <h2 className="mt-2 text-center text-3xl font-extrabold text-slate-900">
-                            {step === 1 ? 'Reset Password' : 'Enter OTP'}
+                            {step === 1 ? (t.resetPassword || 'Reset Password') : (t.enterOtp || 'Enter OTP')}
                         </h2>
                         <p className="mt-2 text-center text-sm text-slate-500">
-                            {step === 1 ? 'Enter your email to receive a One-Time Password (OTP).' : 'Check your email for the OTP and set a new password.'}
+                            {step === 1 ? (t.resetPassDesc || 'Enter your email to receive a One-Time Password (OTP).') : (t.enterOtpDesc || 'Check your email for the OTP and set a new password.')}
                         </p>
                     </div>
 
@@ -75,7 +78,7 @@ const ForgotPassword = () => {
                                     id="email"
                                     type="email"
                                     required
-                                    placeholder="Email address"
+                                    placeholder={t.email || "Email address"}
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
                                     icon={Mail}
@@ -83,7 +86,7 @@ const ForgotPassword = () => {
                             </div>
 
                             <Button type="submit" isLoading={isSubmitting} size="lg">
-                                Send OTP
+                                {t.sendOtpBtn || "Send OTP"}
                             </Button>
                         </form>
                     ) : (
@@ -93,7 +96,7 @@ const ForgotPassword = () => {
                                     id="otp"
                                     type="text"
                                     required
-                                    placeholder="Enter 6-digit OTP"
+                                    placeholder={t.enterOtpPlaceholder || "Enter 6-digit OTP"}
                                     value={otp}
                                     onChange={(e) => setOtp(e.target.value)}
                                     icon={Key}
@@ -102,7 +105,7 @@ const ForgotPassword = () => {
                                     id="password"
                                     type="password"
                                     required
-                                    placeholder="New Password"
+                                    placeholder={t.newPassword || "New Password"}
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
                                     icon={Lock}
@@ -111,7 +114,7 @@ const ForgotPassword = () => {
                             </div>
 
                             <Button type="submit" isLoading={isSubmitting} size="lg">
-                                Reset Password
+                                {t.resetPasswordBtn || "Reset Password"}
                             </Button>
 
                             <button
@@ -119,7 +122,7 @@ const ForgotPassword = () => {
                                 onClick={() => setStep(1)}
                                 className="w-full text-center text-sm text-emerald-600 hover:text-emerald-500 mt-2"
                             >
-                                Resend OTP / Change Email
+                                {t.resendOtp || "Resend OTP / Change Email"}
                             </button>
                         </form>
                     )}
@@ -127,7 +130,7 @@ const ForgotPassword = () => {
                     <div className="flex items-center justify-center mt-6">
                         <Link to="/login" className="flex items-center text-sm font-medium text-emerald-600 hover:text-emerald-500">
                             <ArrowLeft className="mr-2 h-4 w-4" />
-                            Back to Login
+                            {t.backToLogin || "Back to Login"}
                         </Link>
                     </div>
                 </div>

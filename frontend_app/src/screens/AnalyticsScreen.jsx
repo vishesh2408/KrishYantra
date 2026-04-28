@@ -57,6 +57,18 @@ const StatCard = ({ icon, label, value, color, themeColors }) => (
     </View>
 );
 
+const TwoToneTitle = ({ title, style, accentColor = '#059669' }) => {
+    const words = title.split(' ');
+    if (words.length < 2) return <Text style={style}>{title}</Text>;
+    const firstPart = words.slice(0, -1).join(' ');
+    const lastWord = words[words.length - 1];
+    return (
+        <Text style={style}>
+            {firstPart} <Text style={{ color: accentColor }}>{lastWord}</Text>
+        </Text>
+    );
+};
+
 // ================
 // CHART SECTION CARD
 // ================
@@ -65,7 +77,7 @@ const ChartCard = ({ title, subtitle, icon, children, themeColors }) => (
         <View style={[styles.chartCardHeader, { borderBottomColor: themeColors.border }]}>
             <View style={[styles.chartIconBox, { backgroundColor: themeColors.inputBg }]}>{icon}</View>
             <View style={{ flex: 1 }}>
-                <Text style={[styles.chartTitle, { color: themeColors.text }]}>{title}</Text>
+                <TwoToneTitle title={title} style={[styles.chartTitle, { color: themeColors.text }]} />
                 {subtitle && <Text style={[styles.chartSubtitle, { color: themeColors.textSecondary }]}>{subtitle}</Text>}
             </View>
         </View>
@@ -182,7 +194,7 @@ const AnalyticsScreen = ({ navigation }) => {
 
         const diseaseMap = {};
         diseaseRecords.forEach(d => {
-            const name = d.diseaseName || 'Healthy';
+            const name = d.diseaseName || t.stats?.healthy || 'Healthy';
             diseaseMap[name] = (diseaseMap[name] || 0) + 1;
         });
         const topDisease = Object.entries(diseaseMap).sort((a,b) => b[1]-a[1])[0]?.[0] || '--';
@@ -256,7 +268,7 @@ const AnalyticsScreen = ({ navigation }) => {
         if (!yieldRecords.length) return null;
         const counts = {};
         yieldRecords.forEach(r => {
-            const crop = r.crop || r.cropType || 'Other';
+            const crop = r.crop || r.cropType || t.stats?.other || 'Other';
             counts[crop] = (counts[crop] || 0) + 1;
         });
         const colorsLib = ['#10B981', '#3B82F6', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899'];
@@ -269,14 +281,14 @@ const AnalyticsScreen = ({ navigation }) => {
         if (!yieldRecords.length) return null;
         const seasonYields = {};
         yieldRecords.forEach(r => {
-            const season = r.season || 'Other';
+            const season = r.season || t.stats?.other || 'Other';
             if (!seasonYields[season]) seasonYields[season] = [];
             seasonYields[season].push(r.predictedYield || 0);
         });
         const seasons = Object.keys(seasonYields);
         if (!seasons.length) return null;
         return {
-            labels: seasons.map(s => s.slice(0, 6)),
+            labels: seasons.map(s => t.stats?.[s.toLowerCase()] || s.slice(0, 6)),
             datasets: [{ data: seasons.map(s => +(seasonYields[s].reduce((a, b) => a + b, 0) / seasonYields[s].length).toFixed(1)) }],
         };
     }, [yieldRecords]);
@@ -338,7 +350,7 @@ const AnalyticsScreen = ({ navigation }) => {
         return {
             labels: sorted.map((_, i) => `T${i + 1}`),
             datasets: [{ data: sorted.map(r => r.nitrogen || 0), color: (o = 1) => `rgba(99, 102, 241, ${o})`, strokeWidth: 2 }],
-            legend: ['Nitrogen Level']
+            legend: [t.stats?.n || 'Nitrogen Level']
         };
     }, [fertilizerRecords]);
 
@@ -364,7 +376,7 @@ const AnalyticsScreen = ({ navigation }) => {
         return {
             labels: sorted.map((_, i) => `S${i + 1}`),
             datasets: [{ data: sorted.map(r => (r.confidence || 0) * 100), color: (o = 1) => `rgba(244, 63, 94, ${o})`, strokeWidth: 2 }],
-            legend: ['Confidence %']
+            legend: [t.charts?.confidenceAccuracy || 'Accuracy %']
         };
     }, [diseaseRecords]);
 
@@ -372,7 +384,7 @@ const AnalyticsScreen = ({ navigation }) => {
         if (!diseaseRecords.length) return null;
         const counts = {};
         diseaseRecords.forEach(r => {
-            const name = r.diseaseName || 'Healthy';
+            const name = r.diseaseName || t.stats?.healthy || 'Healthy';
             counts[name] = (counts[name] || 0) + 1;
         });
         const colorsLib = ['#F43F5E', '#F59E0B', '#3B82F6', '#10B981', '#8B5CF6'];
@@ -392,7 +404,7 @@ const AnalyticsScreen = ({ navigation }) => {
                     <ChevronLeft size={22} color={colors.text} />
                 </TouchableOpacity>
                 <View style={{ flex: 1 }}>
-                    <Text style={[styles.headerTitle, { color: colors.text }]}>{t.title || 'Analytics & Insights'}</Text>
+                    <TwoToneTitle title={t.title || 'Analytics & Insights'} style={[styles.headerTitle, { color: colors.text }]} />
                     <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>{t.subtitle || 'Weather, Yield & Soil Charts'}</Text>
                 </View>
                 <TouchableOpacity onPress={onRefresh} style={[styles.refreshBtn, { backgroundColor: isDark ? '#064E3B' : '#ECFDF5' }]}>
@@ -565,7 +577,7 @@ const AnalyticsScreen = ({ navigation }) => {
                                 )}
                             </ChartCard>
 
-                            <ChartCard title="Recommended Crops" subtitle="Most recommended from analysis" icon={<Leaf size={18} color="#EC4899" />} themeColors={colors}>
+                            <ChartCard title={t.charts?.recCrops || "Recommended Crops"} subtitle={t.charts?.recCropsSub || "Most recommended from analysis"} icon={<Leaf size={18} color="#EC4899" />} themeColors={colors}>
                                 {cropRecPieData ? (
                                     <PieChart 
                                         data={cropRecPieData} 
@@ -587,7 +599,7 @@ const AnalyticsScreen = ({ navigation }) => {
                     {/* ======== FERTILIZER TAB ======== */}
                     {activeTab === 'fertilizer' && (
                         <View>
-                            <ChartCard title="Nitrogen History" subtitle="Sent nutrient levels" icon={<Zap size={18} color="#6366F1" />} themeColors={colors}>
+                            <ChartCard title={t.charts?.fertHistory || "Nitrogen History"} subtitle={t.charts?.fertSub || "Recent nutrient levels"} icon={<Zap size={18} color="#6366F1" />} themeColors={colors}>
                                 {fertTimelineData ? (
                                     <BarChart
                                         data={fertTimelineData}
@@ -598,11 +610,11 @@ const AnalyticsScreen = ({ navigation }) => {
                                         showValuesOnTopOfBars
                                     />
                                 ) : (
-                                    <EmptyState icon={<Zap size={24} color={colors.textSecondary} />} title="No Fertilizer Data" desc="Predict fertilizer to see nutritional history." themeColors={colors} />
+                                    <EmptyState icon={<Zap size={24} color={colors.textSecondary} />} title={t.empty?.noFert || "No Fertilizer Data"} desc={t.empty?.fertAction || "Predict fertilizer to see nutritional history."} themeColors={colors} />
                                 )}
                             </ChartCard>
 
-                            <ChartCard title="Common Support" subtitle="Top fertilizers recommended" icon={<Layers size={18} color="#10B981" />} themeColors={colors}>
+                            <ChartCard title={t.charts?.commonSupport || "Common Support"} subtitle={t.charts?.supportSub || "Top fertilizers recommended"} icon={<Layers size={18} color="#10B981" />} themeColors={colors}>
                                 {fertDistPieData ? (
                                     <PieChart 
                                         data={fertDistPieData} 
@@ -615,7 +627,7 @@ const AnalyticsScreen = ({ navigation }) => {
                                         center={[10, 0]} 
                                     />
                                 ) : (
-                                    <EmptyState icon={<Layers size={24} color={colors.textSecondary} />} title="No Distribution Data" desc="Use Fertilizer Advisor to see trends." themeColors={colors} />
+                                    <EmptyState icon={<Layers size={24} color={colors.textSecondary} />} title={t.empty?.noDist || "No Distribution Data"} desc={t.empty?.distAction || "Use Fertilizer Advisor to see trends."} themeColors={colors} />
                                 )}
                             </ChartCard>
                         </View>
@@ -624,7 +636,7 @@ const AnalyticsScreen = ({ navigation }) => {
                     {/* ======== DISEASE TAB ======== */}
                     {activeTab === 'disease' && (
                         <View>
-                            <ChartCard title="Detection Accuracy" subtitle="Historical confidence levels %" icon={<Activity size={18} color="#F43F5E" />} themeColors={colors}>
+                            <ChartCard title={t.charts?.detectionAccuracy || "Detection Accuracy"} subtitle={t.charts?.accuracySub || "Historical confidence levels %"} icon={<Activity size={18} color="#F43F5E" />} themeColors={colors}>
                                 {diseaseConfidenceData ? (
                                     <LineChart
                                         data={diseaseConfidenceData}
@@ -635,11 +647,11 @@ const AnalyticsScreen = ({ navigation }) => {
                                         style={styles.chartStyle}
                                     />
                                 ) : (
-                                    <EmptyState icon={<Activity size={24} color={colors.textSecondary} />} title="No Confidence Data" desc="Scan crops to track diagnostic accuracy." themeColors={colors} />
+                                    <EmptyState icon={<Activity size={24} color={colors.textSecondary} />} title={t.empty?.noConfidence || "No Confidence Data"} desc={t.empty?.confidenceAction || "Scan crops to track diagnostic accuracy."} themeColors={colors} />
                                 )}
                             </ChartCard>
 
-                            <ChartCard title="Pathology Breakdown" subtitle="Distribution of detected diseases" icon={<Sprout size={18} color="#F59E0B" />} themeColors={colors}>
+                            <ChartCard title={t.charts?.pathologyBreakdown || "Pathology Breakdown"} subtitle={t.charts?.pathologySub || "Distribution of detected diseases"} icon={<Sprout size={18} color="#F59E0B" />} themeColors={colors}>
                                 {diseasePrevPieData ? (
                                     <PieChart 
                                         data={diseasePrevPieData} 
@@ -652,7 +664,7 @@ const AnalyticsScreen = ({ navigation }) => {
                                         center={[10, 0]} 
                                     />
                                 ) : (
-                                    <EmptyState icon={<Sprout size={24} color={colors.textSecondary} />} title="No Disease History" desc="Monitor crop health to see prevalence stats." themeColors={colors} />
+                                    <EmptyState icon={<Sprout size={24} color={colors.textSecondary} />} title={t.empty?.noPathology || "No Disease History"} desc={t.empty?.pathologyAction || "Monitor crop health to see prevalence stats."} themeColors={colors} />
                                 )}
                             </ChartCard>
                         </View>
@@ -675,11 +687,11 @@ const styles = StyleSheet.create({
     scrollContent: { padding: 16 },
     loaderBox: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12 },
     loaderText: { fontSize: 14, fontWeight: '600' },
-    statsGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, marginBottom: 20 },
-    statCard: { borderRadius: 16, paddingVertical: 10, paddingHorizontal: 6, width: (SCREEN_WIDTH - 44) / 3, borderLeftWidth: 3, shadowColor: '#000', shadowOpacity: 0.03, shadowOffset: { width: 0, height: 2 }, shadowRadius: 8, elevation: 1, alignItems: 'center', borderWidth: 1 },
-    statIconBox: { width: 24, height: 24, borderRadius: 7, justifyContent: 'center', alignItems: 'center', marginBottom: 5 },
-    statValue: { fontSize: 13, fontWeight: '800', textAlign: 'center' },
-    statLabel: { fontSize: 8, fontWeight: '700', marginTop: 1, textAlign: 'center', opacity: 0.8 },
+    statsGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start', gap: 7, marginBottom: 20 },
+    statCard: { borderRadius: 16, paddingVertical: 10, paddingHorizontal: 4, width: (SCREEN_WIDTH - 48) / 3, borderLeftWidth: 3, shadowColor: '#000', shadowOpacity: 0.03, shadowOffset: { width: 0, height: 2 }, shadowRadius: 8, elevation: 1, alignItems: 'center', borderWidth: 1 },
+    statIconBox: { width: 22, height: 22, borderRadius: 7, justifyContent: 'center', alignItems: 'center', marginBottom: 5 },
+    statValue: { fontSize: 12, fontWeight: '800', textAlign: 'center' },
+    statLabel: { fontSize: 7.5, fontWeight: '700', marginTop: 1, textAlign: 'center', opacity: 0.8 },
     tabScroll: { marginBottom: 16, marginHorizontal: -16, paddingHorizontal: 16 },
     tabRow: { flexDirection: 'row', gap: 6, paddingRight: 32 },
     tabButton: { minWidth: 65, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3, paddingVertical: 7, paddingHorizontal: 6, borderRadius: 12, borderWidth: 1 },

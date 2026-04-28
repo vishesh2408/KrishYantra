@@ -8,7 +8,7 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
 
     if (loading) {
         return (
-            <div className="flex flex-col justify-center items-center h-screen bg-slate-50">
+            <div className="flex flex-col justify-center items-center h-screen bg-white/20 backdrop-blur-xl">
                 <RadarLoader />
             </div>
         );

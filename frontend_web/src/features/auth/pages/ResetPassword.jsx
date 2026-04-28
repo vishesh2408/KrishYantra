@@ -5,8 +5,11 @@ import Button from '../../../components/common/Button';
 import Input from '../../../components/common/Input';
 import { Lock } from 'lucide-react';
 import { useToast } from '../../../context/ToastContext';
+import { useLanguage } from '../../../context/LanguageContext';
 
 const ResetPassword = () => {
+    const { translations } = useLanguage();
+    const t = translations?.auth || {};
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const { resettoken } = useParams();
@@ -18,7 +21,7 @@ const ResetPassword = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (password !== confirmPassword) {
-            showToast("Passwords don't match", 'error');
+            showToast(t.passwordsNotMatch || "Passwords don't match", 'error');
             return;
         }
         setIsSubmitting(true);
@@ -34,7 +37,7 @@ const ResetPassword = () => {
             <div className="max-w-md w-full space-y-8 bg-[#1e293b] p-10 rounded-xl shadow-2xl border border-slate-700">
                 <div>
                     <h2 className="mt-6 text-center text-3xl font-extrabold text-white">
-                        Set New Password
+                        {t.setNewPassword || "Set New Password"}
                     </h2>
                 </div>
                 <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
@@ -49,7 +52,7 @@ const ResetPassword = () => {
                             name="password"
                             type="password"
                             required
-                            placeholder="New Password"
+                            placeholder={t.newPassword || "New Password"}
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             icon={Lock}
@@ -60,7 +63,7 @@ const ResetPassword = () => {
                             name="confirm-password"
                             type="password"
                             required
-                            placeholder="Confirm New Password"
+                            placeholder={t.confirmPassword || "Confirm New Password"}
                             value={confirmPassword}
                             onChange={(e) => setConfirmPassword(e.target.value)}
                             icon={Lock}
@@ -74,7 +77,7 @@ const ResetPassword = () => {
                             isLoading={isSubmitting}
                             className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-emerald-600 hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500"
                         >
-                            Reset Password
+                            {t.resetPasswordBtn || "Reset Password"}
                         </Button>
                     </div>
                 </form>

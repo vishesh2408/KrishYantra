@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Database, Cpu, HardDrive, RefreshCw, Share2, Shield } from 'lucide-react';
+import { Database, Cpu, HardDrive, RefreshCw, Share2, Shield, Leaf } from 'lucide-react';
 import { getLegalContent } from '../../services/legalService';
 import { useTheme } from '../../context/ThemeContext';
 
@@ -58,14 +58,14 @@ const DataSafety = () => {
     const complianceSection = policy.content?.sections?.find(s => s.title.includes('Compliance'));
 
     return (
-        <div className={`min-h-screen pt-16 pb-12 font-sans selection:bg-emerald-500/30 ${isDark ? 'bg-[#0f172a]' : 'bg-slate-50'}`}>
+        <div className={`min-h-screen pt-24 pb-12 font-sans selection:bg-emerald-500/30 ${isDark ? 'bg-[#0f172a]' : 'bg-slate-50'}`}>
             <div className="max-w-5xl mx-auto px-6 lg:px-8">
                 {/* Hero Header */}
                 <div className={`${isDark ? 'bg-[#1e293b]/50 border-slate-800 shadow-2xl' : 'bg-white border-slate-100 shadow-sm'} border rounded-[2.5rem] p-6 md:p-10 mb-8 text-center relative overflow-hidden group`}>
                     <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-emerald-500/5 to-transparent pointer-events-none" />
                     <div className="relative z-10">
                         <div className={`w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-8 shadow-xl transition-transform group-hover:scale-110 ${isDark ? 'bg-white' : 'bg-emerald-600'}`}>
-                            <Database size={32} className={`${isDark ? 'text-[#0f172a]' : 'text-white'}`} />
+                            <Leaf size={32} className={`${isDark ? 'text-[#0f172a]' : 'text-white'}`} />
                         </div>
                         <h1 className={`text-5xl font-black mb-6 tracking-tight ${isDark ? 'text-white' : 'text-slate-800'}`}>{policy.title}</h1>
                         <p className={`max-w-2xl mx-auto text-lg leading-relaxed font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
@@ -167,7 +167,7 @@ const DataSafety = () => {
                                     </div>
                                 </div>
                                 <div className={`w-40 h-40 rounded-[2.5rem] flex items-center justify-center shadow-2xl transition-transform group-hover:rotate-6 ${isDark ? 'bg-slate-900' : 'bg-white'}`}>
-                                    <Shield size={80} className={`${isDark ? 'text-white' : 'text-emerald-600'}`} />
+                                    <Leaf size={80} className={`${isDark ? 'text-white' : 'text-emerald-600'}`} />
                                 </div>
                             </div>
                         </div>

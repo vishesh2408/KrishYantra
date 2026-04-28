@@ -6,7 +6,8 @@ import Card from '../../../components/ui/Card';
 import { useLanguage } from '../../../context/LanguageContext';
 import { generateReport } from '../../../utils/pdfUtils';
 import PdfReportCard from './PdfReportCard';
-import { Download } from 'lucide-react';
+import { Download, MapPin } from 'lucide-react';
+import plotService from '../../../services/plotService';
 
 const DiseaseDetectionForm = () => {
     const { translations } = useLanguage();
@@ -18,6 +19,50 @@ const DiseaseDetectionForm = () => {
     const [result, setResult] = useState(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
+    const [plots, setPlots] = useState([]);
+    const [selectedPlot, setSelectedPlot] = useState('');
+
+    React.useEffect(() => {
+        const fetchPlots = async () => {
+            try {
+                const res = await plotService.getPlots();
+                setPlots(res.data.data);
+            } catch (err) {
+                console.error("Failed to load plots", err);
+            }
+        };
+        fetchPlots();
+    }, []);
+
+    const handlePlotChange = (e) => {
+        const plotId = e.target.value;
+        setSelectedPlot(plotId);
+        setResult(null);
+
+        if (plotId) {
+            const plot = plots.find(p => p._id === plotId);
+            if (plot && plot.disease?.image) {
+                // Convert base64 to File
+                const base64Str = plot.disease.image;
+                const arr = base64Str.split(',');
+                const mime = arr[0].match(/:(.*?);/)[1];
+                const bstr = atob(arr[1]);
+                let n = bstr.length;
+                const u8arr = new Uint8Array(n);
+                while (n--) {
+                    u8arr[n] = bstr.charCodeAt(n);
+                }
+                const blob = new Blob([u8arr], { type: mime });
+                const fileObj = new File([blob], "plot_specimen.jpg", { type: mime });
+                
+                setFile(fileObj);
+                setPreview(base64Str);
+            }
+        } else {
+            setFile(null);
+            setPreview(null);
+        }
+    };
 
     const handleFileChange = (e) => {
         const selected = e.target.files[0];
@@ -32,7 +77,7 @@ const DiseaseDetectionForm = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!file) {
-            setError("Please upload an image first.");
+            setError(t?.errorPicker || "Please upload an image first.");
             return;
         }
 
@@ -62,6 +107,26 @@ const DiseaseDetectionForm = () => {
             <h2 className="text-xl font-black mb-3 text-slate-800">
                 {t?.title?.split(' ')[0]} <span className="text-emerald-600">{t?.title?.split(' ').slice(1).join(' ')}</span>
             </h2>
+
+            <div className="mb-4 bg-emerald-50/50 p-3 rounded-xl border border-emerald-100">
+                <label className="block text-[10px] font-black text-emerald-600 mb-1 uppercase tracking-[0.2em]">{t?.sourceLabel || "DISEASE ANALYSIS SOURCE"}</label>
+                <div className="relative">
+                    <select
+                        value={selectedPlot}
+                        onChange={handlePlotChange}
+                        className="w-full bg-white border border-slate-300 rounded-xl p-2.5 pl-10 text-slate-700 font-bold focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all appearance-none text-sm"
+                    >
+                        <option value="">{t?.uploadText?.split(' ')[0] === 'Click' ? 'Upload New Image' : 'नई छवि अपलोड करें'}</option>
+                        {plots.map(plot => (
+                            <option key={plot._id} value={plot._id}>{plot.name} ({plot.area} HA)</option>
+                        ))}
+                    </select>
+                    <div className="absolute left-3 top-1/2 -translate-y-1/2 text-emerald-600">
+                        <MapPin size={16} />
+                    </div>
+                </div>
+            </div>
+
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
 
                 <div className="flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-lg p-4 bg-gray-50 hover:bg-gray-100 transition cursor-pointer relative min-h-[160px]">

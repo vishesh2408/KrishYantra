@@ -6,7 +6,7 @@ const SettingsContext = createContext();
 
 const DEFAULT_SETTINGS = {
     // Location
-    defaultLocation: { lat: 28.61, lon: 77.20, name: 'New Delhi, India' },
+    defaultLocation: { lat: 31.226, lon: 75.772, name: 'Phagwara, India' },
     autoDetectLocation: true,
 
     // Security

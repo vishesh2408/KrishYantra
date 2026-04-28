@@ -43,19 +43,14 @@ const PrecisionFarming = () => {
     const { translations, language } = useLanguage();
     const t = translations?.precision;
     const { showToast } = useToast();
-    const { downloadReport } = usePdf();
+    const pdfContext = usePdf();
+    const downloadReport = pdfContext ? pdfContext.downloadReport : () => console.warn("PDF Context not available");
 
     // Multilingual Rotation logic (Dynamic data mapped to translations if possible, but keeping logic here for now)
-    const rotationMap = useMemo(() => ({
-        'Rice': { rec: language === 'hi' ? 'गेहूं, दलहन या सरसों' : 'Wheat, Pulses, or Mustard', reason: language === 'hi' ? 'धान के खेतों में सामान्य कीट चक्रों को तोड़ता है और नाइट्रोजन बहाल करता है।' : 'Restores nitrogen and breaks pest cycles common in paddy fields.' },
-        'Wheat': { rec: language === 'hi' ? 'दलहन (मूंग/उड़द) या मक्का' : 'Legumes (Moong/Urad) or Maize', reason: language === 'hi' ? 'फलीदार पौधे नाइट्रोजन स्थिर करते हैं; मक्का विभिन्न मिट्टी क्षेत्रों का उपयोग करता है।' : 'Legumes fix nitrogen; Maize utilizes different soil zones.' },
-        'Maize': { rec: language === 'hi' ? 'सोयाबीन या मूंगफली' : 'Soybean or Groundnut', reason: language === 'hi' ? 'मक्का जैसे भारी पोषक तत्व लेने वाली फसलों द्वारा कम किए गए पोषक तत्वों को फलियां फिर से भर देती हैं।' : 'Legumes replenish nutrients depleted by heavy feeders like Maize.' },
-        'Cotton': { rec: language === 'hi' ? 'गेहूं या ज्वार' : 'Wheat or Sorghum', reason: language === 'hi' ? 'जड़ के कीड़ों के चक्र को तोड़ें और मिट्टी की संरचना में सुधार करें।' : 'Break root maggot cycles and improve soil structure.' },
-        'Sugarcane': { rec: language === 'hi' ? 'रतून या फलियां' : 'Ratoon or Legumes', reason: language === 'hi' ? 'फलियों के साथ अंतर-फसल मिट्टी की उर्वरता बनाए रखती है।' : 'Intercropping with legumes maintains soil fertility.' }
-    }), [language]);
+    const rotationMap = useMemo(() => t?.rotationData || {}, [t]);
 
     const [weatherData, setWeatherData] = useState(null); 
-    const [locationName, setLocationName] = useState(language === 'hi' ? 'स्थान का पता लगा रहे हैं...' : 'Detecting Location...');
+    const [locationName, setLocationName] = useState(t?.advice?.detecting || "Detecting Location...");
     const [selectedPrevCrop, setSelectedPrevCrop] = useState('');
 
     const [selectedImdState, setSelectedImdState] = useState('7'); 
@@ -82,11 +77,12 @@ const PrecisionFarming = () => {
                             setWeatherData(data);
 
                             try {
-                                const geoRes = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=${language}`);
+                                const GEO_REVERSE_URL = import.meta.env.VITE_GEO_REVERSE_API_URL || 'https://api.bigdatacloud.net/data/reverse-geocode-client';
+                                const geoRes = await fetch(`${GEO_REVERSE_URL}?latitude=${latitude}&longitude=${longitude}&localityLanguage=${language}`);
                                 const geoData = await geoRes.json();
-                                setLocationName(`${geoData.city || geoData.locality || (language === 'hi' ? 'आपका स्थान' : 'your location')}, ${geoData.countryCode}`);
+                                setLocationName(`${geoData.city || geoData.locality || t?.advice?.yourLocation || 'your location'}, ${geoData.countryCode}`);
                             } catch (e) {
-                                setLocationName(language === 'hi' ? 'आपका स्थान' : 'Your Location');
+                                setLocationName(t?.advice?.yourLocation || 'Your Location');
                             }
                         } catch (err) {
                             console.error("Weather fetch failed", err);
@@ -94,15 +90,15 @@ const PrecisionFarming = () => {
                     },
                     async (error) => {
                         console.warn("Geolocation access denied. Using default.", error);
-                        const data = await weatherService.getCurrentWeather(28.61, 77.20);
+                        const data = await weatherService.getCurrentWeather(31.226, 75.772);
                         setWeatherData(data);
-                        setLocationName("New Delhi, IN");
+                        setLocationName("Phagwara, IN");
                     }
                 );
             } else {
-                const data = await weatherService.getCurrentWeather(28.61, 77.20);
+                const data = await weatherService.getCurrentWeather(31.226, 75.772);
                 setWeatherData(data);
-                setLocationName("New Delhi, IN");
+                setLocationName("Phagwara, IN");
             }
         };
         init();
@@ -122,7 +118,7 @@ const PrecisionFarming = () => {
                 setSearchQuery('');
             }
         } catch (error) {
-            showToast(language === 'hi' ? "स्थान नहीं मिला। कृपया दूसरा शहर आजमाएं।" : "Location not found. Please try another city.", 'error');
+            showToast(t?.advice?.locationNotFound || "Location not found. Please try another city.", 'error');
         }
     }, [searchQuery, language, showToast]);
 
@@ -134,30 +130,43 @@ const PrecisionFarming = () => {
         const { n, p, k } = calcValues;
         if (!n || !p || !k) return;
 
-        let rec = language === 'hi' ? "मिट्टी स्वस्थ लग रही है। वर्तमान प्रथाओं को बनाए रखें।" : "Soil seems healthy. Maintain current practices.";
-        if (n < 50) rec = language === 'hi' ? "नाइट्रोजन कम है। 100 किलोग्राम/हेक्टेयर की दर से यूरिया (46% N) लगाने की सलाह दी जाती है।" : "Nitrogen is low. Recommend applying Urea (46% N) at 100 kg/ha.";
-        else if (p < 30) rec = language === 'hi' ? "फॉस्फोरस कम है। 50 किलोग्राम/हेक्टेयर की दर से डीएपी (डाई-अमोनियम फॉस्फेट) लगाएं।" : "Phosphorus is low. Apply DAP (Di-ammonium Phosphate) at 50 kg/ha.";
-        else if (k < 30) rec = language === 'hi' ? "पोटेशियम कम है। 60 किलोग्राम/हेक्टेयर की दर से एमओपी (म्यूरेट ऑफ पोटाश) लगाएं।" : "Potassium is low. Apply MOP (Muriate of Potash) at 60 kg/ha.";
+        let rec = t?.advice?.healthy || "Soil seems healthy. Maintain current practices.";
+        if (n < 50) rec = t?.advice?.lowN || "Nitrogen is low. Recommend applying Urea (46% N) at 100 kg/ha.";
+        else if (p < 30) rec = t?.advice?.lowP || "Phosphorus is low. Apply DAP (Di-ammonium Phosphate) at 50 kg/ha.";
+        else if (k < 30) rec = t?.advice?.lowK || "Potassium is low. Apply MOP (Muriate of Potash) at 60 kg/ha.";
 
         setRecommendation(rec);
     }, [calcValues, language]);
     const handlePlotSelect = useCallback((plotId) => {
-        if (!plotId) return;
+        if (!plotId) {
+            setCalcValues(prev => ({ ...prev, n: '', p: '', k: '', area: '0.1', targetYield: '', marketPrice: '', seedCost: '', otherCosts: '' }));
+            return;
+        }
         const plot = plots.find(p => p._id === plotId);
         if (plot) {
+            // Priority: Fertilizer specific analysis > General Crop soil data
+            const n = plot.fertilizer?.nitrogen ?? plot.crop?.nitrogen ?? '';
+            const p = plot.fertilizer?.phosphorus ?? plot.crop?.phosphorus ?? '';
+            const k = plot.fertilizer?.potassium ?? plot.crop?.potassium ?? '';
+
             setCalcValues(prev => ({
                 ...prev,
                 area: plot.area.toString(),
-                crop: plot.primaryCrop || prev.crop
+                crop: plot.primaryCrop || prev.crop,
+                n: n.toString(),
+                p: p.toString(),
+                k: k.toString(),
+                targetYield: plot.yield?.targetYield?.toString() || ''
             }));
+
             showToast(
-                language === 'hi' 
+                t?.plotSelected?.replace('{name}', plot.name) || (language === 'hi' 
                     ? `प्लॉट "${plot.name}" चुना गया। डेटा सिंक किया गया।` 
-                    : `Plot "${plot.name}" selected. Data synced.`, 
+                    : `Plot "${plot.name}" selected. Data synced.`), 
                 'info'
             );
         }
-    }, [plots, showToast, language]);
+    }, [plots, showToast, language, t]);
 
 
     const fetchImdData = useCallback(async () => {
@@ -232,29 +241,30 @@ const PrecisionFarming = () => {
         const totalCost = Number(seedCost || 0) + Number(otherCosts || 0) + (totalYield * 200);
         const profit = revenue - totalCost;
         
-        let risk = language === 'hi' ? 'कम' : 'Low';
-        if (profit < 10000) risk = language === 'hi' ? 'उच्च' : 'High';
-        else if (profit < 50000) risk = language === 'hi' ? 'मध्यम' : 'Moderate';
+        let risk = t?.low || (language === 'hi' ? 'कम' : 'Low');
+        if (profit < 10000) risk = t?.high || (language === 'hi' ? 'उच्च' : 'High');
+        else if (profit < 50000) risk = t?.moderate || (language === 'hi' ? 'मध्यम' : 'Moderate');
 
         return {
-            yield: `${totalYield.toFixed(2)} ${language === 'hi' ? 'टन' : 'Tons'}`,
+            yield: `${totalYield.toFixed(2)} ${t?.tons || (language === 'hi' ? 'टन' : 'Tons')}`,
             revenue: `₹${revenue.toLocaleString()}`,
             cost: `₹${totalCost.toLocaleString()}`,
             profit: `₹${Math.abs(profit).toLocaleString()}`,
             isLoss: profit < 0,
             risk
         };
-    }, [calcValues, language]);
+    }, [calcValues, language, t]);
 
     const runAnalysis = () => {
         if (!calcValues.marketPrice) {
-            showToast(language === 'hi' ? "अंतर्दृष्टि देखने के लिए कृपया कम से कम बाजार भाव दर्ज करें।" : "Please enter atleast Market Price to see insights.", 'info');
+            showToast(t?.advice?.enterMarketPrice || "Please enter atleast Market Price to see insights.", 'info');
             return;
         }
+
         setIsCalculating(true);
         setTimeout(() => {
             setIsCalculating(false);
-            showToast(language === 'hi' ? "AI विश्लेषण पूर्ण हुआ!" : "AI Analysis Complete!", 'success');
+            showToast(t?.advice?.analysisComplete || "AI Analysis Complete!", 'success');
         }, 1500);
     };
 
@@ -289,7 +299,7 @@ const PrecisionFarming = () => {
                                                 autoFocus
                                                 type="text"
                                                 className="w-40 text-sm border-2 border-emerald-500/30 rounded-lg px-2 py-1 outline-none bg-white font-bold text-slate-700 placeholder-slate-400"
-                                                placeholder={language === 'hi' ? "शहर का नाम..." : "City name..."}
+                                                placeholder={t?.cityPlaceholder || (language === 'hi' ? "शहर का नाम..." : "City name...")}
                                                 value={searchQuery}
                                                 onChange={(e) => setSearchQuery(e.target.value)}
                                                 onKeyDown={(e) => e.key === 'Enter' && handleLocationUpdate()}
@@ -316,21 +326,21 @@ const PrecisionFarming = () => {
                                         <Thermometer className="text-rose-500" size={20} />
                                         <div>
                                             <span className="block text-lg font-black text-slate-800">{weatherData.current.temperature_2m}°C</span>
-                                            <span className="text-xs text-slate-400">{language === 'hi' ? 'तापमान' : 'Temp'}</span>
+                                            <span className="text-xs text-slate-400">{t?.temp || (language === 'hi' ? 'तापमान' : 'Temp')}</span>
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <CloudRain className="text-emerald-500" size={20} />
                                         <div>
                                             <span className="block text-lg font-black text-slate-800">{weatherData.current.relative_humidity_2m}%</span>
-                                            <span className="text-xs text-slate-400">{language === 'hi' ? 'नमी' : 'Humidity'}</span>
+                                            <span className="text-xs text-slate-400">{t?.humidity || (language === 'hi' ? 'नमी' : 'Humidity')}</span>
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <Wind className="text-slate-500" size={20} />
                                         <div>
                                             <span className="block text-lg font-black text-slate-800">{weatherData.current.wind_speed_10m} km/h</span>
-                                            <span className="text-xs text-slate-400">{language === 'hi' ? 'हवा' : 'Wind'}</span>
+                                            <span className="text-xs text-slate-400">{t?.wind || (language === 'hi' ? 'हवा' : 'Wind')}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -343,7 +353,7 @@ const PrecisionFarming = () => {
                     <div className="mb-6 flex items-center gap-2 p-3 bg-emerald-50/50 rounded-xl border border-emerald-100 w-fit">
                          <span className="text-xs">📍</span>
                          <p className="text-[10px] text-emerald-600 font-bold uppercase tracking-wider">
-                             {language === 'hi' ? 'वास्तविक समय की जानकारी अधिकतम सटीकता के लिए आपके जीपीएस स्थान का उपयोग करके निकाली गई है।' : 'Real-time insights are calibrated using your GPS location for maximum accuracy.'}
+                             {t?.gpsNotice || (language === 'hi' ? 'वास्तविक समय की जानकारी अधिकतम सटीकता के लिए आपके जीपीएस स्थान का उपयोग करके निकाली गई है।' : 'Real-time insights are calibrated using your GPS location for maximum accuracy.')}
                          </p>
                     </div>
                 </motion.div>
@@ -408,7 +418,7 @@ const PrecisionFarming = () => {
                                             <div className="grid grid-cols-3 gap-2">
                                                 {[2, 3, 4, 5, 6].map(day => (
                                                     <div key={day} className="bg-white p-2 rounded-lg text-center border border-slate-100">
-                                                        <p className="text-[10px] font-bold text-slate-400">{language === 'hi' ? 'दिन' : 'Day'} {day}</p>
+                                                        <p className="text-[10px] font-bold text-slate-400">{t?.day || (language === 'hi' ? 'दिन' : 'Day')} {day}</p>
                                                         <p className="text-xs font-black text-slate-700 truncate">{imdData.cityWeather[0]?.[`Day_${day}_Forecast`]}</p>
                                                         <p className="text-xs font-bold text-orange-500">{imdData.cityWeather[0]?.[`Day_${day}_Max_Temp`]}°</p>
                                                     </div>
@@ -416,7 +426,7 @@ const PrecisionFarming = () => {
                                             </div>
                                         </div>
                                     ) : (
-                                        <p className="text-sm text-slate-400">{language === 'hi' ? 'इस चयन के लिए कोई डेटा उपलब्ध नहीं है।' : 'No city data available for this selection.'}</p>
+                                        <p className="text-sm text-slate-400">{t?.noData || (language === 'hi' ? 'इस चयन के लिए कोई डेटा उपलब्ध नहीं है।' : 'No city data available for this selection.')}</p>
                                     )}
                                 </div>
 
@@ -434,7 +444,7 @@ const PrecisionFarming = () => {
                                                 {imdData.warnings[0].Day_1 === '1' ? t?.noWarning : t?.activeAlert}
                                             </div>
                                             <p className="text-[10px] text-amber-800/80 leading-relaxed font-bold">
-                                                {language === 'hi' ? 'जारी किया गया' : 'Issued'}: {imdData.warnings[0].Date} at {imdData.warnings[0].UTC} UTC
+                                                {t?.issued || (language === 'hi' ? 'जारी किया गया' : 'Issued')}: {imdData.warnings[0].Date} at {imdData.warnings[0].UTC} UTC
                                             </p>
                                         </div>
                                     ) : (
@@ -456,7 +466,7 @@ const PrecisionFarming = () => {
                                             <div className="pt-3 border-t border-emerald-200">
                                                 <p className="text-sm font-bold text-slate-900">{t?.weekly}: {imdData.rainfall.Weekly_Actual}mm</p>
                                                 <p className={`text-[10px] font-black uppercase mt-1 ${imdData.rainfall.Daily_Category === 'NR' ? 'text-slate-400' : 'text-emerald-600'}`}>
-                                                    {t?.category}: {imdData.rainfall.Daily_Category || (language === 'hi' ? 'सामान्य' : 'Normal')}
+                                                    {t?.category}: {imdData.rainfall.Daily_Category || t?.normal || (language === 'hi' ? 'सामान्य' : 'Normal')}
                                                 </p>
                                             </div>
                                         </div>
@@ -490,7 +500,7 @@ const PrecisionFarming = () => {
                                     <h4 className="font-bold text-slate-700">{t?.sowingWindow}</h4>
                                 </div>
                                 <p className="text-slate-600 text-sm mb-2">
-                                    {t?.avgTempLabel} ({language === 'hi' ? 'अगले 3 दिन' : 'Next 3 Days'}): <strong>{sowingInsight.avgTemp}°C</strong>
+                                    {t?.avgTempLabel} ({t?.next3Days || (language === 'hi' ? 'अगले 3 दिन' : 'Next 3 Days')}): <strong>{sowingInsight.avgTemp}°C</strong>
                                 </p>
                                 <div className={`px-3 py-2 rounded-xl text-xs font-bold ${sowingInsight.isOptimal
                                     ? 'bg-emerald-100 text-emerald-700'
@@ -508,9 +518,9 @@ const PrecisionFarming = () => {
                                     <h4 className="font-bold text-slate-700">{t?.irrigationAdvice}</h4>
                                 </div>
                                 <p className="text-slate-600 text-sm mb-2">
-                                    {language === 'hi' ? 'मिट्टी की नमी' : 'Soil Moisture'}: <strong>{(irrigationInsight.soilMoisture * 100).toFixed(0)}%</strong>
+                                    {t?.soilMoistureLabel || (language === 'hi' ? 'मिट्टी की नमी' : 'Soil Moisture')}: <strong>{(irrigationInsight.soilMoisture * 100).toFixed(0)}%</strong>
                                     <br />
-                                    {language === 'hi' ? 'वर्षा पूर्वानुमान' : 'Rain Forecast'}: <strong>{irrigationInsight.rainSum}mm</strong>
+                                    {t?.rainForecast || (language === 'hi' ? 'वर्षा पूर्वानुमान' : 'Rain Forecast')}: <strong>{irrigationInsight.rainSum}mm</strong>
                                 </p>
                                 <div className={`px-3 py-2 rounded-xl text-xs font-bold ${irrigationInsight.isDry
                                     ? 'bg-rose-100 text-rose-700'
@@ -535,7 +545,7 @@ const PrecisionFarming = () => {
                                     >
                                         <option value="">{t?.selectPrevCrop}</option>
                                         {Object.keys(rotationMap).map(crop => (
-                                            <option key={crop} value={crop}>{language === 'hi' ? (crop === 'Rice' ? 'चावल' : crop === 'Wheat' ? 'गेहूं' : crop === 'Maize' ? 'मक्का' : crop === 'Cotton' ? 'कपास' : 'गन्ना') : crop}</option>
+                                            <option key={crop} value={crop}>{t?.crops?.[crop.toLowerCase()] || (language === 'hi' ? (crop === 'Rice' ? 'चावल' : crop === 'Wheat' ? 'गेहूं' : crop === 'Maize' ? 'मक्का' : crop === 'Cotton' ? 'कपास' : 'गन्ना') : crop)}</option>
                                         ))}
                                     </select>
                                 </div>
@@ -581,7 +591,7 @@ const PrecisionFarming = () => {
                                             </div>
                                             <div className="text-right">
                                                 <p className="text-2xl font-black text-emerald-600">{item.rain}mm</p>
-                                                <p className="text-xs text-slate-400 font-bold uppercase">{language === 'hi' ? 'वर्षा' : 'Rainfall'}</p>
+                                                <p className="text-xs text-slate-400 font-bold uppercase">{t?.humidity || (language === 'hi' ? 'वर्षा' : 'Rainfall')}</p>
                                             </div>
                                         </div>
                                         <div className={`flex items-center gap-2 p-3 rounded-xl border font-bold text-[13px] ${item.status === 'critical'
@@ -654,7 +664,7 @@ const PrecisionFarming = () => {
                         <p className="text-[11px] font-black text-slate-400 uppercase tracking-[0.2em] mb-6">{t?.calculator?.investmentInputs}</p>
                         <div className="grid grid-cols-2 md:grid-cols-5 gap-6">
                             <InputGroup label={t?.calculator?.area} value={calcValues.area} onChange={v => setCalcValues(p => ({ ...p, area: v }))} />
-                            <InputGroup label={t?.calculator?.targetYield} value={calcValues.targetYield} onChange={v => setCalcValues(p => ({ ...p, targetYield: v }))} placeholder={language === 'hi' ? 'ऑटो' : 'Auto'} />
+                            <InputGroup label={t?.calculator?.targetYield} value={calcValues.targetYield} onChange={v => setCalcValues(p => ({ ...p, targetYield: v }))} placeholder={t?.normal || (language === 'hi' ? 'ऑटो' : 'Auto')} />
                             <InputGroup label={t?.calculator?.marketPrice} value={calcValues.marketPrice} onChange={v => setCalcValues(p => ({ ...p, marketPrice: v }))} />
                             <InputGroup label={t?.calculator?.seedCost} value={calcValues.seedCost} onChange={v => setCalcValues(p => ({ ...p, seedCost: v }))} />
                             <InputGroup label={t?.calculator?.miscCost} value={calcValues.miscCost} onChange={v => setCalcValues(p => ({ ...p, otherCosts: v }))} />
@@ -689,7 +699,7 @@ const PrecisionFarming = () => {
                                 </div>
                                 <div className="flex-grow">
                                     <h4 className="font-black text-emerald-900 text-xl mb-2">{t?.calculator?.result}</h4>
-                                    <p className="text-emerald-700 font-bold leading-relaxed mb-6 text-sm">{recommendation || (language === 'hi' ? 'मृदा संरचना का विश्लेषण किया जा रहा है...' : 'Analyzing soil composition...')}</p>
+                                    <p className="text-emerald-700 font-bold leading-relaxed mb-6 text-sm">{recommendation || t?.analyzingSoil || (language === 'hi' ? 'मृदा संरचना का विश्लेषण किया जा रहा है...' : 'Analyzing soil composition...')}</p>
                                     
                                     <button
                                         onClick={() => downloadReport({
@@ -715,35 +725,56 @@ const PrecisionFarming = () => {
                         {(investmentPlan || isCalculating) && (
                             <div className={`transition-all duration-700 ${isCalculating ? 'blur-md opacity-30 scale-95' : 'blur-0 opacity-100 scale-100'}`}>
                                 {investmentPlan && (
-                                    <div className="bg-slate-900 rounded-[2.5rem] p-10 shadow-3xl animate-scale-in border border-slate-800">
-                                        <div className="flex justify-between items-center mb-10 border-b border-slate-800 pb-6">
-                                            <h4 className="text-white font-black text-2xl tracking-tight">{language === 'hi' ? 'निवेश अंतर्दृष्टि' : 'Investment Insights'}</h4>
-                                            <div className={`px-5 py-2 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] shadow-lg ${investmentPlan.risk === (language === 'hi' ? 'उच्च' : 'High') ? 'bg-red-500 text-white shadow-red-500/20' :
-                                                (investmentPlan.risk === (language === 'hi' ? 'मध्यम' : 'Moderate') ? 'bg-amber-500 text-white shadow-amber-500/20' : 'bg-emerald-500 text-white shadow-emerald-500/20')
+                                    <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] p-10 shadow-xl dark:shadow-3xl animate-scale-in border border-slate-100 dark:border-slate-800">
+                                        <div className="flex justify-between items-center mb-10 border-b border-slate-100 dark:border-slate-800 pb-6">
+                                            <h4 className="text-slate-900 dark:text-white font-black text-2xl tracking-tight">{t?.investmentInsights || (language === 'hi' ? 'निवेश अंतर्दृष्टि' : 'Investment Insights')}</h4>
+                                            <div className={`px-5 py-2 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] shadow-lg ${investmentPlan.risk === (t?.high || (language === 'hi' ? 'उच्च' : 'High')) ? 'bg-red-500 text-white shadow-red-500/20' :
+                                                (investmentPlan.risk === (t?.moderate || (language === 'hi' ? 'मध्यम' : 'Moderate')) ? 'bg-amber-500 text-white shadow-amber-500/20' : 'bg-emerald-500 text-white shadow-emerald-500/20')
                                                 }`}>
                                                 {t?.calculator?.risk}: {investmentPlan.risk}
                                             </div>
                                         </div>
 
                                         <div className="space-y-8">
-                                            <InsightRow label={t?.calculator?.plannedYield} value={investmentPlan.yield} color="text-white" />
-                                            <InsightRow label={t?.calculator?.expectedRev} value={investmentPlan.revenue} color="text-emerald-400" />
-                                            <InsightRow label={t?.calculator?.inputCosts} value={investmentPlan.cost} color="text-rose-400" />
+                                            <InsightRow label={t?.calculator?.plannedYield} value={investmentPlan.yield} color="text-slate-900 dark:text-white" />
+                                            <InsightRow label={t?.calculator?.expectedRev} value={investmentPlan.revenue} color="text-emerald-600 dark:text-emerald-400" />
+                                            <InsightRow label={t?.calculator?.inputCosts} value={investmentPlan.cost} color="text-rose-600 dark:text-rose-400" />
 
-                                            <div className="mt-10 pt-10 border-t border-slate-800">
-                                                <div className="bg-slate-800/40 p-8 rounded-3xl flex justify-between items-center border border-white/5 backdrop-blur-sm">
+                                            <div className="mt-10 pt-10 border-t border-slate-100 dark:border-slate-800">
+                                                <div className="bg-slate-50 dark:bg-slate-800/40 p-8 rounded-3xl flex justify-between items-center border border-slate-100 dark:border-white/5 backdrop-blur-sm">
                                                     <div>
-                                                        <p className="text-slate-500 text-[10px] font-black uppercase tracking-[0.2em] mb-2">{t?.calculator?.netProfit}</p>
-                                                        <p className={`text-4xl font-black ${investmentPlan.isLoss ? 'text-rose-500' : 'text-emerald-400'}`}>
+                                                        <p className="text-slate-400 dark:text-slate-500 text-[10px] font-black uppercase tracking-[0.2em] mb-2">{t?.calculator?.netProfit}</p>
+                                                        <p className={`text-4xl font-black ${investmentPlan.isLoss ? 'text-rose-600 dark:text-rose-500' : 'text-emerald-600 dark:text-emerald-400'}`}>
                                                             {investmentPlan.profit}
                                                         </p>
                                                     </div>
                                                     <div className="text-right">
-                                                        <p className="text-slate-500 text-[10px] font-black uppercase tracking-[0.2em] mb-2">{t?.calculator?.roi}</p>
-                                                        <p className="text-white font-black text-2xl">
+                                                        <p className="text-slate-400 dark:text-slate-500 text-[10px] font-black uppercase tracking-[0.2em] mb-2">{t?.calculator?.roi}</p>
+                                                        <p className="text-slate-900 dark:text-white font-black text-2xl">
                                                             {((parseInt(investmentPlan.profit.replace(/[₹,]/g, '')) / Math.max(1, parseInt(investmentPlan.cost.replace(/[₹,]/g, '')))) * 100).toFixed(1)}%
                                                         </p>
                                                     </div>
+                                                </div>
+
+                                                <div className="mt-8 flex justify-center">
+                                                    <button
+                                                        onClick={() => downloadReport({
+                                                            result: investmentPlan.profit,
+                                                            advice: `Risk Level: ${investmentPlan.risk}. Based on market price ₹${calcValues.marketPrice} and area ${calcValues.area} acres.`,
+                                                            inputs: {
+                                                                "Target Crop": calcValues.crop || "Generic",
+                                                                "Land Area": calcValues.area + " Acres",
+                                                                "Planned Yield": investmentPlan.yield,
+                                                                "Expected Revenue": investmentPlan.revenue,
+                                                                "Total Input Costs": investmentPlan.cost,
+                                                                "Risk Level": investmentPlan.risk,
+                                                                "ROI Projection": ((parseInt(investmentPlan.profit.replace(/[₹,]/g, '')) / Math.max(1, parseInt(investmentPlan.cost.replace(/[₹,]/g, '')))) * 100).toFixed(1) + "%"
+                                                            }
+                                                        }, 'investment')}
+                                                        className="inline-flex items-center gap-3 bg-emerald-600 text-white font-black py-4 px-10 rounded-2xl hover:bg-emerald-700 hover:scale-[1.02] transition-all shadow-lg shadow-emerald-200 dark:shadow-emerald-900/20 uppercase text-[11px] tracking-widest border border-emerald-500/20 active:scale-95"
+                                                    >
+                                                        <Download size={18} /> {t?.calculator?.download || (language === 'hi' ? 'रिपोर्ट डाउनलोड करें' : 'Download Report')}
+                                                    </button>
                                                 </div>
                                             </div>
                                         </div>
@@ -789,7 +820,7 @@ const InputGroup = ({ label, value, onChange, placeholder = "0", unit = "" }) =>
 
 const InsightRow = ({ label, value, color }) => (
     <div className="flex justify-between items-center group">
-        <span className="text-slate-500 font-bold text-sm uppercase tracking-widest group-hover:text-slate-300 transition-colors">{label}</span>
+        <span className="text-slate-500 font-bold text-sm uppercase tracking-widest group-hover:text-slate-700 dark:group-hover:text-slate-300 transition-colors">{label}</span>
         <span className={`font-black text-xl tracking-tight ${color}`}>{value}</span>
     </div>
 );

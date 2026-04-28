@@ -73,8 +73,8 @@ if (cluster.isPrimary && totalCPUs > 1) {
     origin: true, // Allow all origins for development
     credentials: true
   }));
-  app.use(express.json({ limit: '50mb' }));
-  app.use(express.urlencoded({ limit: '50mb', extended: true }));
+  app.use(express.json({ limit: '10mb' }));
+  app.use(express.urlencoded({ limit: '10mb', extended: true }));
 
   // Data Sanitization against NoSQL Injection
   app.use((req, res, next) => {
@@ -125,9 +125,9 @@ if (cluster.isPrimary && totalCPUs > 1) {
 
   // Rate Limiting
   const limiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 minutes
-    max: 100, // Limit each IP to 100 requests per window
-    message: 'Too many requests from this IP, please try again after 15 minutes'
+    windowMs: 10 * 60 * 1000, // 10 minutes
+    max: 2000, // Increased limit for development/heavy usage
+    message: 'Too many requests from this IP, please try again after 10 minutes'
   });
   app.use('/api', limiter);
 

@@ -93,7 +93,7 @@ const MarketInsights = () => {
             if (newsRes.success) setNews(newsRes.data);
 
         } catch (err) {
-            setError(language === 'hi' ? 'बाजार की कीमतें लोड करने में विफल।' : 'Failed to load market prices.');
+            setError(t?.error || 'Failed to load market prices.');
         } finally {
             setLoading(false);
         }
@@ -253,7 +253,7 @@ const MarketInsights = () => {
                     {loading ? (
                         <div className="py-24 flex flex-col items-center justify-center gap-4">
                             <Loader className="animate-spin text-emerald-600" size={40} />
-                            <p className="text-slate-400 font-bold uppercase tracking-widest text-xs">{language === 'hi' ? 'बाजार डेटा लोड हो रहा है...' : 'Loading market data...'}</p>
+                            <p className="text-slate-400 font-bold uppercase tracking-widest text-xs">{t?.loading || 'Loading market data...'}</p>
                         </div>
                     ) : error ? (
                         <div className="py-12 text-center bg-white rounded-3xl border border-slate-100 mb-8">
@@ -404,9 +404,9 @@ const MarketInsights = () => {
                                         >
                                             <div className="flex justify-between items-start mb-2">
                                                 <span className="text-[9px] font-black text-emerald-600 uppercase tracking-widest bg-white border border-slate-100 px-2.5 py-1 rounded-lg">
-                                                    {item.category || (language === 'hi' ? 'बाजार सूचना' : 'Market Note')}
+                                                    {item.category || t?.note || 'Market Note'}
                                                 </span>
-                                                <span className="text-[9px] font-bold text-slate-300">{item.time || (language === 'hi' ? 'आज' : 'Today')}</span>
+                                                <span className="text-[9px] font-bold text-slate-300">{item.time || t?.today || 'Today'}</span>
                                             </div>
                                             <p className="text-sm font-bold text-slate-700 leading-snug group-hover:text-emerald-900 transition-colors">
                                                 {item.content || item.title}
@@ -434,10 +434,17 @@ const PriceCard = React.memo(({ item, onForecast, unit, btnText }) => (
         <div className="flex flex-col gap-5">
             <div className="flex justify-between items-start gap-2">
                 <div className="flex-1 min-w-0">
-                    <h3 className="font-black text-slate-800 text-xl uppercase tracking-tight truncate pr-2" title={item.commodity}>
-                        {item.commodity}
-                    </h3>
-                    <p className="text-[10px] text-slate-400 font-bold uppercase mt-1.5 flex items-center gap-1.5">
+                    <div className="flex items-center gap-2 mb-1">
+                        <h3 className="font-black text-slate-800 text-xl uppercase tracking-tight truncate flex-1" title={item.commodity}>
+                            {item.commodity}
+                        </h3>
+                        {item.is_live === false && (
+                            <span className="text-[8px] font-black bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full uppercase tracking-widest whitespace-nowrap">
+                                Estimated
+                            </span>
+                        )}
+                    </div>
+                    <p className="text-[10px] text-slate-400 font-bold uppercase flex items-center gap-1.5">
                         <TrendingUp size={12} className="text-emerald-500 shrink-0" />
                         <span className="truncate">{item.market}, {item.district}</span>
                     </p>

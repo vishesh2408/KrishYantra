@@ -119,7 +119,10 @@ const SettingsScreen = ({ navigation }) => {
                     <Settings size={22} color="#FFF" />
                 </View>
                 <View>
-                    <Text style={[styles.headerTitle, { color: colors.text }]}>{st.title || 'Settings'}</Text>
+                    <Text style={[styles.headerTitle, { color: colors.text }]}>
+                        {st.title?.split(' ')[0] || 'Settings'}{' '}
+                        <Text style={{ color: '#059669' }}>{st.title?.split(' ').slice(1).join(' ') || ''}</Text>
+                    </Text>
                     <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>{st.subtitle || 'Customize your experience'}</Text>
                 </View>
             </View>
@@ -184,11 +187,11 @@ const SettingsScreen = ({ navigation }) => {
                     <SettingRow
                         icon={MapPin}
                         label={st.labels?.defLoc || "Default Location"}
-                        description={settings.defaultLocation?.name || 'New Delhi, India'}
+                        description={settings.defaultLocation?.name || 'Phagwara, India'}
                     >
                         <View style={[styles.badge, { backgroundColor: colors.primaryLight }]}>
                             <Text style={[styles.badgeText, { color: colors.primary }]}>
-                                {settings.defaultLocation?.name?.split(',')[0] || 'Delhi'}
+                                {settings.defaultLocation?.name?.split(',')[0] || 'Phagwara'}
                             </Text>
                         </View>
                     </SettingRow>
@@ -360,6 +363,12 @@ const SettingsScreen = ({ navigation }) => {
                         label={st.labels?.target || "Target Audience"}
                         description={st.labels?.targetDesc || "Who this app is for"}
                         onPress={() => navigation.navigate('TargetAudience')}
+                    />
+                    <SettingRow
+                        icon={Brain}
+                        label={st.labels?.capabilities || "AI Capabilities"}
+                        description={st.labels?.capabilitiesDesc || "Supported crops & logic"}
+                        onPress={() => navigation.navigate('Capabilities')}
                     />
                     <SettingRow
                         icon={FileText}

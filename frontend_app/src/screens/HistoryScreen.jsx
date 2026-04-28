@@ -99,7 +99,10 @@ const HistoryScreen = ({ navigation }) => {
                 <ChevronLeft size={24} color={colors.text} />
             </TouchableOpacity>
             <View style={{ flex: 1 }}>
-                <Text style={[styles.headerTitle, { color: colors.text }]}>{historyT.title || 'Prediction History'}</Text>
+                <Text style={[styles.headerTitle, { color: colors.text }]}>
+                    {historyT.title?.split(' ')[0] || 'Prediction'}{' '}
+                    <Text style={{ color: '#059669' }}>{historyT.title?.split(' ').slice(1).join(' ') || 'History'}</Text>
+                </Text>
                 <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>{historyT.subtitle || 'Track all your past AI analyses'}</Text>
             </View>
         </View>
@@ -112,10 +115,14 @@ const HistoryScreen = ({ navigation }) => {
                 return (
                     <TouchableOpacity
                         key={tab}
-                        style={[styles.tab, { backgroundColor: colors.inputBg }, activeTab === tab && { backgroundColor: '#059669' }]}
+                        style={[styles.tab, { backgroundColor: '#D1FAE5' }, activeTab === tab && { backgroundColor: '#059669' }]}
                         onPress={() => setActiveTab(tab)}
                     >
-                        <Text style={[styles.tabText, { color: colors.textSecondary }, activeTab === tab && styles.activeTabText]}>
+                        <Text
+                            style={[styles.tabText, { color: colors.textSecondary }, activeTab === tab && styles.activeTabText]}
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                        >
                             {tabLabel}
                         </Text>
                     </TouchableOpacity>
@@ -183,7 +190,7 @@ const SoilCard = React.memo(({ item, colors, isDark, downloadReport, historyT, l
                 <Sprout size={18} color="#059669" />
                 <Text style={[styles.cardTitle, { color: isDark ? '#34D399' : '#047857' }]}>{historyT.cards?.soil || "Crop Recommendation"}</Text>
             </View>
-            <Text style={[styles.date, { color: colors.textSecondary }]}>{new Date(item.createdAt).toLocaleDateString(language === 'hi' ? 'hi-IN' : 'en-US')}</Text>
+            <Text style={[styles.date, { color: colors.textSecondary }]}>{new Date(item.createdAt).toLocaleDateString('en-GB')} · {new Date(item.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</Text>
         </View>
         <View style={styles.cardBody}>
             <Text style={[styles.resultMain, { color: colors.text }]}>{item.cropRecommended}</Text>
@@ -196,9 +203,10 @@ const SoilCard = React.memo(({ item, colors, isDark, downloadReport, historyT, l
                 <GridItem label={historyT.labels?.hum || "Hum"} value={`${item.humidity}%`} colors={colors} />
                 <GridItem label={historyT.labels?.rain || "Rain"} value={`${item.rainfall}mm`} colors={colors} />
             </View>
-            <TouchableOpacity 
+            <TouchableOpacity
                 style={[styles.miniBtn, { backgroundColor: '#059669' }]}
                 onPress={() => downloadReport({
+                    predictionDate: item.createdAt,
                     result: item.cropRecommended,
                     advice: (historyT.advice?.soil || "Optimize your field for {crop} based on current soil telemetry.").replace('{crop}', item.cropRecommended),
                     inputs: {
@@ -226,7 +234,7 @@ const YieldCard = React.memo(({ item, colors, isDark, downloadReport, historyT, 
                 <Leaf size={18} color={isDark ? '#60A5FA' : '#2563EB'} />
                 <Text style={[styles.cardTitle, { color: isDark ? '#93C5FD' : '#1D4ED8' }]}>{historyT.cards?.yield || "Yield Prediction"}</Text>
             </View>
-            <Text style={[styles.date, { color: colors.textSecondary }]}>{new Date(item.createdAt).toLocaleDateString(language === 'hi' ? 'hi-IN' : 'en-US')}</Text>
+            <Text style={[styles.date, { color: colors.textSecondary }]}>{new Date(item.createdAt).toLocaleDateString('en-GB')} · {new Date(item.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</Text>
         </View>
         <View style={styles.cardBody}>
             <Text style={[styles.resultMain, { color: colors.text }]}>{item.predictedYield?.toFixed(2)} {historyT.labels?.tons || "Tons"}</Text>
@@ -238,9 +246,10 @@ const YieldCard = React.memo(({ item, colors, isDark, downloadReport, historyT, 
                 <GridItem label={historyT.labels?.year || "Year"} value={item.year} colors={colors} />
                 <GridItem label={historyT.labels?.area || "Area"} value={`${item.area} Ha`} colors={colors} />
             </View>
-            <TouchableOpacity 
+            <TouchableOpacity
                 style={[styles.miniBtn, { backgroundColor: '#059669' }]}
                 onPress={() => downloadReport({
+                    predictionDate: item.createdAt,
                     result: item.predictedYield?.toFixed(2) + (historyT.labels?.tons || " Tons"),
                     advice: (historyT.advice?.yield || "Harvest potential for {crop} in {season} season.").replace('{crop}', item.crop).replace('{season}', item.season),
                     inputs: {
@@ -267,7 +276,7 @@ const FertilizerCard = React.memo(({ item, colors, isDark, downloadReport, histo
                 <Layers size={18} color={isDark ? '#38BDF8' : '#0284C7'} />
                 <Text style={[styles.cardTitle, { color: isDark ? '#7DD3FC' : '#0369A1' }]}>{historyT.cards?.fertilizer || "Fertilizer Rec."}</Text>
             </View>
-            <Text style={[styles.date, { color: colors.textSecondary }]}>{new Date(item.createdAt).toLocaleDateString(language === 'hi' ? 'hi-IN' : 'en-US')}</Text>
+            <Text style={[styles.date, { color: colors.textSecondary }]}>{new Date(item.createdAt).toLocaleDateString('en-GB')} · {new Date(item.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</Text>
         </View>
         <View style={styles.cardBody}>
             <Text style={[styles.resultMain, { color: colors.text, fontSize: 16 }]}>{item.fertilizerRecommended}</Text>
@@ -279,9 +288,10 @@ const FertilizerCard = React.memo(({ item, colors, isDark, downloadReport, histo
                 <GridItem label={historyT.labels?.crop || "Crop"} value={item.cropType} colors={colors} />
                 <GridItem label={historyT.labels?.moist || "Moist"} value={`${item.moisture}%`} colors={colors} />
             </View>
-            <TouchableOpacity 
+            <TouchableOpacity
                 style={[styles.miniBtn, { backgroundColor: '#059669' }]}
                 onPress={() => downloadReport({
+                    predictionDate: item.createdAt,
                     result: item.fertilizerRecommended,
                     advice: (historyT.advice?.fertilizer || "Apply {result} to resolve current soil nutrient deficits.").replace('{result}', item.fertilizerRecommended),
                     inputs: {
@@ -313,7 +323,7 @@ const DiseaseCard = React.memo(({ item, colors, isDark, downloadReport, historyT
                     <AlertTriangle size={18} color={isDark ? '#F87171' : '#DC2626'} />
                     <Text style={[styles.cardTitle, { color: isDark ? '#FECACA' : '#B91C1C' }]}>{historyT.cards?.disease || "Disease Detection"}</Text>
                 </View>
-                <Text style={[styles.date, { color: colors.textSecondary }]}>{new Date(item.createdAt).toLocaleDateString(language === 'hi' ? 'hi-IN' : 'en-US')}</Text>
+                <Text style={[styles.date, { color: colors.textSecondary }]}>{new Date(item.createdAt).toLocaleDateString('en-GB')} · {new Date(item.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</Text>
             </View>
             <View style={styles.cardBody}>
                 <Text style={[styles.resultMain, { color: isDark ? '#F87171' : '#DC2626' }]}>{item.diseaseName}</Text>
@@ -347,13 +357,14 @@ const DiseaseCard = React.memo(({ item, colors, isDark, downloadReport, historyT
                         )}
                     </View>
                 )}
-                <TouchableOpacity 
+                <TouchableOpacity
                     style={[styles.miniBtn, { backgroundColor: isDark ? '#450a0a' : '#FEF2F2', marginTop: 16 }]}
                     onPress={() => {
                         const baseUrl = API_URL.replace(/\/api\/?$/, '').replace(/\/api\/.+$/, '');
                         const fullImageUrl = item.imagePath ? `${baseUrl}/${item.imagePath.replace(/\\/g, '/')}` : null;
-                        
+
                         downloadReport({
+                            predictionDate: item.createdAt,
                             result: item.diseaseName,
                             confidence: item.confidence,
                             advice: item.description,
@@ -383,25 +394,24 @@ const GridItem = React.memo(({ label, value, fullWidth, colors }) => (
 const ExpertCard = React.memo(({ item, colors, isDark }) => (
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <View style={[styles.cardHeader, { backgroundColor: isDark ? '#1E293B' : '#F1F5F9' }]}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <MessageCircle size={18} color="#059669" />
-                <Text style={[styles.cardTitle, { color: colors.text }]}>Agronomist Response</Text>
+                <Text style={[styles.cardTitle, { color: colors.text }]}>{historyT.expert?.title || "Agronomist Response"}</Text>
             </View>
-            <Text style={[styles.date, { color: colors.textSecondary }]}>{new Date(item.createdAt).toLocaleDateString()}</Text>
+            <Text style={[styles.date, { color: colors.textSecondary }]}>{new Date(item.createdAt).toLocaleDateString('en-GB')} · {new Date(item.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</Text>
         </View>
         <View style={styles.cardBody}>
-            <Text style={{ fontSize: 13, color: colors.textSecondary, marginBottom: 8, fontStyle: 'italic' }}>Your Question:</Text>
+            <Text style={{ fontSize: 13, color: colors.textSecondary, marginBottom: 8, fontStyle: 'italic' }}>{historyT.expert?.question || "Your Question:"}</Text>
             <Text style={{ fontSize: 15, fontWeight: '700', color: colors.text, marginBottom: 16 }}>"{item.question}"</Text>
-            
             <View style={{ backgroundColor: isDark ? '#064E3B' : '#ECFDF5', padding: 16, borderRadius: 16 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
                     <CheckCircle size={16} color="#10B981" />
-                    <Text style={{ fontSize: 12, fontWeight: 'bold', color: '#10B981', textTransform: 'uppercase' }}>Expert Reply</Text>
+                    <Text style={{ fontSize: 12, fontWeight: 'bold', color: '#10B981', textTransform: 'uppercase' }}>{historyT.expert?.reply || "Expert Reply"}</Text>
                 </View>
                 {item.answer ? (
                     <Text style={{ fontSize: 14, color: isDark ? '#FFF' : '#047857', fontWeight: '600', lineHeight: 22 }}>{item.answer}</Text>
                 ) : (
-                    <Text style={{ fontSize: 14, color: '#059669', fontStyle: 'italic' }}>Pending Expert Review...</Text>
+                    <Text style={{ fontSize: 14, color: '#059669', fontStyle: 'italic' }}>{historyT.expert?.pending || "Pending Expert Review..."}</Text>
                 )}
             </View>
         </View>
@@ -411,34 +421,34 @@ const ExpertCard = React.memo(({ item, colors, isDark }) => (
 const styles = StyleSheet.create({
     container: { flex: 1 },
     header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 16, borderBottomWidth: 1, gap: 12 },
-    backButton: { padding: 8, borderRadius: 12 },
-    headerTitle: { fontSize: 22, fontWeight: '900', letterSpacing: -0.5 },
-    headerSubtitle: { fontSize: 12, fontWeight: '600', marginTop: 2 },
-    tabContainer: { flexDirection: 'row', padding: 16, gap: 8 },
-    tab: { flex: 1, paddingVertical: 10, alignItems: 'center', justifyContent: 'center', borderRadius: 20 },
+    backButton: { padding: 4, borderRadius: 12 },
+    headerTitle: { fontSize: 18, fontWeight: '900', letterSpacing: -0.5 },
+    headerSubtitle: { fontSize: 10, fontWeight: '600', marginTop: 2 },
+    tabContainer: { flexDirection: 'row', paddingHorizontal: 12, paddingVertical: 10, gap: 4 },
+    tab: { flex: 1, paddingVertical: 5, alignItems: 'center', justifyContent: 'center', borderRadius: 20 },
     activeTab: { backgroundColor: '#059669' },
-    tabText: { fontSize: 13, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5 },
+    tabText: { fontSize: 14, fontWeight: '800', letterSpacing: -0.2 },
     activeTabText: { color: '#FFF' },
     listContent: { padding: 16, paddingBottom: 40 },
     emptyState: { alignItems: 'center', marginTop: 60 },
-    emptyText: { fontSize: 16, fontWeight: '600' },
+    emptyText: { fontSize: 13, fontWeight: '600' },
     card: { borderRadius: 24, marginBottom: 20, overflow: 'hidden', borderWidth: 1, shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.05, shadowRadius: 12, elevation: 2 },
-    cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16 },
-    cardTitle: { fontSize: 15, fontWeight: '900' },
-    date: { fontSize: 12, fontWeight: '700' },
-    cardBody: { padding: 20 },
-    resultMain: { fontSize: 22, fontWeight: '900', marginBottom: 16, letterSpacing: -0.5 },
-    grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 10, columnGap: 10 },
+    cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 6 },
+    cardTitle: { fontSize: 9, fontWeight: '900' },
+    date: { fontSize: 10, fontWeight: '700' },
+    cardBody: { padding: 12 },
+    resultMain: { fontSize: 18, fontWeight: '900', marginBottom: 16, letterSpacing: -0.5 },
+    grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 6, columnGap: 6 },
     gridItem: { padding: 12, borderRadius: 16, minWidth: '30%', flex: 1 },
-    gridLabel: { fontSize: 10, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 },
-    gridValue: { fontSize: 14, fontWeight: '700' },
+    gridLabel: { fontSize: 8, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 },
+    gridValue: { fontSize: 12, fontWeight: '700' },
     descBox: { padding: 14, borderRadius: 16, marginBottom: 16 },
-    descText: { fontSize: 13, fontWeight: '600', lineHeight: 20 },
-    toggleBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 16, borderRadius: 12, alignSelf: 'flex-start' },
-    toggleText: { fontSize: 13, fontWeight: '700' },
+    descText: { fontSize: 11, fontWeight: '600', lineHeight: 18 },
+    toggleBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 12, alignSelf: 'flex-start' },
+    toggleText: { fontSize: 10, fontWeight: '700' },
     diseaseImage: { width: '100%', height: 220, marginTop: 16, borderRadius: 16, backgroundColor: '#000' },
-    miniBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 16, borderRadius: 10, alignSelf: 'flex-start', marginTop: 12 },
-    miniBtnText: { fontSize: 12, fontWeight: '800', textTransform: 'uppercase' }
+    miniBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 10, alignSelf: 'flex-start', marginTop: 12 },
+    miniBtnText: { fontSize: 9, fontWeight: '800', textTransform: 'uppercase' },
 });
 
 export default HistoryScreen;

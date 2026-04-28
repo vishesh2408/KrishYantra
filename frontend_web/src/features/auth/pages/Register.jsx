@@ -6,8 +6,12 @@ import Navbar from '../../../components/layout/Navbar';
 import Button from '../../../components/common/Button';
 import Input from '../../../components/common/Input';
 import { Mail, Lock, User } from 'lucide-react';
+import { useToast } from '../../../context/ToastContext';
+import { useLanguage } from '../../../context/LanguageContext';
 
 const Register = () => {
+    const { translations } = useLanguage();
+    const t = translations?.auth || {};
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -16,6 +20,7 @@ const Register = () => {
     const [role] = useState('farmer'); // Default role
     const { register, verifyEmail, loginWithGoogle, error, user } = useAuth();
     const navigate = useNavigate();
+    const { showToast } = useToast();
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     // 0: Register Form, 1: OTP and Wait
@@ -39,6 +44,7 @@ const Register = () => {
         const res = await register({ name, email, password, role });
         setIsSubmitting(false);
         if (res.success) {
+            showToast(t.registrationSuccess || "Registration successful! Please check your email for the OTP.", "success");
             setStep(1);
         }
     };
@@ -49,6 +55,7 @@ const Register = () => {
         const res = await verifyEmail(email, otp);
         setIsSubmitting(false);
         if (res.success) {
+            showToast(t.emailVerified || "Email verified and account created!", "success");
             navigate('/dashboard');
         }
     }
@@ -59,6 +66,7 @@ const Register = () => {
         setIsSubmitting(false);
 
         if (res.success) {
+            showToast(t.googleSuccess || "Google Sign-up Successful", "success");
             // Navigation handled by useEffect
         }
     };
@@ -74,10 +82,10 @@ const Register = () => {
                                 <Mail className="text-emerald-600" size={24} />
                             </div>
                             <h2 className="mt-2 text-center text-3xl font-extrabold text-slate-900">
-                                Verify Email
+                                {t.verifyEmail || "Verify Email"}
                             </h2>
                             <p className="mt-2 text-center text-sm text-slate-500">
-                                We sent a code to <span className="font-semibold text-emerald-600">{email}</span>. Please enter it below.
+                                {t.verificationSent?.replace('{email}', email) || `We sent a code to ${email}. Please enter it below.`}
                             </p>
                         </div>
                         <form className="mt-8 space-y-6" onSubmit={handleOtpSubmit}>
@@ -108,7 +116,7 @@ const Register = () => {
                                     icon={Lock}
                                     size="lg"
                                 >
-                                    Verify Code
+                                    {t.verifyCodeBtn || "Verify Code"}
                                 </Button>
                             </div>
                             <div className="text-center">
@@ -117,7 +125,7 @@ const Register = () => {
                                     onClick={() => setStep(0)}
                                     className="mt-2 text-sm text-emerald-600 hover:text-emerald-500 font-medium"
                                 >
-                                    Back to sign up
+                                    {t.backToSignUp || "Back to sign up"}
                                 </button>
                             </div>
                         </form>
@@ -136,10 +144,10 @@ const Register = () => {
                             <User className="text-emerald-600" size={24} />
                         </div>
                         <h2 className="mt-2 text-center text-3xl font-extrabold text-slate-900">
-                            Create your account
+                            {t.createAccount || "Create your account"}
                         </h2>
                         <p className="mt-2 text-center text-sm text-slate-500">
-                            Join thousands of smart farmers today
+                            {t.joinFarmers || "Join thousands of smart farmers today"}
                         </p>
                     </div>
                     <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
@@ -159,7 +167,7 @@ const Register = () => {
                                 name="name"
                                 type="text"
                                 required
-                                placeholder="Full Name"
+                                placeholder={t.fullName || "Full Name"}
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
                                 icon={User}
@@ -171,7 +179,7 @@ const Register = () => {
                                 type="email"
                                 autoComplete="email"
                                 required
-                                placeholder="Email address"
+                                placeholder={t.email || "Email address"}
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                                 icon={Mail}
@@ -183,7 +191,7 @@ const Register = () => {
                                 type="password"
                                 autoComplete="new-password"
                                 required
-                                placeholder="Password"
+                                placeholder={t.password || "Password"}
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
                                 icon={Lock}
@@ -195,7 +203,7 @@ const Register = () => {
                                 type="password"
                                 autoComplete="new-password"
                                 required
-                                placeholder="Confirm Password"
+                                placeholder={t.confirmPassword || "Confirm Password"}
                                 value={confirmPassword}
                                 onChange={(e) => setConfirmPassword(e.target.value)}
                                 icon={Lock}
@@ -209,7 +217,7 @@ const Register = () => {
                                 icon={User}
                                 size="lg"
                             >
-                                Sign up
+                                {t.signUpBtn || "Sign up"}
                             </Button>
                         </div>
 
@@ -218,7 +226,7 @@ const Register = () => {
                                 <div className="w-full border-t border-slate-200"></div>
                             </div>
                             <div className="relative flex justify-center text-sm">
-                                <span className="px-2 bg-white text-slate-500">Or continue with</span>
+                                <span className="px-2 bg-white text-slate-500">{t.orContinue || "Or continue with"}</span>
                             </div>
                         </div>
 
@@ -235,9 +243,9 @@ const Register = () => {
                         </div>
                         <div className="text-center">
                             <p className="mt-2 text-sm text-slate-500">
-                                Already have an account?{' '}
+                                {t.alreadyAccount || "Already have an account?"}{' '}
                                 <Link to="/login" className="font-medium text-emerald-600 hover:text-emerald-500">
-                                    Sign in
+                                    {t.signInBtn || "Sign in"}
                                 </Link>
                             </p>
                         </div>

@@ -22,7 +22,7 @@ const WeatherDashboard = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [locationLoading, setLocationLoading] = useState(false);
-    const [coords, setCoords] = useState({ lat: 28.61, lon: 77.20 });
+    const [coords, setCoords] = useState({ lat: 31.226, lon: 75.772 });
     const [activeDay, setActiveDay] = useState(0);
     const { showToast } = useToast();
     const { colors, isDark } = useTheme();
@@ -164,8 +164,8 @@ const WeatherDashboard = () => {
 
     if (error || !weather) {
         return (
-            <View style={s.errorContainer}>
-                <Text style={s.errorText}>{error || 'Weather unavailable'}</Text>
+            <View style={[s.errorContainer, { backgroundColor: isDark ? '#450a0a' : '#FEF2F2', borderColor: isDark ? '#991b1b' : '#FECACA' }]}>
+                <Text style={[s.errorText, { color: isDark ? '#f87171' : '#EF4444' }]}>{error || 'Weather unavailable'}</Text>
                 <TouchableOpacity onPress={() => fetchWeather(coords.lat, coords.lon)} style={s.retryBtn}>
                     <Text style={s.retryText}>Retry</Text>
                 </TouchableOpacity>
@@ -342,10 +342,10 @@ const s = StyleSheet.create({
     container: { marginBottom: 20 },
 
     // Loading / Error
-    loadingContainer: { padding: 40, alignItems: 'center', justifyContent: 'center', backgroundColor: '#ECFDF5', borderRadius: 20, marginBottom: 20 },
-    loadingText: { marginTop: 12, color: '#059669', fontWeight: '600', fontSize: 14 },
-    errorContainer: { padding: 32, alignItems: 'center', backgroundColor: '#FEF2F2', borderRadius: 20, marginBottom: 20, borderWidth: 1, borderColor: '#FECACA' },
-    errorText: { color: '#EF4444', fontWeight: 'bold', fontSize: 14, marginBottom: 12 },
+    loadingContainer: { padding: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 20, marginBottom: 20 },
+    loadingText: { marginTop: 12, fontWeight: '600', fontSize: 14 },
+    errorContainer: { padding: 32, alignItems: 'center', borderRadius: 20, marginBottom: 20, borderWidth: 1 },
+    errorText: { fontWeight: 'bold', fontSize: 14, marginBottom: 12 },
     retryBtn: { paddingHorizontal: 20, paddingVertical: 8, backgroundColor: '#EF4444', borderRadius: 8 },
     retryText: { color: '#FFF', fontWeight: 'bold', fontSize: 12 },
 
@@ -392,7 +392,7 @@ const s = StyleSheet.create({
     detailRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6 },
     detailRowLeft: { flexDirection: 'row', alignItems: 'center' },
     detailLabel: { color: '#64748B', fontSize: 13 },
-    detailValue: { color: '#0F172A', fontSize: 13, fontWeight: 'bold' },
+    detailValue: { fontSize: 13, fontWeight: 'bold' },
 
     // Farming Tip
     farmingTipCard: { backgroundColor: '#059669', borderRadius: 16, padding: 16 },
@@ -404,11 +404,11 @@ const s = StyleSheet.create({
     hourlyHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 },
     hourlyTitle: { fontSize: 12, fontWeight: 'bold', color: '#475569', textTransform: 'uppercase', letterSpacing: 0.5 },
     hourlyScroll: { gap: 10, paddingBottom: 4 },
-    hourCard: { backgroundColor: '#F8FAFC', borderRadius: 16, padding: 12, alignItems: 'center', minWidth: 80, borderWidth: 1, borderColor: '#E2E8F0' },
-    hourTime: { fontSize: 11, fontWeight: 'bold', color: '#64748B', marginBottom: 6 },
+    hourCard: { borderRadius: 16, padding: 12, alignItems: 'center', minWidth: 80, borderWidth: 1 },
+    hourTime: { fontSize: 11, fontWeight: 'bold', marginBottom: 6 },
     hourIcon: { width: 28, height: 28, marginBottom: 4 },
-    hourTemp: { fontSize: 18, fontWeight: '900', color: '#0F172A' },
-    hourCondition: { fontSize: 9, color: '#94A3B8', fontWeight: '500', marginTop: 2, maxWidth: 70, textAlign: 'center' },
+    hourTemp: { fontSize: 18, fontWeight: '900' },
+    hourCondition: { fontSize: 9, fontWeight: '500', marginTop: 2, maxWidth: 70, textAlign: 'center' },
     hourRainRow: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 6 },
     hourRain: { fontSize: 10, color: '#3B82F6', fontWeight: 'bold' },
 });

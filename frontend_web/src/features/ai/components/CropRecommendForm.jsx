@@ -12,7 +12,7 @@ import PdfReportCard from './PdfReportCard';
 import { Download } from 'lucide-react';
 
 const CropRecommendForm = () => {
-    const { translations } = useLanguage();
+    const { translations, language } = useLanguage();
     const t = translations?.forms?.crop;
     const common = translations?.forms?.common;
 
@@ -37,11 +37,32 @@ const CropRecommendForm = () => {
         fetchPlots();
     }, []);
 
+    const handlePlotSelect = useCallback((plotId) => {
+        setSelectedPlot(plotId);
+        if (!plotId) return;
+
+        const plot = plots.find(p => p._id === plotId);
+        if (plot && plot.crop) {
+            setFormData({
+                N: plot.crop.nitrogen?.toString() || '',
+                P: plot.crop.phosphorus?.toString() || '',
+                K: plot.crop.potassium?.toString() || '',
+                temperature: plot.crop.temperature?.toString() || '',
+                humidity: plot.crop.humidity?.toString() || '',
+                ph: plot.crop.ph?.toString() || '',
+                rainfall: plot.crop.rainfall?.toString() || ''
+            });
+        }
+    }, [plots]);
+
     const handleChange = useCallback((e) => {
         const { name, value } = e.target;
-        setFormData(prev => ({ ...prev, [name]: value }));
-        if (name === 'plotId') setSelectedPlot(value);
-    }, []);
+        if (name === 'plotId') {
+            handlePlotSelect(value);
+        } else {
+            setFormData(prev => ({ ...prev, [name]: value }));
+        }
+    }, [handlePlotSelect]);
 
     const handleSubmit = useCallback(async (e) => {
         e.preventDefault();
@@ -73,7 +94,7 @@ const CropRecommendForm = () => {
             </h2>
 
             <div className="mb-4 bg-emerald-50/50 p-3 rounded-xl border border-emerald-100">
-                <label className="block text-[10px] font-black text-emerald-600 mb-1 uppercase tracking-[0.2em]">Select Farm Plot (Optional)</label>
+                <label className="block text-[10px] font-black text-emerald-600 mb-1 uppercase tracking-[0.2em]">{translations?.forms?.disease?.selectPlot || "Select Farm Plot (Optional)"}</label>
                 <div className="relative">
                     <select
                         name="plotId"
@@ -81,7 +102,7 @@ const CropRecommendForm = () => {
                         onChange={handleChange}
                         className="w-full bg-white border border-slate-300 rounded-xl p-2.5 pl-10 text-slate-700 font-bold focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all appearance-none text-sm"
                     >
-                        <option value="">General Prediction (No Plot)</option>
+                        <option value="">{language === 'hi' ? 'सामान्य भविष्यवाणी (कोई प्लॉट नहीं)' : 'General Prediction (No Plot)'}</option>
                         {plots.map(plot => (
                             <option key={plot._id} value={plot._id}>{plot.name} ({plot.area} HA)</option>
                         ))}

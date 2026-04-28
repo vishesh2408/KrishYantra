@@ -66,7 +66,7 @@ const FilterSelect = ({ label, value, items, onSelect, icon, disabled, t }) => {
                 <View style={tw`flex-row items-center flex-1 gap-2`}>
                     {icon}
                     <Text style={[tw`text-xs font-bold`, { color: colors.text }, !value && { color: colors.textSecondary }]} numberOfLines={1}>
-                        {value || (label ? `${t.common?.all || 'All'} ${label}` : 'Select')}
+                        {value || (label ? `${t.common?.select || 'Select'} ${label}` : t.common?.select || 'Select')}
                     </Text>
                 </View>
                 <ChevronDown size={14} color={colors.textSecondary} />
@@ -77,7 +77,7 @@ const FilterSelect = ({ label, value, items, onSelect, icon, disabled, t }) => {
                     <View style={[tw`rounded-t-[32px] max-h-[80%] p-6 shadow-2xl elevation-10`, { backgroundColor: colors.surface }]}>
                         <View style={tw`w-10 h-1 bg-slate-200 rounded-full self-center mb-5`} />
                         <View style={[tw`flex-row justify-between items-center mb-4 pb-4 border-b`, { borderBottomColor: colors.border }]}>
-                            <Text style={[tw`text-lg font-black`, { letterSpacing: -0.5, color: colors.text }]}>Select {label}</Text>
+                            <Text style={[tw`text-lg font-black`, { letterSpacing: -0.5, color: colors.text }]}>{t.common?.select || 'Select'} {label}</Text>
                             <TouchableOpacity onPress={() => setModalVisible(false)} style={[tw`p-2 rounded-xl`, { backgroundColor: colors.inputBg }]}><X size={20} color={colors.textSecondary}/></TouchableOpacity>
                         </View>
                         <TouchableOpacity style={[tw`py-4 border-b flex-row justify-between items-center`, { borderBottomColor: colors.border }]} onPress={() => { onSelect(''); setModalVisible(false); }}>
@@ -187,7 +187,7 @@ const MarketInsightsScreen = ({ navigation }) => {
                 state: item.state
             });
             if (res.success && res.data) setForecastData(res.data);
-            else { showToast(tm.projectionData || "No projection data", "error"); setShowForecastModal(false); }
+            else { showToast(tm.noDist || "No projection data", "error"); setShowForecastModal(false); }
         } catch (error) { setShowForecastModal(false); } finally { setIsForecasting(false); }
     };
 
@@ -201,10 +201,13 @@ const MarketInsightsScreen = ({ navigation }) => {
                     <ChevronLeft size={24} color={colors.text} />
                 </TouchableOpacity>
                 <View style={tw`flex-1 pl-3`}>
-                    <Text style={[tw`text-xl font-black`, { letterSpacing: -0.5, color: colors.text }]}>{tm.title || "Market Insights"}</Text>
+                    <Text style={[tw`text-xl font-black`, { letterSpacing: -0.5, color: colors.text }]}>
+                        {tm.title?.split(' ')[0] || "Market"}{' '}
+                        <Text style={tw`text-emerald-600`}>{tm.title?.split(' ').slice(1).join(' ') || "Insights"}</Text>
+                    </Text>
                     <View style={tw`flex-row items-center gap-1.5 mt-0.5`}>
                         <View style={tw`w-1.5 h-1.5 rounded-full bg-red-500`} />
-                        <Text style={[tw`text-[10px] font-black text-slate-400 uppercase`, { letterSpacing: 2 }]}>{tm.livePriceData || "Live Price Data"}</Text>
+                        <Text style={[tw`text-[10px] font-black text-slate-400 uppercase`, { letterSpacing: 2 }]}>{tm.liveData || "Live Data"}</Text>
                     </View>
                 </View>
                 <TouchableOpacity onPress={() => fetchData(filters)} style={[tw`w-10 h-10 rounded-xl justify-center items-center shadow-sm elevation-1`, { backgroundColor: colors.inputBg }]}>
@@ -228,7 +231,7 @@ const MarketInsightsScreen = ({ navigation }) => {
 
                     <View style={tw`flex-row gap-2.5`}>
                         <FilterSelect 
-                            label={tm.stateLabel || "State"}
+                            label={tm.stateLabel || tm.state || "State"}
                             value={filters.state}
                             items={Object.keys(locationData.locations || {}).sort()}
                             onSelect={(s) => setFilters(prev => ({ ...prev, state: s, district: '' }))}
@@ -236,7 +239,7 @@ const MarketInsightsScreen = ({ navigation }) => {
                             t={t}
                         />
                         <FilterSelect 
-                            label={tm.districtLabel || "District"}
+                            label={tm.districtLabel || tm.district || "District"}
                             value={filters.district}
                             items={filters.state ? locationData.locations[filters.state].sort() : []}
                             onSelect={(d) => setFilters(prev => ({ ...prev, district: d }))}
@@ -247,7 +250,7 @@ const MarketInsightsScreen = ({ navigation }) => {
                     </View>
                     <View style={tw`flex-row gap-2.5`}>
                         <View style={tw`flex-1`}>
-                            <Text style={[tw`text-[10px] font-black uppercase mb-1`, { letterSpacing: 2, color: colors.textSecondary }]}>{tm.marketLabel || "Market Name"}</Text>
+                            <Text style={[tw`text-[10px] font-black uppercase mb-1`, { letterSpacing: 2, color: colors.textSecondary }]}>{tm.marketLabel || tm.market || "Market Name"}</Text>
                             <View style={[tw`flex-row items-center px-3 py-2.5 rounded-xl border gap-2 shadow-sm elevation-1`, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
                                 <Search size={14} color={colors.textSecondary} />
                                 <TextInput
@@ -260,7 +263,7 @@ const MarketInsightsScreen = ({ navigation }) => {
                             </View>
                         </View>
                         <View style={tw`flex-1`}>
-                            <Text style={[tw`text-[10px] font-black uppercase mb-1`, { letterSpacing: 2, color: colors.textSecondary }]}>{tm.commodityLabel || "Commodity"}</Text>
+                            <Text style={[tw`text-[10px] font-black uppercase mb-1`, { letterSpacing: 2, color: colors.textSecondary }]}>{tm.commodityLabel || tm.commodity || "Commodity"}</Text>
                             <View style={[tw`flex-row items-center px-3 py-2.5 rounded-xl border gap-2 shadow-sm elevation-1`, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
                                 <TrendingUp size={14} color={colors.textSecondary} />
                                 <TextInput
@@ -291,7 +294,16 @@ const MarketInsightsScreen = ({ navigation }) => {
                             <View style={tw`flex-row`}>
                                 <View style={tw`flex-1 min-w-0`}>
                                     <View style={tw`flex-row justify-between items-start`}>
-                                        <Text style={[tw`text-lg font-black flex-1 mr-2`, { letterSpacing: -0.5, color: colors.text }]} numberOfLines={1}>{item.commodity}</Text>
+                                        <View style={tw`flex-1 mr-2`}>
+                                            <View style={tw`flex-row items-center gap-2`}>
+                                                <Text style={[tw`text-lg font-black`, { letterSpacing: -0.5, color: colors.text }]} numberOfLines={1}>{item.commodity}</Text>
+                                                {item.is_live === false && (
+                                                    <View style={[tw`px-1.5 py-0.5 rounded-md`, { backgroundColor: '#FEF3C7' }]}>
+                                                        <Text style={tw`text-[7px] font-black text-amber-700 uppercase tracking-widest`}>ESTIMATED</Text>
+                                                    </View>
+                                                )}
+                                            </View>
+                                        </View>
                                         <TouchableOpacity 
                                             style={[tw`px-3 py-1.5 rounded-xl bg-emerald-600 justify-center items-center shadow-md shadow-emerald-500/30 elevation-3`, { shadowColor: '#059669' }]}
                                             onPress={() => handleForecast(item)}
@@ -317,7 +329,7 @@ const MarketInsightsScreen = ({ navigation }) => {
                     {currentPrices.length === 0 && !loading && (
                         <View style={tw`p-10 items-center`}>
                             <AlertCircle size={40} color={colors.textSecondary} />
-                            <Text style={[tw`text-sm font-bold mt-2.5`, { color: colors.textSecondary }]}>{tm.noRecords || "No matching records found."}</Text>
+                            <Text style={[tw`text-sm font-bold mt-2.5`, { color: colors.textSecondary }]}>{tm.noPrices || "No records found."}</Text>
                         </View>
                     )}
                 </View>
@@ -331,8 +343,8 @@ const MarketInsightsScreen = ({ navigation }) => {
                     {news.map((n, i) => (
                         <TouchableOpacity key={i} style={[styles.newsCard, { backgroundColor: colors.surface, borderColor: colors.border }]} onPress={() => openLink(n.url)}>
                             <View style={styles.newsHead}>
-                                <View style={styles.nTag}><Text style={styles.nTagText}>{n.category || "UPDATE"}</Text></View>
-                                <Text style={[styles.nTime, { color: colors.textSecondary }]}>{n.time || (tm.today || "Today")}</Text>
+                                <View style={styles.nTag}><Text style={styles.nTagText}>{n.category || t.common?.update || "UPDATE"}</Text></View>
+                                <Text style={[styles.nTime, { color: colors.textSecondary }]}>{n.time || t.common?.today || "Today"}</Text>
                             </View>
                             <Text style={[styles.newsTitle, { color: colors.text }]} numberOfLines={2}>{n.title}</Text>
                             <Text style={[styles.newsSource, { color: colors.primary }]}>{n.source}</Text>
@@ -402,7 +414,7 @@ const MarketInsightsScreen = ({ navigation }) => {
                                         <View key={i} style={[styles.forecastCard, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
                                             <View style={styles.forecastCardLeft}>
                                                 <View style={[styles.monthCircle, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                                                    <Text style={[styles.monthText, { color: colors.textSecondary }]}>M{f.month}</Text>
+                                                    <Text style={[styles.monthText, { color: colors.textSecondary }]}>{tm.monthLabel || "M"}{f.month}</Text>
                                                 </View>
                                                 <View style={{ marginLeft: 12 }}>
                                                     <Text style={[styles.cardLabel, { color: colors.textSecondary }]}>{tm.expectedPrice || "EXPECTED PRICE"}</Text>

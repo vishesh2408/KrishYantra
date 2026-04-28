@@ -1,4 +1,5 @@
 import React from 'react';
+import { Leaf } from 'lucide-react';
 
 const RadarLoader = () => {
     return (
@@ -9,10 +10,10 @@ const RadarLoader = () => {
                   position: relative;
                   width: 150px;
                   height: 150px;
-                  background: #212121;
+                  background: #059669;
                   border-radius: 50%;
-                  box-shadow: inset 0px 0px 7px seagreen;
-                  border: 1px solid seagreen;
+                  box-shadow: inset 0px 0px 15px rgba(0,0,0,0.1), 0 10px 25px -5px rgba(5, 150, 105, 0.3);
+                  border: 4px solid white;
                   display: flex;
                   align-items: center;
                   justify-content: center;
@@ -24,9 +25,8 @@ const RadarLoader = () => {
                   position: absolute;
                   inset: 20px;
                   background: transparent;
-                  border: 1px solid seagreen;
+                  border: 1px solid rgba(255, 255, 255, 0.3);
                   border-radius: 50%;
-                  box-shadow: inset 0px 0px 5px seagreen;
                 }
 
                 .loader::after {
@@ -35,8 +35,7 @@ const RadarLoader = () => {
                   width: 50px;
                   height: 50px;
                   border-radius: 50%;
-                  border: 1px solid seagreen;
-                  box-shadow: inset 0px 0px 3px seagreen;
+                  border: 1px solid rgba(255, 255, 255, 0.3);
                 }
 
                 .loader span {
@@ -48,20 +47,19 @@ const RadarLoader = () => {
                   background: transparent;
                   transform-origin: top left;
                   animation: radarRotate 2s linear infinite;
-                  box-shadow: -40px -60px 15px -40px seagreen;
-                  border-top: 1px solid seagreen;
+                  box-shadow: -40px -60px 20px -40px rgba(255, 255, 255, 0.6);
+                  border-top: 2px solid rgba(255, 255, 255, 0.8);
                 }
 
                 .dot {
-                  width: 5px;
-                  height: 5px;
+                  width: 6px;
+                  height: 6px;
                   position: absolute;
                   border-radius: 50%;
                   background: white;
                   top: 0;
                   left: 0;
-                  box-shadow: inset 0px 0px 10px 2px seagreen,
-                    /* Change the color of the dots here */ 0px 0px 10px 2px seagreen;
+                  box-shadow: 0 0 10px white;
                   opacity: 0;
                 }
 
@@ -144,9 +142,13 @@ const RadarLoader = () => {
                 <div id="dot-5" className="dot"></div>
             </div>
 
-            <div className="text-center">
-                <h2 className="text-xl font-bold text-slate-800 animate-pulse uppercase tracking-widest">KrishYantra</h2>
-                <p className="text-slate-500 text-sm">Synchronizing Cloud Data...</p>
+            <div className="flex items-center gap-3">
+                <div className="bg-emerald-600 p-2 rounded-xl shadow-lg shadow-emerald-100">
+                    <Leaf className="text-white" size={20} />
+                </div>
+                <h2 className="text-2xl font-black tracking-tight text-slate-800">
+                    Krish<span className="text-emerald-600">Yantra</span>
+                </h2>
             </div>
         </div>
     );

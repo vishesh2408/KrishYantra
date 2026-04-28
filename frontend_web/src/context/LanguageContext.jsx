@@ -70,7 +70,11 @@ export const LanguageProvider = ({ children }) => {
                     planning: { title: "Smart Planning", desc: "Crop rotation plans based on field history." },
                     market: { title: "Global Scale", desc: "Analyze regional satellite data trends." },
                     disease: { title: "Disease Check", desc: "Upload photos to detect crop diseases." },
-                    activity: { title: "My Activity", desc: "View your past recommendations and yields." }
+                    activity: { title: "My Activity", desc: "View your past recommendations and yields." },
+                    myPlots: { title: "My Farm Plots", desc: "Manage your farm fields, areas, and soil types for precision analysis" },
+                    analytics: { title: "Analytics & Insights", desc: "View weather trends, yield predictions & soil health charts" },
+                    joinAgronomist: "Join as Agronomist",
+                    recentAlerts: "Recent alerts"
                 }
             },
             aiTools: {
@@ -89,7 +93,12 @@ export const LanguageProvider = ({ children }) => {
                     loading: "Processing...",
                     result: "Result",
                     error: "Error",
-                    select: "Select"
+                    select: "Select",
+                    today: "Today",
+                    live: "Live",
+                    update: "Update",
+                    lastUpdated: "Last updated",
+                    all: "All"
                 },
                 crop: {
                     title: "Crop Recommendation",
@@ -139,7 +148,55 @@ export const LanguageProvider = ({ children }) => {
                     uploadText: "Click or Drag to Upload Plant Leaf Image",
                     btn: "Analyze Image",
                     success: "Analysis Result:",
-                    confidence: "Confidence:"
+                    confidence: "Confidence:",
+                    sourceLabel: "DISEASE ANALYSIS SOURCE",
+                    selectPlot: "Select Affected Plot (Optional)",
+                    autoLoadInfo: "This image will be automatically loaded when you open the Disease Detection tool."
+                },
+                auth: {
+                    signInTitle: "Sign in to your account",
+                    signInSubtitle: "Or start your free precision trial",
+                    registerNow: "register now",
+                    email: "Email Address",
+                    password: "Password",
+                    forgotPassword: "Forgot your password?",
+                    signInBtn: "Sign In",
+                    googleSignIn: "Sign in with Google",
+                    noAccount: "Don't have an account?",
+                    welcomeBack: "Welcome Back",
+                    selectProfile: "Select which profile you want to access",
+                    accessDashboard: "Access {role} dashboard",
+                    backToLogin: "Back to Login",
+                    loggingIn: "Logging in...",
+                    loginSuccess: "Login Successful",
+                    googleSuccess: "Google Login Successful",
+                    createAccount: "Create your account",
+                    joinFarmers: "Join thousands of smart farmers today",
+                    fullName: "Full Name",
+                    confirmPassword: "Confirm Password",
+                    signUpBtn: "Sign Up",
+                    alreadyAccount: "Already have an account?",
+                    verifyEmail: "Verify Email",
+                    verificationSent: "We sent a code to {email}. Please enter it below.",
+                    verifyCodeBtn: "Verify Code",
+                    backToSignUp: "Back to sign up",
+                    resetPassword: "Reset Password",
+                    enterOtp: "Enter OTP",
+                    resetPassDesc: "Enter your email to receive a One-Time Password (OTP).",
+                    enterOtpDesc: "Check your email for the OTP and set a new password.",
+                    sendOtpBtn: "Send OTP",
+                    newPassword: "New Password",
+                    resetPasswordBtn: "Reset Password",
+                    resendOtp: "Resend OTP / Change Email",
+                    registrationSuccess: "Registration successful! Please check your email for the OTP.",
+                    emailVerified: "Email verified and account created!",
+                    passwordResetSuccess: "Password reset successful! Logging you in...",
+                    setNewPassword: "Set New Password",
+                    passwordsNotMatch: "Passwords don't match",
+                    orContinue: "Or continue with",
+                    reviewerNote: "App reviewer or curious user?",
+                    switchDemo: "Switch to Demo Mode",
+                    demoFilled: "Demo credentials auto-filled!"
                 }
             },
             market: {
@@ -170,7 +227,11 @@ export const LanguageProvider = ({ children }) => {
                 priceTrends: "Price Trends (Last 7 Days)",
                 unit: "/ Qt",
                 noPrices: "No prices found.",
-                noAlerts: "No Recent Alerts"
+                noAlerts: "No Recent Alerts",
+                loading: "Loading market data...",
+                error: "Failed to load market prices.",
+                note: "Market Note",
+                today: "Today"
             },
             precision: {
                 title: "Precision Farming",
@@ -223,6 +284,25 @@ export const LanguageProvider = ({ children }) => {
                     nutrients: "Nutrient Trends (N & P)",
                     moisture: "Real-time Soil Moisture"
                 },
+                advice: {
+                    healthy: "Soil seems healthy. Maintain current practices.",
+                    lowN: "Nitrogen is low. Recommend applying Urea (46% N) at 100 kg/ha.",
+                    lowP: "Phosphorus is low. Apply DAP (Di-ammonium Phosphate) at 50 kg/ha.",
+                    lowK: "Potassium is low. Apply MOP (Muriate of Potash) at 60 kg/ha.",
+                    analyzing: "Analyzing soil composition...",
+                    locationNotFound: "Location not found. Please try another city.",
+                    detecting: "Detecting Location...",
+                    yourLocation: "Your Location",
+                    enterMarketPrice: "Please enter atleast Market Price to see insights.",
+                    analysisComplete: "AI Analysis Complete!"
+                },
+                rotationData: {
+                    rice: { rec: "Wheat, Pulses, or Mustard", reason: "Restores nitrogen and breaks pest cycles common in paddy fields." },
+                    wheat: { rec: "Legumes (Moong/Urad) or Maize", reason: "Legumes fix nitrogen; Maize utilizes different soil zones." },
+                    maize: { rec: "Soybean or Groundnut", reason: "Legumes replenish nutrients depleted by heavy feeders like Maize." },
+                    cotton: { rec: "Wheat or Sorghum", reason: "Break root maggot cycles and improve soil structure." },
+                    sugarcane: { rec: "Ratoon or Legumes", reason: "Intercropping with legumes maintains soil fertility." }
+                },
                 calculator: {
                     title: "Fertilizer Calculator & Investment Planner",
                     n: "Nitrogen (N)",
@@ -244,7 +324,54 @@ export const LanguageProvider = ({ children }) => {
                     expectedRev: "Expected Revenue",
                     inputCosts: "Input Costs",
                     netProfit: "Est. Net Profit",
-                    roi: "ROI"
+                    roi: "ROI",
+                    detectingLoc: "Detecting Location...",
+                    yourLocation: "Your Location",
+                    locNotFound: "Location not found. Please try another city.",
+                    investmentInsights: "Investment Insights",
+                    low: "Low",
+                    moderate: "Moderate",
+                    high: "High",
+                    tons: "Tons",
+                    analysisComplete: "AI Analysis Complete!",
+                    enterMarketPrice: "Please enter at least Market Price to see insights.",
+                    plotSelected: 'Plot "{name}" selected. Data synced.',
+                    cityPlaceholder: "City name...",
+                    temp: "Temp",
+                    humidity: "Humidity",
+                    wind: "Wind",
+                    gpsNotice: "Real-time insights are calibrated using your GPS location for maximum accuracy.",
+                    noData: "No data available for this selection.",
+                    day: "Day",
+                    issued: "Issued",
+                    normal: "Normal",
+                    next3Days: "Next 3 Days",
+                    soilMoistureLabel: "Soil Moisture",
+                    rainForecast: "Rain Forecast",
+                    analyzingSoil: "Analyzing soil composition...",
+                    maintainPractices: "Soil seems healthy. Maintain current practices.",
+                    lowN: "Nitrogen is low. Recommend applying Urea (46% N) at 100 kg/ha.",
+                    lowP: "Phosphorus is low. Apply DAP (Di-ammonium Phosphate) at 50 kg/ha.",
+                    lowK: "Potassium is low. Apply MOP (Muriate of Potash) at 60 kg/ha.",
+                    crops: {
+                        rice: "Rice",
+                        wheat: "Wheat",
+                        maize: "Maize",
+                        cotton: "Cotton",
+                        sugarcane: "Sugarcane"
+                    },
+                    rotation: {
+                        rice: "Wheat, Pulses, or Mustard",
+                        reasonRice: "Restores nitrogen and breaks pest cycles common in paddy fields.",
+                        wheat: "Legumes (Moong/Urad) or Maize",
+                        reasonWheat: "Legumes fix nitrogen; Maize utilizes different soil zones.",
+                        maize: "Soybean or Groundnut",
+                        reasonMaize: "Legumes replenish nutrients depleted by heavy feeders like Maize.",
+                        cotton: "Wheat or Sorghum",
+                        reasonCotton: "Break root maggot cycles and improve soil structure.",
+                        sugarcane: "Ratoon or Legumes",
+                        reasonSugarcane: "Intercropping with legumes maintains soil fertility."
+                    }
                 }
             },
             analytics: {
@@ -281,6 +408,14 @@ export const LanguageProvider = ({ children }) => {
                     yieldSeason: "Yield by Season",
                     avgYieldLabel: "Average Yield (tons)",
                     soilComposition: "Soil Nutrient Composition",
+                    phosphorus: "Phosphorus (P)",
+                    potassium: "Potassium (K)",
+                    ph: "pH Level",
+                    kharif: "Kharif",
+                    rabi: "Rabi",
+                    zaid: "Zaid",
+                    whole: "Whole Year",
+                    healthy: "Healthy",
                     latestTest: "Latest Test",
                     average: "Average",
                     npkTrend: "N-P-K Trend Analysis",
@@ -350,6 +485,14 @@ export const LanguageProvider = ({ children }) => {
                         soil: "e.g. Black Soil, Alluvial",
                         crop: "e.g. Basmati Rice",
                         notes: "Any specific characteristics..."
+                    },
+                    analysisLabel: "ANALYSIS INPUTS:",
+                    tabs: {
+                        basic: "Basic",
+                        crop: "Crop",
+                        yield: "Yield",
+                        fertilizer: "Fertilizer",
+                        disease: "Disease"
                     }
                 },
                 actions: {
@@ -561,7 +704,11 @@ export const LanguageProvider = ({ children }) => {
                     planning: { title: "स्मार्ट योजना", desc: "खेत के इतिहास पर आधारित फसल चक्र योजनाएं।" },
                     market: { title: "वैश्विक स्तर", desc: "क्षेत्रीय उपग्रह डेटा रुझानों का विश्लेषण करें।" },
                     disease: { title: "रोग जांच", desc: "फसल रोगों का पता लगाने के लिए फोटो अपलोड करें।" },
-                    activity: { title: "मेरी गतिविधि", desc: "अपनी पिछली सिफारिशें और उपज देखें।" }
+                    activity: { title: "मेरी गतिविधि", desc: "अपनी पिछली सिफारिशें और उपज देखें।" },
+                    myPlots: { title: "मेरे फार्म प्लॉट", desc: "परिशुद्धता विश्लेषण के लिए अपने कृषि क्षेत्रों और मिट्टी के प्रकारों का प्रबंधन करें" },
+                    analytics: { title: "विश्लेषण और जानकारी", desc: "मौसम के रुझान, उपज की भविष्यवाणी और मिट्टी के स्वास्थ्य चार्ट देखें" },
+                    joinAgronomist: "एग्रोनोमिस्ट के रूप में जुड़ें",
+                    recentAlerts: "हालिया अलर्ट"
                 }
             },
             aiTools: {
@@ -580,7 +727,12 @@ export const LanguageProvider = ({ children }) => {
                     loading: "प्रक्रिया जारी है...",
                     result: "परिणाम",
                     error: "त्रुटि",
-                    select: "चुनें"
+                    select: "चुनें",
+                    today: "आज",
+                    live: "लाइव",
+                    update: "अपडेट",
+                    lastUpdated: "अंतिम अपडेट",
+                    all: "सभी"
                 },
                 crop: {
                     title: "फसल सिफारिश",
@@ -630,7 +782,55 @@ export const LanguageProvider = ({ children }) => {
                     uploadText: "पौधे की पत्ती की फोटो अपलोड करने के लिए क्लिक करें या खींचें",
                     btn: "छवि का विश्लेषण करें",
                     success: "विश्लेषण परिणाम:",
-                    confidence: "विश्वास:"
+                    confidence: "विश्वास:",
+                    sourceLabel: "रोग विश्लेषण स्रोत",
+                    selectPlot: "प्रभावित प्लॉट चुनें (वैकल्पिक)",
+                    autoLoadInfo: "जब आप रोग पहचान उपकरण खोलेंगे तो यह छवि अपने आप लोड हो जाएगी।"
+                },
+                auth: {
+                    signInTitle: "अपने खाते में साइन इन करें",
+                    signInSubtitle: "या अपना मुफ्त प्रिसिजन ट्रायल शुरू करें",
+                    registerNow: "अभी पंजीकरण करें",
+                    email: "ईमेल पता",
+                    password: "पासवर्ड",
+                    forgotPassword: "अपना पासवर्ड भूल गए?",
+                    signInBtn: "साइन इन करें",
+                    googleSignIn: "गूगल के साथ साइन इन करें",
+                    noAccount: "खाता नहीं है?",
+                    welcomeBack: "स्वागत है",
+                    selectProfile: "चुनें कि आप किस प्रोफाइल को एक्सेस करना चाहते हैं",
+                    accessDashboard: "{role} डैशबोर्ड एक्सेस करें",
+                    backToLogin: "लॉगिन पर वापस जाएं",
+                    loggingIn: "लॉग इन हो रहा है...",
+                    loginSuccess: "लॉगिन सफल",
+                    googleSuccess: "गूगल लॉगिन सफल",
+                    createAccount: "अपना खाता बनाएं",
+                    joinFarmers: "आज ही हजारों स्मार्ट किसानों से जुड़ें",
+                    fullName: "पूरा नाम",
+                    confirmPassword: "पासवर्ड की पुष्टि करें",
+                    signUpBtn: "साइन अप करें",
+                    alreadyAccount: "पहले से ही एक खाता है?",
+                    verifyEmail: "ईमेल सत्यापित करें",
+                    verificationSent: "हमने {email} पर एक कोड भेजा है। कृपया इसे नीचे दर्ज करें।",
+                    verifyCodeBtn: "कोड सत्यापित करें",
+                    backToSignUp: "साइन अप पर वापस जाएं",
+                    resetPassword: "पासवर्ड रीसेट करें",
+                    enterOtp: "OTP दर्ज करें",
+                    resetPassDesc: "वन-टाइम पासवर्ड (OTP) प्राप्त करने के लिए अपना ईमेल दर्ज करें।",
+                    enterOtpDesc: "OTP के लिए अपना ईमेल देखें और नया पासवर्ड सेट करें।",
+                    sendOtpBtn: "OTP भेजें",
+                    newPassword: "नया पासवर्ड",
+                    resetPasswordBtn: "पासवर्ड रीसेट करें",
+                    resendOtp: "OTP पुन: भेजें / ईमेल बदलें",
+                    registrationSuccess: "पंजीकरण सफल! कृपया OTP के लिए अपना ईमेल देखें।",
+                    emailVerified: "ईमेल सत्यापित और खाता बनाया गया!",
+                    passwordResetSuccess: "पासवर्ड रीसेट सफल! आपको लॉग इन किया जा रहा है...",
+                    setNewPassword: "नया पासवर्ड सेट करें",
+                    passwordsNotMatch: "पासवर्ड मेल नहीं खाते",
+                    orContinue: "या इसके साथ जारी रखें",
+                    reviewerNote: "ऐप समीक्षक या उत्सुक उपयोगकर्ता?",
+                    switchDemo: "डेमो मोड पर स्विच करें",
+                    demoFilled: "डेमो क्रेडेंशियल ऑटो-फिल!"
                 }
             },
             market: {
@@ -661,7 +861,11 @@ export const LanguageProvider = ({ children }) => {
                 priceTrends: "मूल्य रुझान (अंतिम 7 दिन)",
                 unit: "/ क्विंटल",
                 noPrices: "कोई कीमत नहीं मिली।",
-                noAlerts: "कोई हालिया अलर्ट नहीं"
+                noAlerts: "कोई हालिया अलर्ट नहीं",
+                loading: "बाजार डेटा लोड हो रहा है...",
+                error: "बाजार की कीमतें लोड करने में विफल।",
+                note: "बाजार सूचना",
+                today: "आज"
             },
             precision: {
                 title: "सटीक खेती",
@@ -714,6 +918,25 @@ export const LanguageProvider = ({ children }) => {
                     nutrients: "पोषक तत्व रुझान (N और P)",
                     moisture: "वास्तविक समय मिट्टी की नमी"
                 },
+                advice: {
+                    healthy: "मिट्टी स्वस्थ लग रही है। वर्तमान प्रथाओं को बनाए रखें।",
+                    lowN: "नाइट्रोजन कम है। 100 किलोग्राम/हेक्टेयर की दर से यूरिया (46% N) लगाने की सलाह दी जाती है।",
+                    lowP: "फॉस्फोरस कम है। 50 किलोग्राम/हेक्टेयर की दर से डीएपी (डाई-अमोनियम फॉस्फेट) लगाएं।",
+                    lowK: "पोटेशियम कम है। 60 किलोग्राम/हेक्टेयर की दर से एमओपी (म्यूरेट ऑफ पोटाश) लगाएं।",
+                    analyzing: "मृदा संरचना का विश्लेषण किया जा रहा है...",
+                    locationNotFound: "स्थान नहीं मिला। कृपया दूसरा शहर आजमाएं।",
+                    detecting: "स्थान का पता लगा रहे हैं...",
+                    yourLocation: "आपका स्थान",
+                    enterMarketPrice: "अंतर्दृष्टि देखने के लिए कृपया कम से कम बाजार भाव दर्ज करें।",
+                    analysisComplete: "AI विश्लेषण पूर्ण हुआ!"
+                },
+                rotationData: {
+                    rice: { rec: "गेहूं, दलहन या सरसों", reason: "धान के खेतों में सामान्य कीट चक्रों को तोड़ता है और नाइट्रोजन बहाल करता है।" },
+                    wheat: { rec: "दलहन (मूंग/उड़द) या मक्का", reason: "फलीदार पौधे नाइट्रोजन स्थिर करते हैं; मक्का विभिन्न मिट्टी क्षेत्रों का उपयोग करता है।" },
+                    maize: { rec: "सोयाबीन या मूंगफली", reason: "मक्का जैसे भारी पोषक तत्व लेने वाली फसलों द्वारा कम किए गए पोषक तत्वों को फलियां फिर से भर देती हैं।" },
+                    cotton: { rec: "गेहूं या ज्वार", reason: "जड़ के कीड़ों के चक्र को तोड़ें और मिट्टी की संरचना में सुधार करें।" },
+                    sugarcane: { rec: "रतून या फलियां", reason: "फलियों के साथ अंतर-फसल मिट्टी की उर्वरता बनाए रखती है।" }
+                },
                 calculator: {
                     title: "उर्वरक गणक और निवेश योजना",
                     n: "नाइट्रोजन (N)",
@@ -735,7 +958,54 @@ export const LanguageProvider = ({ children }) => {
                     expectedRev: "अपेक्षित राजस्व",
                     inputCosts: "इनपुट लागत",
                     netProfit: "अनुमानित शुद्ध लाभ",
-                    roi: "निवेश पर लाभ (ROI)"
+                    roi: "निवेश पर लाभ (ROI)",
+                    detectingLoc: "स्थान का पता लगा रहे हैं...",
+                    yourLocation: "आपका स्थान",
+                    locNotFound: "स्थान नहीं मिला। कृपया दूसरा शहर आजमाएं।",
+                    investmentInsights: "निवेश अंतर्दृष्टि",
+                    low: "कम",
+                    moderate: "मध्यम",
+                    high: "उच्च",
+                    tons: "टन",
+                    analysisComplete: "AI विश्लेषण पूर्ण हुआ!",
+                    enterMarketPrice: "अंतर्दृष्टि देखने के लिए कृपया कम से कम बाजार भाव दर्ज करें।",
+                    plotSelected: 'प्लॉट "{name}" चुना गया। डेटा सिंक किया गया।',
+                    cityPlaceholder: "शहर का नाम...",
+                    temp: "तापमान",
+                    humidity: "नमी",
+                    wind: "हवा",
+                    gpsNotice: "वास्तविक समय की जानकारी अधिकतम सटीकता के लिए आपके जीपीएस स्थान का उपयोग करके निकाली गई है।",
+                    noData: "इस चयन के लिए कोई डेटा उपलब्ध नहीं है।",
+                    day: "दिन",
+                    issued: "जारी किया गया",
+                    normal: "सामान्य",
+                    next3Days: "अगले 3 दिन",
+                    soilMoistureLabel: "मिट्टी की नमी",
+                    rainForecast: "वर्षा पूर्वानुमान",
+                    analyzingSoil: "मृदा संरचना का विश्लेषण किया जा रहा है...",
+                    maintainPractices: "मिट्टी स्वस्थ लग रही है। वर्तमान प्रथाओं को बनाए रखें।",
+                    lowN: "नाइट्रोजन कम है। 100 किलोग्राम/हेक्टेयर की दर से यूरिया (46% N) लगाने की सलाह दी जाती है।",
+                    lowP: "फॉस्फोरस कम है। 50 किलोग्राम/हेक्टेयर की दर से डीएपी (डाई-अमोनियम फॉस्फेट) लगाएं।",
+                    lowK: "पोटेशियम कम है। 60 किलोग्राम/हेक्टेयर की दर से एमओपी (म्यूरेट ऑफ पोटाश) लगाएं।",
+                    crops: {
+                        rice: "चावल",
+                        wheat: "गेहूं",
+                        maize: "मक्का",
+                        cotton: "कपास",
+                        sugarcane: "गन्ना"
+                    },
+                    rotation: {
+                        rice: "गेहूं, दलहन या सरसों",
+                        reasonRice: "धान के खेतों में सामान्य कीट चक्रों को तोड़ता है और नाइट्रोजन बहाल करता है।",
+                        wheat: "दलहन (मूंग/उड़द) या मक्का",
+                        reasonWheat: "फलीदार पौधे नाइट्रोजन स्थिर करते हैं; मक्का विभिन्न मिट्टी क्षेत्रों का उपयोग करता है।",
+                        maize: "सोयाबीन या मूंगफली",
+                        reasonMaize: "मक्का जैसे भारी पोषक तत्व लेने वाली फसलों द्वारा कम किए गए पोषक तत्वों को फलियां फिर से भर देती हैं।",
+                        cotton: "गेहूं या ज्वार",
+                        reasonCotton: "जड़ के कीड़ों के चक्र को तोड़ें और मिट्टी की संरचना में सुधार करें।",
+                        sugarcane: "रतून या फलियां",
+                        reasonSugarcane: "फलियों के साथ अंतर-फसल मिट्टी की उर्वरता बनाए रखती है।"
+                    }
                 }
             },
             analytics: {
@@ -772,6 +1042,14 @@ export const LanguageProvider = ({ children }) => {
                     yieldSeason: "मौसम के अनुसार उपज",
                     avgYieldLabel: "औसत उपज (टन)",
                     soilComposition: "मिट्टी पोषक तत्व संरचना",
+                    phosphorus: "फॉस्फोरस (P)",
+                    potassium: "पोटेशियम (K)",
+                    ph: "pH स्तर",
+                    kharif: "खरीफ",
+                    rabi: "रबी",
+                    zaid: "जायद",
+                    whole: "पूरा साल",
+                    healthy: "स्वस्थ",
                     latestTest: "नवीनतम परीक्षण",
                     average: "औसत",
                     npkTrend: "N-P-K रुझान विश्लेषण",
@@ -841,6 +1119,14 @@ export const LanguageProvider = ({ children }) => {
                         soil: "जैसे: काली मिट्टी, जलोढ़",
                         crop: "जैसे: बासमती चावल",
                         notes: "कोई विशेष विशेषताएं..."
+                    },
+                    analysisLabel: "विश्लेषण इनपुट:",
+                    tabs: {
+                        basic: "बुनियादी",
+                        crop: "फसल",
+                        yield: "उपज",
+                        fertilizer: "उर्वरक",
+                        disease: "रोग"
                     }
                 },
                 actions: {

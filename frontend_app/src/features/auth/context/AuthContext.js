@@ -1,7 +1,7 @@
 import React, { createContext, useState, useEffect, useRef } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
-import { GOOGLE_WEB_CLIENT_ID, BACKEND_URI } from '@env';
+import { GOOGLE_WEB_CLIENT_ID, GOOGLE_DEV_CLIENT_ID, BACKEND_URI } from '@env';
 import client from '../../../services/apiClient';
 import { useToast } from '../../../context/ToastContext';
 import { io } from 'socket.io-client';
@@ -9,7 +9,8 @@ import { io } from 'socket.io-client';
 const SOCKET_URL = BACKEND_URI.replace('/api', '');
 
 GoogleSignin.configure({
-    webClientId: GOOGLE_WEB_CLIENT_ID, 
+    // Automatically uses the correct Web Client ID based on the build type (Debug vs Release APK)
+    webClientId: __DEV__ ? GOOGLE_WEB_CLIENT_ID : GOOGLE_DEV_CLIENT_ID, 
 });
 
 const AuthContext = createContext();

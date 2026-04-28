@@ -64,7 +64,7 @@ const AccountDeletionScreen = ({ navigation }) => {
                 <TouchableOpacity onPress={() => navigation.goBack()} style={[tw`p-2 rounded-xl`, { backgroundColor: colors.inputBg }]}>
                     <ChevronLeft size={24} color={colors.text} />
                 </TouchableOpacity>
-                <Text style={[tw`flex-1 text-center text-lg font-black mr-10`, { color: colors.text }]}>Delete Account</Text>
+                <Text style={[tw`flex-1 text-center text-lg font-black mr-10`, { color: colors.text }]}>Delete <Text style={tw`text-emerald-600`}>Account</Text></Text>
             </View>
 
             <ScrollView contentContainerStyle={tw`p-6 pb-12`} showsVerticalScrollIndicator={false}>

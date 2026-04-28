@@ -14,12 +14,12 @@ export default function Dashboard() {
     const t = translations?.dashboard || {};
 
     const features = useMemo(() => [
-        { title: 'My Farm Plots', desc: 'Manage your farm fields, areas, and soil types for precision analysis', icon: <MapPin className="text-emerald-600" />, to: "/my-plots" },
+        { title: t.cards?.myPlots?.title, desc: t.cards?.myPlots?.desc, icon: <MapPin className="text-emerald-600" />, to: "/my-plots" },
         { title: t.cards?.iot?.title, desc: t.cards?.iot?.desc, icon: <Droplets className="text-blue-500" />, to: "/precision-farming" },
         { title: t.cards?.disease?.title, desc: t.cards?.disease?.desc, icon: <Sprout className="text-red-500" />, to: "/disease-detection" },
         { title: t.cards?.planning?.title, desc: t.cards?.planning?.desc, icon: <Sprout className="text-emerald-500" />, to: "/crop-advisor" },
         { title: t.cards?.market?.title, desc: t.cards?.market?.desc, icon: <Globe className="text-indigo-500" />, to: "/market-insights" },
-        { title: 'Analytics & Insights', desc: 'View weather trends, yield predictions & soil health charts', icon: <BarChart3 className="text-violet-500" />, to: "/analytics" }
+        { title: t.cards?.analytics?.title, desc: t.cards?.analytics?.desc, icon: <BarChart3 className="text-violet-500" />, to: "/analytics" }
     ], [t]);
 
     return (
@@ -31,7 +31,7 @@ export default function Dashboard() {
                 <Hero onJoinClick={() => setIsModalOpen(true)} />
 
                 {/* Comprehensive Weather Dashboard */}
-                <section className="max-w-7xl mx-auto px-6 pt-12">
+                <section className="max-w-7xl mx-auto px-6 pt-8">
                     <WeatherDashboard />
                 </section>
 

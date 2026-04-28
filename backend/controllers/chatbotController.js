@@ -58,7 +58,7 @@ export const chat = async (req, res, next) => {
             // Cache it
             if (redisClient && redisClient.isOpen) {
                 try {
-                    await redisClient.set(cacheKey, verifiedMatch.answer, { EX: 3600 * 24 }); // Cache for 24h
+                    await redisClient.set(cacheKey, verifiedMatch.answer, { EX: 3600 * 24 * 60 }); // Cache for 60 days (2 months)
                 } catch (e) { console.error("Redis Set Error", e); }
             }
             // Return Verified Answer (No AI Limit Check needed)

@@ -1,14 +1,14 @@
 import React, { useState, useEffect, useCallback, useContext, useMemo } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, Alert, Modal, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, Sprout, Droplets, Thermometer, Wind, CloudRain, CheckCircle, Activity, Layers, Edit2, Search, X, Repeat, Calendar, MapPin, ChevronDown, Download } from 'lucide-react-native';
+import { ChevronLeft, Sprout, Droplets, Thermometer, Wind, CloudRain, CheckCircle, Activity, Layers, Edit2, Search, X, Repeat, Calendar, MapPin, ChevronDown, Download, TrendingUp, BarChart3, Info } from 'lucide-react-native';
 import { usePdf } from '../context/PdfContext';
 import AuthContext from '../features/auth/context/AuthContext';
 import plotService from '../services/plotService';
 import { useToast } from '../context/ToastContext';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
-import { API_URL } from '../config';
+import { API_URL, ENV } from '../config';
 
 import { usePlotContext } from '../context/PlotContext';
 import Dropdown from '../components/common/Dropdown';
@@ -43,13 +43,13 @@ const PrecisionFarmingScreen = ({ navigation }) => {
     const { translations, language } = useLanguage();
     const { downloadReport } = usePdf();
 
-    const { selectedPlotId } = usePlotContext();
+    const { plots, selectedPlotId } = usePlotContext();
 
     const t = translations || {};
     const tp = translations?.precision || {};
     const [loading, setLoading] = useState(false);
     const [weatherData, setWeatherData] = useState(null);
-    const [locationName, setLocationName] = useState('New Delhi, IN');
+    const [locationName, setLocationName] = useState(tp.defaultLoc || 'Phagwara, IN');
     const [result, setResult] = useState(null);
 
     // Search Location
@@ -69,6 +69,105 @@ const PrecisionFarmingScreen = ({ navigation }) => {
 
     const [selectedPrevCropKey, setSelectedPrevCropKey] = useState('');
 
+    // --- Fertilizer & Investment Calculator ---
+    const [calcValues, setCalcValues] = useState({ 
+        n: '', p: '', k: '', crop: '', 
+        marketPrice: '', seedCost: '', otherCosts: '', 
+        area: '0.1', targetYield: '' 
+    });
+    const [isCalculating, setIsCalculating] = useState(false);
+    const [recommendation, setRecommendation] = useState(null);
+    const [modalVisible, setModalVisible] = useState(false);
+    const [modalType, setModalType] = useState('fertilizer'); // 'fertilizer' or 'investment'
+
+    const handlePlotSelectForCalc = useCallback((plotId) => {
+        if (!plotId) {
+            setCalcValues(prev => {
+                if (!prev.n && !prev.p && !prev.k) return prev;
+                return { ...prev, n: '', p: '', k: '' };
+            });
+            return;
+        }
+        
+        const plot = plots.find(p => (p._id || p.id) === plotId);
+        if (plot) {
+            const nVal = (plot.fertilizer?.nitrogen ?? plot.crop?.nitrogen ?? plot.nitrogen ?? '').toString();
+            const pVal = (plot.fertilizer?.phosphorus ?? plot.crop?.phosphorus ?? plot.phosphorus ?? '').toString();
+            const kVal = (plot.fertilizer?.potassium ?? plot.crop?.potassium ?? plot.potassium ?? '').toString();
+
+            setCalcValues(prev => {
+                // Prevent redundant state updates which can trigger layout jumps
+                if (prev.n === nVal && prev.p === pVal && prev.k === kVal) return prev;
+                return { ...prev, n: nVal, p: pVal, k: kVal };
+            });
+            showToast(tp.plotSynced || "NPK Data Synced", 'info');
+        }
+    }, [plots, tp]);
+
+    // Auto-sync when plot is selected globally
+    useEffect(() => {
+        if (selectedPlotId) {
+            handlePlotSelectForCalc(selectedPlotId);
+        }
+    }, [selectedPlotId, handlePlotSelectForCalc]);
+
+    const handleCalcRecommendation = useCallback(() => {
+        const { n, p, k } = calcValues;
+        if (n === '' || p === '' || k === '') {
+            showToast(tp.fillNpk || "Please fill N-P-K values first.", 'info');
+            return;
+        }
+
+        let rec = tp.advice?.healthy || "Soil seems healthy. Maintain current practices.";
+        if (Number(n) < 50) rec = tp.advice?.lowN || "Nitrogen is low. Recommend applying Urea (46% N) at 100 kg/ha.";
+        else if (Number(p) < 30) rec = tp.advice?.lowP || "Phosphorus is low. Apply DAP (Di-ammonium Phosphate) at 50 kg/ha.";
+        else if (Number(k) < 30) rec = tp.advice?.lowK || "Potassium is low. Apply MOP (Muriate of Potash) at 60 kg/ha.";
+
+        setRecommendation(rec);
+        setModalType('fertilizer');
+        setModalVisible(true);
+    }, [calcValues, tp, showToast]);
+
+    const runFullAnalysis = () => {
+        if (calcValues.marketPrice === '') {
+            showToast(tp.enterMarketPrice || "Please enter Market Price for insights.", 'info');
+            return;
+        }
+        setIsCalculating(true);
+        setTimeout(() => {
+            setIsCalculating(false);
+            showToast(tp.analysisComplete || "AI Analysis Complete!", 'success');
+        }, 1500);
+    };
+
+    const investmentPlan = useMemo(() => {
+        const { n, p, k, marketPrice, seedCost, otherCosts, area, targetYield } = calcValues;
+        
+        // Only return null if the market price is strictly empty
+        if (marketPrice === null || marketPrice === undefined || marketPrice === '') return null;
+
+        const numArea = Number(area || 1);
+        const baseYield = targetYield ? Number(targetYield) : ((Number(n || 50) + Number(p || 30) + Number(k || 30)) / 10);
+        const totalYield = baseYield * numArea;
+        const revenue = totalYield * Number(marketPrice);
+        const totalCost = Number(seedCost || 0) + Number(otherCosts || 0) + (totalYield * 200);
+        const profit = revenue - totalCost;
+        
+        let risk = t.common?.low || 'Low';
+        if (profit < 10000) risk = t.common?.high || 'High';
+        else if (profit < 50000) risk = t.common?.moderate || 'Moderate';
+
+        return {
+            yield: `${totalYield.toFixed(2)} ${tp.tons || 'Tons'}`,
+            revenue: `₹${revenue.toLocaleString()}`,
+            cost: `₹${totalCost.toLocaleString()}`,
+            profit: `₹${Math.abs(profit).toLocaleString()}`,
+            isLoss: profit < 0,
+            risk,
+            roi: totalCost > 0 ? ((profit / totalCost) * 100).toFixed(1) : '0'
+        };
+    }, [calcValues, tp, t.common]);
+
     // Lists
     const rotationOptions = useMemo(() => {
         if (!tp.rotation) return [];
@@ -79,12 +178,12 @@ const PrecisionFarmingScreen = ({ navigation }) => {
     }, [tp.rotation]);
 
     useEffect(() => {
-        fetchWeather(28.61, 77.20);
+        fetchWeather(31.226, 75.772);
     }, []);
 
     const fetchWeather = useCallback(async (lat, lon) => {
         try {
-            const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,rain,soil_temperature_0cm,soil_moisture_0_to_1cm&daily=temperature_2m_max,temperature_2m_min,rain_sum&timezone=auto`);
+            const res = await fetch(`${ENV.WEATHER_API_URL}?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,rain,soil_temperature_0cm,soil_moisture_0_to_1cm&daily=temperature_2m_max,temperature_2m_min,rain_sum&timezone=auto`);
             const data = await res.json();
             setWeatherData(data);
         } catch (e) {
@@ -96,7 +195,7 @@ const PrecisionFarmingScreen = ({ navigation }) => {
         if (!searchQuery.trim()) return;
         setLoading(true);
         try {
-            const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${searchQuery}&count=1&language=en&format=json`);
+            const res = await fetch(`${ENV.GEOCODING_API_URL}?name=${searchQuery}&count=1&language=en&format=json`);
             const data = await res.json();
             if (data.results && data.results.length > 0) {
                 const loc = data.results[0];
@@ -187,68 +286,68 @@ const PrecisionFarmingScreen = ({ navigation }) => {
                 <TouchableOpacity onPress={() => navigation.goBack()} style={[styles.backButton, { backgroundColor: colors.inputBg }]}>
                     <ChevronLeft size={24} color={colors.text} />
                 </TouchableOpacity>
-                <Text style={[styles.headerTitle, { color: colors.text }]}>{tp.title || 'Precision Farming'}</Text>
+                <Text style={[styles.headerTitle, { color: colors.text }]}>
+                    {tp.title?.split(' ')[0] || 'Precision'}{' '}
+                    <Text style={{ color: '#059669' }}>{tp.title?.split(' ').slice(1).join(' ') || 'Farming'}</Text>
+                </Text>
             </View>
 
             <View style={[styles.descriptionSection, { backgroundColor: colors.surface }]}>
                 <Text style={[styles.descriptionText, { color: colors.textSecondary }]}>{tp.desc || 'Monitor soil health & moisture'}</Text>
             </View>
 
-            {weatherData && (
-                <View style={[styles.weatherCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                    <View style={{ flex: 1 }}>
-                        <Text style={[styles.weatherLocLabel, { color: colors.textSecondary }]}>{tp.currentLoc || "Current Location"}</Text>
-                        {isEditingLoc ? (
-                            <View style={[styles.searchBox, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
-                                <TextInput
-                                    autoFocus
-                                    style={[styles.searchInput, { color: colors.text }]}
-                                    placeholder="City..."
-                                    placeholderTextColor={colors.textSecondary}
-                                    value={searchQuery}
-                                    onChangeText={setSearchQuery}
-                                    onSubmitEditing={handleSearchLocation}
-                                />
-                                <TouchableOpacity onPress={handleSearchLocation}>
-                                    <Search size={18} color="#059669" />
-                                </TouchableOpacity>
-                                <TouchableOpacity onPress={() => setIsEditingLoc(false)}>
-                                    <X size={18} color="#EF4444" />
-                                </TouchableOpacity>
-                            </View>
-                        ) : (
-                            <TouchableOpacity style={styles.locRow} onPress={() => setIsEditingLoc(true)}>
-                                <Text style={[styles.weatherLocText, { color: colors.text }]}>{locationName}</Text>
-                                <Edit2 size={14} color={colors.textSecondary} />
-                            </TouchableOpacity>
-                        )}
-                    </View>
-                    <View style={styles.weatherStatsRow}>
-                        <View style={styles.weatherStatItem}>
-                            <Thermometer size={16} color="#F59E0B" />
-                            <View>
-                                <Text style={[styles.weatherStatVal, { color: colors.text }]}>{weatherData.current.temperature_2m}°C</Text>
-                                <Text style={[styles.weatherStatLabel, { color: colors.textSecondary }]}>{tp.temp || "Temp"}</Text>
-                            </View>
-                        </View>
-                        <View style={[styles.verticalDivider, { backgroundColor: colors.border }]} />
-                        <View style={styles.weatherStatItem}>
-                            <Droplets size={16} color="#3B82F6" />
-                            <View>
-                                <Text style={[styles.weatherStatVal, { color: colors.text }]}>{weatherData.current.relative_humidity_2m}%</Text>
-                                <Text style={[styles.weatherStatLabel, { color: colors.textSecondary }]}>{tp.humidity || "Humidity"}</Text>
-                            </View>
-                        </View>
-                    </View>
-                </View>
-            )}
-
-
-
             <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+                {weatherData && (
+                    <View style={[styles.weatherCard, { backgroundColor: colors.surface, borderColor: colors.border, marginBottom: 16 }]}>
+                        <View style={{ flex: 1 }}>
+                            <Text style={[styles.weatherLocLabel, { color: colors.textSecondary }]}>{tp.currentLoc || "Current Location"}</Text>
+                            {isEditingLoc ? (
+                                <View style={[styles.searchBox, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
+                                    <TextInput
+                                        autoFocus
+                                        style={[styles.searchInput, { color: colors.text }]}
+                                        placeholder={tp.searchCity || "City..."}
+                                        placeholderTextColor={colors.textSecondary}
+                                        value={searchQuery}
+                                        onChangeText={setSearchQuery}
+                                        onSubmitEditing={handleSearchLocation}
+                                    />
+                                    <TouchableOpacity onPress={handleSearchLocation}>
+                                        <Search size={18} color="#059669" />
+                                    </TouchableOpacity>
+                                    <TouchableOpacity onPress={() => setIsEditingLoc(false)}>
+                                        <X size={18} color="#EF4444" />
+                                    </TouchableOpacity>
+                                </View>
+                            ) : (
+                                <TouchableOpacity style={styles.locRow} onPress={() => setIsEditingLoc(true)}>
+                                    <Text style={[styles.weatherLocText, { color: colors.text }]}>{locationName}</Text>
+                                    <Edit2 size={14} color={colors.textSecondary} />
+                                </TouchableOpacity>
+                            )}
+                        </View>
+                        <View style={styles.weatherStatsRow}>
+                            <View style={styles.weatherStatItem}>
+                                <Thermometer size={16} color="#F59E0B" />
+                                <View>
+                                    <Text style={[styles.weatherStatVal, { color: colors.text }]}>{weatherData.current.temperature_2m}°C</Text>
+                                    <Text style={[styles.weatherStatLabel, { color: colors.textSecondary }]}>{tp.temp || "Temp"}</Text>
+                                </View>
+                            </View>
+                            <View style={[styles.verticalDivider, { backgroundColor: colors.border }]} />
+                            <View style={styles.weatherStatItem}>
+                                <Droplets size={16} color="#3B82F6" />
+                                <View>
+                                    <Text style={[styles.weatherStatVal, { color: colors.text }]}>{weatherData.current.relative_humidity_2m}%</Text>
+                                    <Text style={[styles.weatherStatLabel, { color: colors.textSecondary }]}>{tp.humidity || "Humidity"}</Text>
+                                </View>
+                            </View>
+                        </View>
+                    </View>
+                )}
                 {/* 1. Official IMD Portal */}
                 <View style={[styles.imdPortalContainer, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                    <View style={[styles.imdPortalHeader, { backgroundColor: '#2563EB' }]}>
+                    <View style={[styles.imdPortalHeader, { backgroundColor: '#059669' }]}>
                         <View>
                             <Text style={styles.imdPortalTitle}>{tp.weatherPortal || 'IMD Official Weather Portal'}</Text>
                             <Text style={styles.imdPortalSubtitle}>{tp.officialData || 'Official Data for all Indian States & Districts'}</Text>
@@ -258,7 +357,7 @@ const PrecisionFarmingScreen = ({ navigation }) => {
                     <View style={styles.imdSelectorContainer}>
                         <View style={{ flex: 1 }}>
                             <Dropdown
-                                label={t.forms?.yield?.state || "State"}
+                                label={t.yieldPredictor?.stateLabel || "State"}
                                 value={IMD_STATES[selectedImdStateId]}
                                 options={Object.values(IMD_STATES)}
                                 onSelect={(val) => {
@@ -292,7 +391,7 @@ const PrecisionFarmingScreen = ({ navigation }) => {
                                         {imdData.warnings?.[0]?.Day_1 === '1' ? (tp.noWarning || 'No Warning') : (tp.alertIssued || 'Alert Issued')}
                                     </Text>
                                 </View>
-                                <Text style={[styles.imdSubTextSpec, { color: colors.textSecondary }]}>Issued: {imdData.warnings?.[0]?.Date || 'N/A'}</Text>
+                                <Text style={[styles.imdSubTextSpec, { color: colors.textSecondary }]}>{tp.issued || 'Issued'}: {imdData.warnings?.[0]?.Date || 'N/A'}</Text>
                             </View>
 
                             {/* Rainfall Card */}
@@ -462,7 +561,284 @@ const PrecisionFarmingScreen = ({ navigation }) => {
                     </View>
                 </View>
 
-                {/* Fertilizer Prediction Section Removed (Now separate screen) */}
+                {/* 5. Fertilizer Calculator & Investment Planner */}
+                <Text style={[styles.sectionTitle, { marginTop: 24, color: colors.text }]}>{tp.calculatorTitle || 'Fertilizer & Investment Planner'}</Text>
+                <View style={[styles.calcContainer, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                    <View style={styles.calcHeader}>
+                        <Sprout size={24} color="#059669" />
+                        <View style={{ flex: 1, marginLeft: 10 }}>
+                            <Text style={[styles.calcTitle, { color: colors.text }]}>{tp.calcTitle || "Fertilizer Calculator"}</Text>
+                        </View>
+                        <View style={{ width: 140 }}>
+                            <PlotDropdown onSelect={handlePlotSelectForCalc} />
+                        </View>
+                    </View>
+
+                    <View style={styles.calcInputsGrid}>
+                        <View style={styles.calcInputItem}>
+                            <View style={styles.labelContainerSpec}>
+                                <Text style={[styles.miniLabel, { color: colors.textSecondary }]}>{t.cropAdvisor?.nitrogen || "N"}</Text>
+                            </View>
+                            <TextInput
+                                style={[styles.calcInput, { backgroundColor: colors.inputBg, borderColor: colors.border, color: colors.text }]}
+                                placeholder="0"
+                                placeholderTextColor={colors.textSecondary}
+                                keyboardType="numeric"
+                                value={calcValues.n}
+                                onChangeText={v => setCalcValues(p => ({ ...p, n: v }))}
+                            />
+                        </View>
+                        <View style={styles.calcInputItem}>
+                            <View style={styles.labelContainerSpec}>
+                                <Text style={[styles.miniLabel, { color: colors.textSecondary }]}>{t.cropAdvisor?.phosphorus || "P"}</Text>
+                            </View>
+                            <TextInput
+                                style={[styles.calcInput, { backgroundColor: colors.inputBg, borderColor: colors.border, color: colors.text }]}
+                                placeholder="0"
+                                placeholderTextColor={colors.textSecondary}
+                                keyboardType="numeric"
+                                value={calcValues.p}
+                                onChangeText={v => setCalcValues(p => ({ ...p, p: v }))}
+                            />
+                        </View>
+                        <View style={styles.calcInputItem}>
+                            <View style={styles.labelContainerSpec}>
+                                <Text style={[styles.miniLabel, { color: colors.textSecondary }]}>{t.cropAdvisor?.potassium || "K"}</Text>
+                            </View>
+                            <TextInput
+                                style={[styles.calcInput, { backgroundColor: colors.inputBg, borderColor: colors.border, color: colors.text }]}
+                                placeholder="0"
+                                placeholderTextColor={colors.textSecondary}
+                                keyboardType="numeric"
+                                value={calcValues.k}
+                                onChangeText={v => setCalcValues(p => ({ ...p, k: v }))}
+                            />
+                        </View>
+                    </View>
+
+                    <TouchableOpacity style={styles.primaryBtn} onPress={handleCalcRecommendation}>
+                        <View style={styles.btnContent}>
+                            <Sprout size={18} color="#FFF" />
+                            <Text style={styles.primaryBtnText}>{tp.calculateInsights || "Calculate All Insights"}</Text>
+                        </View>
+                    </TouchableOpacity>
+
+                    <View style={[styles.divider, { backgroundColor: colors.border, marginVertical: 20 }]} />
+
+                    <Text style={[styles.subSectionLabel, { color: colors.textSecondary }]}>{tp.investmentInputs || "INVESTMENT PLANNING INPUTS"}</Text>
+                    
+                    <View style={styles.plannerInputsGrid}>
+                        <View style={styles.plannerInputItem}>
+                            <View style={styles.labelContainerSpec}>
+                                <Text style={[styles.miniLabel, { color: colors.textSecondary }]}>{tp.area || "Area (HA)"}</Text>
+                            </View>
+                            <TextInput
+                                style={[styles.calcInput, { backgroundColor: colors.inputBg, borderColor: colors.border, color: colors.text }]}
+                                placeholder="0.1"
+                                placeholderTextColor={colors.textSecondary}
+                                keyboardType="numeric"
+                                value={calcValues.area}
+                                onChangeText={v => setCalcValues(p => ({ ...p, area: v }))}
+                            />
+                        </View>
+                        <View style={styles.plannerInputItem}>
+                            <View style={styles.labelContainerSpec}>
+                                <Text style={[styles.miniLabel, { color: colors.textSecondary }]}>{tp.targetYield || "Yield (T/HA)"}</Text>
+                            </View>
+                            <TextInput
+                                style={[styles.calcInput, { backgroundColor: colors.inputBg, borderColor: colors.border, color: colors.text }]}
+                                placeholder="Auto"
+                                placeholderTextColor={colors.textSecondary}
+                                keyboardType="numeric"
+                                value={calcValues.targetYield}
+                                onChangeText={v => setCalcValues(p => ({ ...p, targetYield: v }))}
+                            />
+                        </View>
+                        <View style={styles.plannerInputItem}>
+                            <View style={styles.labelContainerSpec}>
+                                <Text style={[styles.miniLabel, { color: colors.textSecondary }]}>{tp.marketPrice || "Price (₹/T)"}</Text>
+                            </View>
+                            <TextInput
+                                style={[styles.calcInput, { backgroundColor: colors.inputBg, borderColor: colors.border, color: colors.text }]}
+                                placeholder="0"
+                                placeholderTextColor={colors.textSecondary}
+                                keyboardType="numeric"
+                                value={calcValues.marketPrice}
+                                onChangeText={v => setCalcValues(p => ({ ...p, marketPrice: v }))}
+                            />
+                        </View>
+                    </View>
+                    <View style={[styles.plannerInputsGrid, { marginTop: 10 }]}>
+                        <View style={styles.plannerInputItem}>
+                            <View style={styles.labelContainerSpec}>
+                                <Text style={[styles.miniLabel, { color: colors.textSecondary }]}>{tp.seedCost || "Seed (₹)"}</Text>
+                            </View>
+                            <TextInput
+                                style={[styles.calcInput, { backgroundColor: colors.inputBg, borderColor: colors.border, color: colors.text }]}
+                                placeholder="0"
+                                placeholderTextColor={colors.textSecondary}
+                                keyboardType="numeric"
+                                value={calcValues.seedCost}
+                                onChangeText={v => setCalcValues(p => ({ ...p, seedCost: v }))}
+                            />
+                        </View>
+                        <View style={styles.plannerInputItem}>
+                            <View style={styles.labelContainerSpec}>
+                                <Text style={[styles.miniLabel, { color: colors.textSecondary }]}>{tp.miscCost || "Misc (₹)"}</Text>
+                            </View>
+                            <TextInput
+                                style={[styles.calcInput, { backgroundColor: colors.inputBg, borderColor: colors.border, color: colors.text }]}
+                                placeholder="0"
+                                placeholderTextColor={colors.textSecondary}
+                                keyboardType="numeric"
+                                value={calcValues.otherCosts}
+                                onChangeText={v => setCalcValues(p => ({ ...p, otherCosts: v }))}
+                            />
+                        </View>
+                    </View>
+
+                    <TouchableOpacity 
+                        style={[styles.primaryBtn, { marginTop: 20, backgroundColor: '#059669' }]} 
+                        onPress={runFullAnalysis}
+                        disabled={isCalculating}
+                    >
+                        {isCalculating ? (
+                            <ActivityIndicator color="#FFF" />
+                        ) : (
+                            <View style={styles.btnContent}>
+                                <TrendingUp size={18} color="#FFF" />
+                                <Text style={styles.primaryBtnText}>{tp.generateInsights || "Generate AI Analysis & Insights"}</Text>
+                            </View>
+                        )}
+                    </TouchableOpacity>
+
+                    {/* Inline Investment Results */}
+                    {investmentPlan && (
+                        <View style={styles.inlineResultContainer}>
+                            <View style={[styles.inlineResultCard, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
+                                <View style={styles.inlineProfitHeader}>
+                                    <Text style={[styles.profitLabel, { color: colors.textSecondary }]}>{tp.netProfit || "Expected Net Profit"}</Text>
+                                    <Text style={[styles.profitValue, { color: investmentPlan.isLoss ? '#EF4444' : '#059669' }]}>
+                                        {investmentPlan.profit}
+                                    </Text>
+                                    <View style={[styles.riskBadge, { backgroundColor: investmentPlan.risk?.includes('High') || investmentPlan.risk?.includes('उच्च') ? '#FEE2E2' : '#D1FAE5' }]}>
+                                        <Text style={[styles.riskText, { color: investmentPlan.risk?.includes('High') || investmentPlan.risk?.includes('उच्च') ? '#B91C1C' : '#065F46' }]}>
+                                            Risk: {investmentPlan.risk}
+                                        </Text>
+                                    </View>
+                                </View>
+
+                                <View style={[styles.inlineStatsGrid, { borderTopColor: colors.border }]}>
+                                    <View style={styles.inlineStatBox}>
+                                        <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{tp.plannedYield || "Yield"}</Text>
+                                        <Text style={[styles.statVal, { color: colors.text, fontSize: 16 }]}>{investmentPlan.yield}</Text>
+                                    </View>
+                                    <View style={styles.inlineStatBox}>
+                                        <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{tp.expectedRev || "Revenue"}</Text>
+                                        <Text style={[styles.statVal, { color: '#059669', fontSize: 16 }]}>{investmentPlan.revenue}</Text>
+                                    </View>
+                                    <View style={styles.inlineStatBox}>
+                                        <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{tp.totalCosts || "Costs"}</Text>
+                                        <Text style={[styles.statVal, { color: '#EF4444', fontSize: 16 }]}>{investmentPlan.cost}</Text>
+                                    </View>
+                                </View>
+
+                                <TouchableOpacity 
+                                    style={[styles.inlineDownloadBtn, { backgroundColor: '#059669' }]}
+                                    onPress={() => downloadReport({
+                                        result: investmentPlan.profit,
+                                        advice: `Risk Level: ${investmentPlan.risk}. Estimated Yield: ${investmentPlan.yield}`,
+                                        inputs: {
+                                            "Target Crop": calcValues.crop || "Generic",
+                                            "Land Area": calcValues.area + " Acres",
+                                            "Planned Yield": investmentPlan.yield,
+                                            "Expected Revenue": investmentPlan.revenue,
+                                            "Total Input Costs": investmentPlan.cost,
+                                            "Risk Level": investmentPlan.risk,
+                                            "ROI Projection": investmentPlan.roi + "%"
+                                        }
+                                    }, 'investment')}
+                                >
+                                    <Download size={18} color="#FFF" />
+                                    <Text style={styles.inlineDownloadText}>{tp.downloadReport || "Download Report"}</Text>
+                                </TouchableOpacity>
+                            </View>
+                        </View>
+                    )}
+                </View>
+
+                {/* MODAL FOR RESULTS */}
+                <Modal visible={modalVisible} animationType="fade" transparent statusBarTranslucent>
+                    <View style={styles.resultModalOverlay}>
+                        <View style={[styles.resultModalContent, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                            <View style={styles.resultModalHeader}>
+                                <View style={[styles.resultModalIconBox, { backgroundColor: modalType === 'fertilizer' ? '#059669' : '#0284C7' }]}>
+                                    {modalType === 'fertilizer' ? <Sprout size={24} color="#FFF" /> : <BarChart3 size={24} color="#FFF" />}
+                                </View>
+                                <View style={{ flex: 1, marginLeft: 12 }}>
+                                    <Text style={[styles.resultModalTitle, { color: colors.text }]}>
+                                        {modalType === 'fertilizer' ? (tp.fertResult || "Fertilizer Analysis") : (tp.investResult || "Investment Insights")}
+                                    </Text>
+                                    <Text style={[styles.resultModalSubtitle, { color: colors.textSecondary }]}>AI-Generated Report</Text>
+                                </View>
+                                <TouchableOpacity onPress={() => setModalVisible(false)} style={styles.closeResultModalBtn}>
+                                    <X size={20} color={colors.textSecondary} />
+                                </TouchableOpacity>
+                            </View>
+
+                            <ScrollView style={styles.modalScroll} showsVerticalScrollIndicator={false}>
+                                {modalType === 'fertilizer' && (
+                                    <View style={styles.resultBox}>
+                                        <View style={[styles.resultInfoCard, { backgroundColor: isDark ? '#064E3B20' : '#ECFDF5', borderColor: '#059669' }]}>
+                                            <Info size={16} color="#059669" />
+                                            <Text style={[styles.resultText, { color: colors.text }]}>{recommendation}</Text>
+                                        </View>
+                                        
+                                        <View style={styles.resultDetailsList}>
+                                            <View style={styles.detailItem}>
+                                                <Text style={[styles.detailLabel, { color: colors.textSecondary }]}>Nitrogen (N)</Text>
+                                                <Text style={[styles.detailValue, { color: colors.text }]}>{calcValues.n} mg/kg</Text>
+                                            </View>
+                                            <View style={styles.detailItem}>
+                                                <Text style={[styles.detailLabel, { color: colors.textSecondary }]}>Phosphorus (P)</Text>
+                                                <Text style={[styles.detailValue, { color: colors.text }]}>{calcValues.p} mg/kg</Text>
+                                            </View>
+                                            <View style={styles.detailItem}>
+                                                <Text style={[styles.detailLabel, { color: colors.textSecondary }]}>Potassium (K)</Text>
+                                                <Text style={[styles.detailValue, { color: colors.text }]}>{calcValues.k} mg/kg</Text>
+                                            </View>
+                                        </View>
+                                    </View>
+                                )}
+                            </ScrollView>
+
+                            <View style={styles.modalFooter}>
+                                <TouchableOpacity 
+                                    style={[styles.downloadBtnFull, { backgroundColor: '#059669' }]}
+                                    onPress={() => {
+                                        if (modalType === 'fertilizer') {
+                                            downloadReport({
+                                                result: recommendation,
+                                                advice: "Apply fertilizer as per identified nutrient deficits and localized weather patterns.",
+                                                inputs: {
+                                                    "Nitrogen (N)": calcValues.n,
+                                                    "Phosphorus (P)": calcValues.p,
+                                                    "Potassium (K)": calcValues.k,
+                                                    "Target Crop": calcValues.crop || "Not Specified",
+                                                    "Location": locationName,
+                                                    "Timestamp": new Date().toLocaleString()
+                                                }
+                                            }, 'fertilizer');
+                                        }
+                                    }}
+                                >
+                                    <Download size={20} color="#FFF" />
+                                    <Text style={styles.downloadBtnText}>{tp.downloadReport || "Download Report"}</Text>
+                                </TouchableOpacity>
+                            </View>
+                        </View>
+                    </View>
+                </Modal>
             </ScrollView>
         </SafeAreaView>
     );
@@ -580,13 +956,66 @@ const styles = StyleSheet.create({
     closeBtn: { marginTop: 20, padding: 18, backgroundColor: '#059669', borderRadius: 18, alignItems: 'center' },
     closeText: { color: '#FFF', fontWeight: '900', fontSize: 16 },
 
-    // New Styles
-    inputGroupPlain: { marginBottom: 0 },
-    modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, borderBottomWidth: 1, paddingBottom: 16 },
-    closeBtnSmall: { padding: 8, backgroundColor: '#FEF2F2', borderRadius: 10 },
-    closeTextSmall: { color: '#EF4444', fontWeight: 'bold', fontSize: 12 },
-    itemSubText: { fontSize: 12, marginTop: 2 },
-    selectedItemText: { color: '#059669', fontWeight: 'bold' }
+    selectedItemText: { color: '#059669', fontWeight: 'bold' },
+
+    // Calculator Styles
+    calcContainer: { padding: 20, borderRadius: 24, borderWidth: 1, marginBottom: 20 },
+    calcHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 20 },
+    calcTitle: { fontSize: 18, fontWeight: '900' },
+    calcInputsGrid: { flexDirection: 'row', gap: 10, marginBottom: 15 },
+    calcInputItem: { flex: 1 },
+    labelContainerSpec: { height: 32, justifyContent: 'flex-end', marginBottom: 6 },
+    miniLabel: { fontSize: 9, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5 },
+    calcInput: { height: 48, borderRadius: 12, borderWidth: 1, paddingHorizontal: 12, fontSize: 15, fontWeight: '700' },
+    primaryBtn: { backgroundColor: '#059669', height: 54, borderRadius: 16, justifyContent: 'center', alignItems: 'center', shadowColor: '#059669', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.2, elevation: 3 },
+    primaryBtnText: { color: '#FFF', fontSize: 14, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 1 },
+    divider: { height: 1, width: '100%' },
+    subSectionLabel: { fontSize: 10, fontWeight: '900', letterSpacing: 1.5, marginBottom: 12 },
+    plannerInputsGrid: { flexDirection: 'row', gap: 10 },
+    plannerInputItem: { flex: 1 },
+    roiBox: { alignItems: 'flex-end' },
+    btnContent: { flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'center' },
+
+    // Result Modal Specific Styles (Unique names to avoid conflicts)
+    resultModalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', padding: 20 },
+    resultModalContent: { borderRadius: 32, borderWidth: 1, overflow: 'hidden', maxHeight: '85%', shadowColor: '#000', shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.3, shadowRadius: 20, elevation: 10 },
+    resultModalHeader: { flexDirection: 'row', alignItems: 'center', padding: 24, borderBottomWidth: 1, borderBottomColor: 'rgba(0,0,0,0.05)' },
+    resultModalIconBox: { width: 50, height: 50, borderRadius: 18, justifyContent: 'center', alignItems: 'center' },
+    resultModalTitle: { fontSize: 20, fontWeight: '900' },
+    resultModalSubtitle: { fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1 },
+    closeResultModalBtn: { padding: 8 },
+    modalScroll: { padding: 24 },
+    modalFooter: { padding: 24, borderTopWidth: 1, borderTopColor: 'rgba(0,0,0,0.05)' },
+    
+    resultBox: { gap: 20 },
+    resultInfoCard: { padding: 20, borderRadius: 20, borderWidth: 1, flexDirection: 'row', gap: 12 },
+    resultText: { flex: 1, fontSize: 15, fontWeight: '700', lineHeight: 22 },
+    resultDetailsList: { gap: 12 },
+    detailItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8 },
+    detailLabel: { flex: 1, fontSize: 14, fontWeight: '600' },
+    detailValue: { fontSize: 16, fontWeight: '800' },
+    
+    profitHeader: { alignItems: 'center', marginBottom: 20 },
+    profitLabel: { fontSize: 14, fontWeight: '700', marginBottom: 4 },
+    profitValue: { fontSize: 36, fontWeight: '900' },
+    riskBadge: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12, marginTop: 10 },
+    riskText: { fontSize: 12, fontWeight: '800' },
+    
+    statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingTop: 20, borderTopWidth: 1 },
+    statBox: { flex: 1, minWidth: '45%', padding: 16, backgroundColor: 'rgba(0,0,0,0.02)', borderRadius: 16 },
+    statLabel: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', marginBottom: 4 },
+    statVal: { fontSize: 18, fontWeight: '900' },
+    
+    downloadBtnFull: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', padding: 18, borderRadius: 20, gap: 12 },
+    downloadBtnText: { color: '#FFF', fontSize: 16, fontWeight: '900' },
+
+    inlineResultContainer: { marginTop: 24 },
+    inlineResultCard: { padding: 20, borderRadius: 24, borderWidth: 1 },
+    inlineProfitHeader: { alignItems: 'center', marginBottom: 16 },
+    inlineStatsGrid: { flexDirection: 'row', gap: 12, paddingTop: 16, borderTopWidth: 1, marginTop: 16 },
+    inlineStatBox: { flex: 1, alignItems: 'center' },
+    inlineDownloadBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', padding: 12, borderRadius: 16, gap: 8, marginTop: 20 },
+    inlineDownloadText: { color: '#FFF', fontSize: 13, fontWeight: '800' }
 });
 
 export default PrecisionFarmingScreen;

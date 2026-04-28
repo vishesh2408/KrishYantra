@@ -170,10 +170,10 @@ const Settings = () => {
                         <SettingRow
                             icon={MapPin}
                             label={t.labels?.defLoc || "Default Location"}
-                            description={settings.defaultLocation?.name || 'New Delhi, India'}
+                            description={settings.defaultLocation?.name || 'Phagwara, India'}
                         >
                             <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full">
-                                {settings.defaultLocation?.name?.split(',')[0] || 'Delhi'}
+                                {settings.defaultLocation?.name?.split(',')[0] || 'Phagwara'}
                             </span>
                         </SettingRow>
                     </SectionCard>

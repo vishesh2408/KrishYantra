@@ -12,9 +12,9 @@ import { PlotProvider } from '../context/PlotContext';
 const Providers = ({ children }) => {
     return (
         <SafeAreaProvider>
-            <ThemeProvider>
-                <SettingsProvider>
-                    <LanguageProvider>
+            <LanguageProvider>
+                <ThemeProvider>
+                    <SettingsProvider>
                         <ToastProvider>
                             <AuthProvider>
                                 <PlotProvider>
@@ -24,9 +24,9 @@ const Providers = ({ children }) => {
                                 </PlotProvider>
                             </AuthProvider>
                         </ToastProvider>
-                    </LanguageProvider>
-                </SettingsProvider>
-            </ThemeProvider>
+                    </SettingsProvider>
+                </ThemeProvider>
+            </LanguageProvider>
         </SafeAreaProvider>
     );
 };

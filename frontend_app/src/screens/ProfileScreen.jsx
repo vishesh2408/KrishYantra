@@ -43,7 +43,7 @@ const ProfileScreen = ({ navigation, route }) => {
 
         if (result.didCancel) return;
         if (result.errorCode) {
-            showToast("Failed to pick image", "error");
+            showToast(t.pickFailed || "Failed to pick image", "error");
             return;
         }
 
@@ -57,13 +57,13 @@ const ProfileScreen = ({ navigation, route }) => {
     const handleImageDelete = () => {
         if (!isEditing) return;
         Alert.alert(
-            "Delete Photo",
-            "Remove your profile photo?",
+            t.deletePhoto || "Delete Photo",
+            t.removePhotoMsg || "Remove your profile photo?",
             [
-                { text: "Cancel", style: "cancel" },
-                { text: "Remove", style: "destructive", onPress: () => {
+                { text: t.cancel || "Cancel", style: "cancel" },
+                { text: t.remove || "Remove", style: "destructive", onPress: () => {
                     setTempPhoto(null);
-                    showToast("Profile photo removed", "info");
+                    showToast(t.photoRemoved || "Profile photo removed", "info");
                 }}
             ]
         );
@@ -78,13 +78,13 @@ const ProfileScreen = ({ navigation, route }) => {
             });
 
             if (res.success) {
-                showToast("Profile updated successfully", "success");
+                showToast(t.updateSuccess || "Profile updated successfully", "success");
                 setIsEditing(false);
             } else {
-                showToast(res.error || "Update failed", "error");
+                showToast(res.error || t.updateFailed || "Update failed", "error");
             }
         } catch (err) {
-            showToast("Something went wrong", "error");
+            showToast(t.error || "Something went wrong", "error");
         } finally {
             setSaving(false);
         }
@@ -128,8 +128,17 @@ const ProfileScreen = ({ navigation, route }) => {
                     <ChevronLeft size={24} color={colors.text} />
                 </TouchableOpacity>
                 <View style={{ flex: 1 }}>
-                    <Text style={[styles.headerTitle, { color: colors.text }]}>{isEditing ? "Edit Profile" : (t.title || "My Profile")}</Text>
-                    <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>{isEditing ? "Update your personal details" : (t.subtitle || "Manage your account & preferences")}</Text>
+                    <Text style={[styles.headerTitle, { color: colors.text }]}>
+                        {isEditing ? (
+                            <Text style={{ color: '#059669' }}>{t.editProfile || "Edit Profile"}</Text>
+                        ) : (
+                            <>
+                                {t.title?.split(' ')[0] || "My"}{' '}
+                                <Text style={{ color: '#059669' }}>{t.title?.split(' ').slice(1).join(' ') || "Profile"}</Text>
+                            </>
+                        )}
+                    </Text>
+                    <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>{isEditing ? (t.updateDetails || "Update your personal details") : (t.subtitle || "Manage your account & preferences")}</Text>
                 </View>
                 {!isEditing && (
                     <TouchableOpacity style={[styles.settingsButton, { backgroundColor: colors.inputBg }]} onPress={() => navigation.navigate('Settings')}>
@@ -206,7 +215,7 @@ const ProfileScreen = ({ navigation, route }) => {
                                     disabled={saving}
                                 >
                                     <X size={18} color={colors.textSecondary} />
-                                    <Text style={[styles.cancelButtonText, { color: colors.textSecondary }]}>Cancel</Text>
+                                    <Text style={[styles.cancelButtonText, { color: colors.textSecondary }]}>{t.cancel || "Cancel"}</Text>
                                 </TouchableOpacity>
                                 
                                 <TouchableOpacity 
@@ -219,7 +228,7 @@ const ProfileScreen = ({ navigation, route }) => {
                                     ) : (
                                         <>
                                             <Check size={18} color="#FFF" />
-                                            <Text style={styles.saveButtonText}>Save Changes</Text>
+                                            <Text style={styles.saveButtonText}>{t.saveChanges || "Save Changes"}</Text>
                                         </>
                                     )}
                                 </TouchableOpacity>

@@ -138,6 +138,7 @@ const Footer = () => {
                         <Link to="/terms-of-service" className="hover:text-emerald-500 transition-colors">{t.terms}</Link>
                         <Link to="/data-safety" className="hover:text-emerald-500 transition-colors">{t.dataSafety}</Link>
                         <Link to="/target-audience" className="hover:text-emerald-500 transition-colors">{t.targetAudience}</Link>
+                        <Link to="/capabilities" className="hover:text-emerald-500 transition-colors">{t.capabilities || 'AI Capabilities'}</Link>
                     </div>
                 </div>
             </div>

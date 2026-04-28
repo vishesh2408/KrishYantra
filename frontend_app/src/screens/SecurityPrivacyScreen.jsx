@@ -42,7 +42,7 @@ const SecurityPrivacyScreen = ({ navigation }) => {
                 <TouchableOpacity onPress={() => navigation.goBack()} style={[tw`p-2 rounded-xl`, { backgroundColor: colors.inputBg }]}>
                     <ChevronLeft size={24} color={colors.text} />
                 </TouchableOpacity>
-                <Text style={[tw`flex-1 text-center text-lg font-black mr-10`, { color: colors.text }]}>Security & Privacy</Text>
+                <Text style={[tw`flex-1 text-center text-lg font-black mr-10`, { color: colors.text }]}>Security & <Text style={tw`text-emerald-600`}>Privacy</Text></Text>
             </View>
 
             <ScrollView contentContainerStyle={tw`p-6 pb-10`} showsVerticalScrollIndicator={false}>

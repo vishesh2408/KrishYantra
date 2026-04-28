@@ -28,7 +28,7 @@ const CropAdvisorScreen = ({ navigation, route }) => {
     
     // 1. Context & Theme Hooks (consistent order)
     const { token } = useContext(AuthContext);
-    const { selectedPlotId } = usePlotContext();
+    const { plots, selectedPlotId } = usePlotContext();
     const { showToast } = useToast();
     const { colors, isDark } = useTheme();
     const { downloadReport } = usePdf();
@@ -48,6 +48,36 @@ const CropAdvisorScreen = ({ navigation, route }) => {
     });
 
     const t = translations?.cropAdvisor || {};
+
+    const handlePlotSelect = useCallback((plotId) => {
+        if (plotId) {
+            const plot = plots.find(p => p._id === plotId);
+            if (plot && plot.crop) {
+                setFormData({
+                    nitrogen: plot.crop.nitrogen?.toString() || '',
+                    phosphorus: plot.crop.phosphorus?.toString() || '',
+                    potassium: plot.crop.potassium?.toString() || '',
+                    ph: plot.crop.ph?.toString() || '',
+                    temperature: plot.crop.temperature?.toString() || '',
+                    humidity: plot.crop.humidity?.toString() || '',
+                    rainfall: plot.crop.rainfall?.toString() || ''
+                });
+            }
+        }
+    }, [plots]);
+
+    const handleReset = useCallback(() => {
+        setFormData({
+            nitrogen: '',
+            phosphorus: '',
+            potassium: '',
+            ph: '',
+            temperature: '',
+            humidity: '',
+            rainfall: ''
+        });
+        setResult(null);
+    }, []);
 
     const handleChange = useCallback((name, value) => {
         setFormData(prev => ({ ...prev, [name]: value }));
@@ -98,9 +128,32 @@ const CropAdvisorScreen = ({ navigation, route }) => {
         }
     }, [formData, token, t]);
 
+    const handleBack = useCallback(() => {
+        if (isTab) {
+            navigation.navigate('HomeTab');
+        } else {
+            navigation.goBack();
+        }
+    }, [isTab, navigation]);
+
     if (result) {
         return (
             <SafeAreaView style={[styles.container, { backgroundColor: isDark ? colors.background : '#F0FDF4' }]}>
+                <View style={[styles.header, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
+                    <TouchableOpacity 
+                        onPress={() => handleReset()} 
+                        style={[styles.backButton, { backgroundColor: colors.inputBg }]}
+                    >
+                        <ChevronLeft size={24} color={colors.text} />
+                    </TouchableOpacity>
+                    <View style={{ flex: 1 }}>
+                        <Text style={[styles.title, { color: colors.text }]}>
+                            {t.title?.split(' ')[0] || "Crop"}{' '}
+                            <Text style={{ color: '#059669' }}>{t.title?.split(' ').slice(1).join(' ') || "Advisor"}</Text>
+                        </Text>
+                    </View>
+                </View>
+
                 <View style={styles.resultContainer}>
                     <View style={[styles.iconCircle, { backgroundColor: isDark ? '#064E3B' : '#D1FAE5' }]}>
                         <CheckCircle size={64} color="#059669" />
@@ -112,14 +165,7 @@ const CropAdvisorScreen = ({ navigation, route }) => {
                     </Text>
 
                     <TouchableOpacity
-                        style={[styles.button, styles.secondaryButton]}
-                        onPress={() => setResult(null)}
-                    >
-                        <Text style={[styles.buttonText, { color: '#059669' }]}>{t.checkAnother || "Check Another"}</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                        style={[styles.button, { width: '100%', marginBottom: 16 }]}
+                        style={[styles.button, { width: '100%', marginTop: 20 }]}
                         onPress={() => downloadReport({
                             result: result,
                             advice: "Optimize your field for " + result + " based on current soil telemetry.",
@@ -139,27 +185,11 @@ const CropAdvisorScreen = ({ navigation, route }) => {
                             <Text style={styles.buttonText}>{t.downloadReport || "Download Report"}</Text>
                         </View>
                     </TouchableOpacity>
-
-                    {!isTab && (
-                        <TouchableOpacity
-                            style={styles.button}
-                            onPress={() => navigation.goBack()}
-                        >
-                            <Text style={styles.buttonText}>{t.backBtn || "Back via Dashboard"}</Text>
-                        </TouchableOpacity>
-                    )}
                 </View>
             </SafeAreaView>
         );
     }
 
-    const handleBack = useCallback(() => {
-        if (isTab) {
-            navigation.navigate('HomeTab');
-        } else {
-            navigation.goBack();
-        }
-    }, [isTab, navigation]);
 
     return (
         <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
@@ -168,7 +198,10 @@ const CropAdvisorScreen = ({ navigation, route }) => {
                     <ChevronLeft size={24} color={colors.text} />
                 </TouchableOpacity>
                 <View style={{ flex: 1 }}>
-                    <Text style={[styles.title, { color: colors.text }]}>{t.title?.split(' ')[0] || "Crop"} <Text style={{ color: '#059669' }}>{t.title?.split(' ')[1] || "Advisor"}</Text></Text>
+                    <Text style={[styles.title, { color: colors.text }]}>
+                        {t.title?.split(' ')[0] || "Crop"}{' '}
+                        <Text style={{ color: '#059669' }}>{t.title?.split(' ').slice(1).join(' ') || "Advisor"}</Text>
+                    </Text>
                     <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>{t.subtitle || "AI-powered crop recommendations"}</Text>
                 </View>
             </View>
@@ -179,7 +212,7 @@ const CropAdvisorScreen = ({ navigation, route }) => {
                 {/* Plot Selection */}
                 <View style={[styles.section, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                     <Text style={[styles.sectionHeader, { color: colors.text }]}>{t.farmPlot || "Farm Plot (Optional)"}</Text>
-                    <PlotDropdown />
+                    <PlotDropdown onSelect={handlePlotSelect} />
                 </View>
 
                 <View style={[styles.section, { backgroundColor: colors.surface, borderColor: colors.border }]}>

@@ -247,10 +247,16 @@ const YieldBySeasonChart = React.memo(({ records, t }) => {
         return +(yields.reduce((a, b) => a + b, 0) / yields.length).toFixed(2);
     });
 
-    const colors = { Kharif: '#10B981', Rabi: '#3B82F6', Zaid: '#F59E0B', Whole: '#8B5CF6', Unknown: '#94A3B8' };
+    const colors = { 
+        Kharif: '#10B981', Rabi: '#3B82F6', Zaid: '#F59E0B', Whole: '#8B5CF6', Unknown: '#94A3B8',
+        [t?.charts?.kharif || 'Kharif']: '#10B981',
+        [t?.charts?.rabi || 'Rabi']: '#3B82F6',
+        [t?.charts?.zaid || 'Zaid']: '#F59E0B',
+        [t?.charts?.whole || 'Whole Year']: '#8B5CF6'
+    };
 
     const data = {
-        labels: seasons,
+        labels: seasons.map(s => t?.charts?.[s.toLowerCase()] || s),
         datasets: [{
             label: t?.charts?.avgYieldLabel,
             data: avgYields,
@@ -287,12 +293,12 @@ const SoilRadarChart = ({ records, t }) => {
 
     const data = {
         labels: [
+            t?.charts?.temp?.split(' ')[0] || 'Temperature',
+            t?.charts?.humidity?.split(' ')[0] || 'Humidity',
             t?.charts?.nitrogenReq?.split(' ')[0] || 'Nitrogen', 
-            'Phosphorus', 
-            'Potassium', 
-            'pH ×10', 
-            t?.charts?.humidity?.split(' ')[0] || 'Humidity', 
-            t?.charts?.temp?.split(' ')[0] || 'Temperature'
+            t?.charts?.phosphorus?.split(' ')[0] || 'Phosphorus', 
+            t?.charts?.potassium?.split(' ')[0] || 'Potassium', 
+            t?.charts?.ph?.split(' ')[0] || 'pH'
         ],
         datasets: [
             {
@@ -332,9 +338,9 @@ const NPKTrendChart = ({ records, t }) => {
     const data = {
         labels,
         datasets: [
-            { label: 'Nitrogen (N)', data: sorted.map(r => r.nitrogen), borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.08)', tension: 0.4, fill: false, pointRadius: 3 },
-            { label: 'Phosphorus (P)', data: sorted.map(r => r.phosphorus), borderColor: '#F59E0B', backgroundColor: 'rgba(245,158,11,0.08)', tension: 0.4, fill: false, pointRadius: 3 },
-            { label: 'Potassium (K)', data: sorted.map(r => r.potassium), borderColor: '#8B5CF6', backgroundColor: 'rgba(139,92,246,0.08)', tension: 0.4, fill: false, pointRadius: 3 },
+            { label: t?.charts?.nitrogenReq || 'Nitrogen (N)', data: sorted.map(r => r.nitrogen), borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.08)', tension: 0.4, fill: false, pointRadius: 3 },
+            { label: t?.charts?.phosphorus || 'Phosphorus (P)', data: sorted.map(r => r.phosphorus), borderColor: '#F59E0B', backgroundColor: 'rgba(245,158,11,0.08)', tension: 0.4, fill: false, pointRadius: 3 },
+            { label: t?.charts?.potassium || 'Potassium (K)', data: sorted.map(r => r.potassium), borderColor: '#8B5CF6', backgroundColor: 'rgba(139,92,246,0.08)', tension: 0.4, fill: false, pointRadius: 3 },
         ]
     };
 
@@ -516,7 +522,7 @@ const DiseasePrevalenceChart = ({ records }) => {
 
     const diseaseCounts = {};
     records.forEach(r => {
-        const name = r.diseaseName || 'Healthy';
+        const name = r.diseaseName || t?.charts?.healthy || 'Healthy';
         diseaseCounts[name] = (diseaseCounts[name] || 0) + 1;
     });
 
@@ -757,7 +763,7 @@ export default function Analytics() {
         // Top Disease
         const diseaseMap = {};
         diseaseRecords.forEach(d => {
-            const name = d.diseaseName || 'Healthy';
+            const name = d.diseaseName || t?.charts?.healthy || 'Healthy';
             diseaseMap[name] = (diseaseMap[name] || 0) + 1;
         });
         const topDiseaseName = Object.entries(diseaseMap).sort((a,b) => b[1]-a[1])[0]?.[0] || '--';

@@ -12,7 +12,7 @@ import PdfReportCard from './PdfReportCard';
 import { Download } from 'lucide-react';
 
 const YieldPredictionForm = () => {
-    const { translations } = useLanguage();
+    const { translations, language } = useLanguage();
     const t = translations?.forms?.yield;
     const common = translations?.forms?.common;
 
@@ -47,7 +47,12 @@ const YieldPredictionForm = () => {
             if (plot) {
                 setFormData(prev => ({
                     ...prev,
-                    Area: plot.area,
+                    State_Name: plot.yield?.state || prev.State_Name,
+                    District_Name: plot.yield?.district || prev.District_Name,
+                    Area: plot.yield?.area || plot.area || prev.Area,
+                    Crop: plot.yield?.crop || plot.primaryCrop || prev.Crop,
+                    Season: plot.yield?.season || prev.Season,
+                    Crop_Year: plot.yield?.year || prev.Crop_Year
                 }));
             }
         }
@@ -123,14 +128,14 @@ const YieldPredictionForm = () => {
             </h2>
 
             <div className="mb-4 bg-slate-50 p-3 rounded-xl border border-slate-100">
-                <label className="block text-[10px] font-black text-slate-500 mb-1 uppercase tracking-widest">Select Registered Plot</label>
+                <label className="block text-[10px] font-black text-slate-500 mb-1 uppercase tracking-widest">{translations?.forms?.disease?.selectPlot || "Select Registered Plot"}</label>
                 <div className="relative">
                     <select
                         value={selectedPlot}
                         onChange={handlePlotChange}
                         className="w-full bg-white border border-slate-300 rounded-xl p-2.5 pl-10 text-slate-700 font-bold focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all appearance-none text-sm"
                     >
-                        <option value="">General Prediction</option>
+                        <option value="">{t?.selectPlot ? (language === 'hi' ? 'सामान्य भविष्यवाणी' : 'General Prediction') : (language === 'hi' ? 'सामान्य भविष्यवाणी' : 'General Prediction')}</option>
                         {plots.map(plot => (
                             <option key={plot._id} value={plot._id}>{plot.name} ({plot.area} HA)</option>
                         ))}

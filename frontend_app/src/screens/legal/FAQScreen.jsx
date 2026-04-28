@@ -57,7 +57,7 @@ const FAQScreen = ({ navigation }) => {
     const { colors, isDark } = useTheme();
     const { translations, language } = useLanguage();
     const commonT = translations?.common || {};
-    const settingsT = translations?.settings || {};
+    const profileT = translations?.profile || {};
     
     const [content, setContent] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -109,7 +109,10 @@ const FAQScreen = ({ navigation }) => {
                 <TouchableOpacity onPress={() => navigation.goBack()} style={[tw`p-2 rounded-xl`, { backgroundColor: colors.inputBg }]}>
                     <ChevronLeft size={24} color={colors.text} />
                 </TouchableOpacity>
-                <Text style={[tw`flex-1 text-center text-lg font-black mr-10`, { color: colors.text }]}>{content.title}</Text>
+                <Text style={[tw`flex-1 text-center text-lg font-black mr-10`, { color: colors.text }]}>
+                    {content.title?.split(' ')[0] || ''}{' '}
+                    <Text style={tw`text-emerald-600`}>{content.title?.split(' ').slice(1).join(' ') || ''}</Text>
+                </Text>
             </View>
 
             <ScrollView contentContainerStyle={tw`p-6 pb-12`} showsVerticalScrollIndicator={false}>
@@ -117,8 +120,8 @@ const FAQScreen = ({ navigation }) => {
                     <View style={[tw`w-20 h-20 rounded-[28px] items-center justify-center mb-6`, { backgroundColor: isDark ? '#1E293B' : '#F1F5F9' }]}>
                         <HelpCircle size={40} color={colors.primary} />
                     </View>
-                    <Text style={[tw`text-3xl font-black mb-2`, { color: colors.text }]}>{language === 'hi' ? 'हम आपकी कैसे मदद कर सकते हैं?' : 'How can we help?'}</Text>
-                    <Text style={[tw`text-base font-semibold text-center px-4`, { color: colors.textSecondary }]}>{language === 'hi' ? 'संस्करण' : 'Found in Version'} {content.version}</Text>
+                    <Text style={[tw`text-3xl font-black mb-2`, { color: colors.text }]}>{profileT.helpHeader || (language === 'hi' ? 'हम आपकी कैसे मदद कर सकते हैं?' : 'How can we help?')}</Text>
+                    <Text style={[tw`text-base font-semibold text-center px-4`, { color: colors.textSecondary }]}>{profileT.foundInVersion || (language === 'hi' ? 'संस्करण' : 'Found in Version')} {content.version}</Text>
                 </View>
 
                 {content.content?.faqs?.map((faq, index) => (
@@ -126,13 +129,13 @@ const FAQScreen = ({ navigation }) => {
                 ))}
 
                 <View style={[tw`mt-6 p-6 rounded-[32px] items-center`, { backgroundColor: isDark ? '#1E293B' : '#F8FAFC' }]}>
-                    <Text style={[tw`text-lg font-black mb-2`, { color: colors.text }]}>{language === 'hi' ? 'अभी भी प्रश्न हैं?' : 'Still have questions?'}</Text>
-                    <Text style={[tw`text-sm font-medium text-center mb-6`, { color: colors.textSecondary }]}>{settingsT.labels?.contactSupportDesc || "Our support team is always ready to help you with any issues."}</Text>
+                    <Text style={[tw`text-lg font-black mb-2`, { color: colors.text }]}>{profileT.stillQuestions || (language === 'hi' ? 'अभी भी प्रश्न हैं?' : 'Still have questions?')}</Text>
+                    <Text style={[tw`text-sm font-medium text-center mb-6`, { color: colors.textSecondary }]}>{profileT.contactSupportDesc || "Our support team is always ready to help you with any issues."}</Text>
                     <TouchableOpacity 
                         style={[tw`bg-emerald-600 px-8 py-4 rounded-2xl shadow-lg elevation-4`]}
                         onPress={() => Linking.openURL('mailto:krishyantra2408@gmail.com')}
                     >
-                        <Text style={tw`text-white font-black text-base`}>{settingsT.labels?.contactSupport || "Email Support"}</Text>
+                        <Text style={tw`text-white font-black text-base`}>{profileT.contactSupport || "Email Support"}</Text>
                     </TouchableOpacity>
                 </View>
                 <View style={tw`mt-6 items-center`}>

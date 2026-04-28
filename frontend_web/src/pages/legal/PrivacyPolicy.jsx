@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Shield, Lock, Eye, Bell, Globe, UserCheck, RefreshCw } from 'lucide-react';
+import { Shield, Lock, Eye, Bell, Globe, UserCheck, RefreshCw, Leaf } from 'lucide-react';
 import { getLegalContent } from '../../services/legalService';
 
 const PrivacyPolicy = () => {
@@ -50,14 +50,14 @@ const PrivacyPolicy = () => {
     }
 
     return (
-        <div className="min-h-screen bg-slate-50 pt-16 pb-12">
+        <div className="min-h-screen bg-slate-50 pt-24 pb-12">
             <div className="max-w-4xl mx-auto px-6 lg:px-8">
                 {/* Header */}
                 <div className="bg-white rounded-3xl p-6 md:p-10 shadow-sm border border-slate-100 mb-8 text-center relative overflow-hidden">
                     <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-50 rounded-full blur-3xl opacity-50 -translate-y-1/2 translate-x-1/2 pointer-events-none" />
                     <div className="relative z-10">
-                        <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
-                            <Shield size={32} />
+                        <div className="w-16 h-16 bg-emerald-600 text-white rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg shadow-emerald-200">
+                            <Leaf size={32} />
                         </div>
                         <h1 className="text-4xl font-black text-slate-800 mb-2 tracking-tight">{policy.title}</h1>
                         <p className="text-slate-500 font-medium">Version {policy.version} • Managed by KrishYantra Hub</p>

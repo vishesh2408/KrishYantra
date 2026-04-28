@@ -7,8 +7,8 @@ import {
     ChevronRight, RefreshCw, Zap
 } from 'lucide-react';
 
-const INITIAL_DELHI_WEATHER = {
-    location: { name: 'New Delhi', region: 'Delhi', country: 'India', localtime: new Date().toLocaleString() },
+const INITIAL_PHAGWARA_WEATHER = {
+    location: { name: 'Phagwara', region: 'Punjab', country: 'India', localtime: new Date().toLocaleString() },
     current: {
         temp_c: 28, temp_f: 82, feelslike_c: 30, feelslike_f: 86,
         condition: 'Clear', icon: '//cdn.weatherapi.com/weather/64x64/day/113.png',
@@ -35,11 +35,11 @@ const INITIAL_DELHI_WEATHER = {
 };
 
 const WeatherDashboard = () => {
-    // Start with Delhi data immediately
-    const [weather, setWeather] = useState(INITIAL_DELHI_WEATHER);
+    // Start with Phagwara data immediately
+    const [weather, setWeather] = useState(INITIAL_PHAGWARA_WEATHER);
     const [loading, setLoading] = useState(false);
     const [locationLoading, setLocationLoading] = useState(false);
-    const [location, setLocation] = useState({ lat: 28.61, lon: 77.20 });
+    const [location, setLocation] = useState({ lat: 31.226, lon: 75.772 });
     const [activeDay, setActiveDay] = useState(0);
     const [isLive, setIsLive] = useState(false);
 

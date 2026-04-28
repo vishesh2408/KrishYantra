@@ -34,9 +34,13 @@
 .DS_Store
 Thumbs.db
 
-# OS specific files
 ai_service/
+# OS specific files
 test/
+brain/
+"Detail of Project/"
+extract_supported_crops.py
+yield_crops.txt
 
 # Project Report and Analysis
 PROJECT_REPORT.txt

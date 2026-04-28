@@ -4,11 +4,15 @@ import Alert from '../models/Alert.js';
 // @route   GET /api/alerts
 // @access  Public
 export const getAlerts = async (req, res) => {
+  console.log('Received request for alerts');
   try {
     const lang = req.query.lang || 'en';
+    console.log(`Searching for active alerts in language: ${lang}`);
     const alerts = await Alert.find({ isActive: true, language: lang }).sort({ priority: -1, createdAt: -1 });
+    console.log(`Found ${alerts.length} alerts`);
     res.status(200).json({ success: true, count: alerts.length, data: alerts });
   } catch (err) {
+    console.error('Error fetching alerts:', err.message);
     res.status(500).json({ success: false, error: 'Server Error' });
   }
 };
