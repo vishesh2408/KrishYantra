@@ -4,7 +4,7 @@ import { translations } from '../utils/translations'; // Import your translation
 const LanguageContext = createContext({
     language: 'en',
     toggleLanguage: () => {},
-    translations: translations['en'],
+    translations: translations.en,
 });
 
 export const LanguageProvider = ({ children }) => {

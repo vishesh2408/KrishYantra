@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useCallback, useContext, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useContext, useMemo } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, Alert, Modal, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, Sprout, Droplets, Thermometer, Wind, CloudRain, CheckCircle, Activity, Layers, Edit2, Search, X, Repeat, Calendar } from 'lucide-react-native';
@@ -195,7 +195,7 @@ const PrecisionFarmingScreen = ({ navigation }) => {
 
     useEffect(() => {
         fetchImdData();
-    }, [selectedImdStateId, selectedImdCityId]);
+    }, [fetchImdData]);
 
     const sowingInsight = useMemo(() => {
         if (!weatherData) return null;

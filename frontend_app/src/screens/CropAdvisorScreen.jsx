@@ -1,4 +1,4 @@
-import React, { useState, useContext, useCallback, useEffect } from 'react';
+import React, { useState, useContext, useCallback, useEffect, useMemo } from 'react';
 import {
     View,
     Text,
@@ -47,7 +47,7 @@ const CropAdvisorScreen = ({ navigation, route }) => {
         rainfall: ''
     });
 
-    const t = translations?.cropAdvisor || {};
+    const t = useMemo(() => translations?.cropAdvisor || {}, [translations]);
 
     const handlePlotSelect = useCallback((plotId) => {
         if (plotId) {
@@ -126,7 +126,7 @@ const CropAdvisorScreen = ({ navigation, route }) => {
         } finally {
             setLoading(false);
         }
-    }, [formData, token, t]);
+    }, [formData, token, t, selectedPlotId, showToast]);
 
     const handleBack = useCallback(() => {
         if (isTab) {

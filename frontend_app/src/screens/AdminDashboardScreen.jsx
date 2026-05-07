@@ -1,18 +1,19 @@
-import React, { useState, useEffect, useContext } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, FlatList, TextInput, Image, Modal, TouchableWithoutFeedback } from 'react-native';
+import React, { useState, useEffect, useContext, useCallback, useMemo } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, FlatList, TextInput, Image, Modal, TouchableWithoutFeedback, Platform, RefreshControl, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { LogOut, Users, Activity, Shield, AlertTriangle, Trash2, Edit2, Play, Database, Save, X, MessageSquare, Settings, CheckCircle, Plus, FileText, Check, Menu, Leaf, User, Bug, Bell, ChevronRight, BarChart3, Clock } from 'lucide-react-native';
+import { LogOut, Users, Activity, Shield, AlertTriangle, Trash2, Edit2, Play, Database, Save, X, MessageSquare, Settings, CheckCircle, Plus, FileText, Check, Menu, Leaf, User, Bug, Bell, ChevronRight, BarChart3, Clock, TrendingUp, HelpCircle, UploadCloud, UserPlus, Sun, Moon } from 'lucide-react-native';
 import AuthContext from '../features/auth/context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
-import axios from 'axios';
+import client from '../services/apiClient';
 import SkeletonLoader from '../components/SkeletonLoader';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_URL } from '../config';
+import tw from 'twrnc';
 
 const AdminDashboardScreen = ({ navigation, route }) => {
     const { user, token, logout } = useContext(AuthContext);
-    const { colors, isDark } = useTheme();
+    const { colors, isDark, toggleTheme } = useTheme();
     const { showToast } = useToast();
     const [activeTab, setActiveTab] = useState('stats'); // 'stats' | 'users' | 'system' | 'verified' | 'requests' | 'reports'
     const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -26,6 +27,7 @@ const AdminDashboardScreen = ({ navigation, route }) => {
     const [verifiedQueries, setVerifiedQueries] = useState([]);
     const [newQuery, setNewQuery] = useState({ question: '', answer: '', category: 'general', trendScore: 50 });
     const [isAddQueryVisible, setIsAddQueryVisible] = useState(false);
+    const [editingQueryId, setEditingQueryId] = useState(null);
 
     // Applications State
     const [applications, setApplications] = useState([]);
@@ -49,6 +51,16 @@ const AdminDashboardScreen = ({ navigation, route }) => {
     const [isAddAlertVisible, setIsAddAlertVisible] = useState(false);
     const [editingAlertId, setEditingAlertId] = useState(null);
     const [newAlert, setNewAlert] = useState({ type: 'general', title: '', message: '', icon: 'Bell', priority: 0, language: 'en' });
+    const [activities, setActivities] = useState([]);
+
+    // FAQ State
+    const [faqItems, setFaqItems] = useState([]);
+    const [selectedFaqLang, setSelectedFaqLang] = useState('en');
+    const [editingFaqLegal, setEditingFaqLegal] = useState(null);
+    const [newFaqItem, setNewFaqItem] = useState({ question: '', answer: '', icon: 'HelpCircle', color: '#10B981' });
+    const [isAddFaqVisible, setIsAddFaqVisible] = useState(false);
+    const [editingFaqIdx, setEditingFaqIdx] = useState(null);
+    const [isAddSectionVisible, setIsAddSectionVisible] = useState(false);
 
     const styles = React.useMemo(() => createStyles(colors, isDark), [colors, isDark]);
 
@@ -68,14 +80,16 @@ const AdminDashboardScreen = ({ navigation, route }) => {
         if (activeTab === 'legal') fetchLegalContents();
         if (activeTab === 'deletion-requests') fetchDeletionRequests();
         if (activeTab === 'alerts') fetchAlerts();
-    }, [activeTab]);
+        if (activeTab === 'reports') fetchActivities();
+        if (activeTab === 'faq') fetchFaq(selectedFaqLang);
+    }, [activeTab, selectedFaqLang, fetchStats, fetchUsers, fetchVerifiedQueries, fetchApplications, fetchDiseaseCures, fetchLegalContents, fetchDeletionRequests, fetchAlerts, fetchActivities, fetchFaq]);
 
     const getAuthHeader = async () => {
-        const token = await AsyncStorage.getItem('token');
-        return { headers: { Authorization: `Bearer ${token}` } };
+        const storedToken = await AsyncStorage.getItem('token');
+        return { headers: { Authorization: `Bearer ${storedToken}` } };
     };
 
-    const fetchStats = async () => {
+    const fetchStats = useCallback(async () => {
         setLoading(true);
         try {
             if (!token) {
@@ -83,27 +97,25 @@ const AdminDashboardScreen = ({ navigation, route }) => {
                 navigation.replace('Login');
                 return;
             }
-            const res = await axios.get(`${API_URL}/admin/stats`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            const res = await client.get('/admin/stats');
             setStats(res.data.data);
             if (res.data.data.chatLimit) setChatLimitInput(res.data.data.chatLimit.toString());
         } catch (err) {
-            console.error(err);
+            if (err.response?.status !== 404) {
+                console.error('Fetch FAQ Error:', err);
+            }
             if (err.response && err.response.status === 401) {
                 logout();
                 navigation.replace('Login');
             }
         } finally { setLoading(false); }
-    };
+    }, [token, logout, navigation]);
 
-    const fetchUsers = async () => {
+    const fetchUsers = useCallback(async () => {
         setLoading(true);
         try {
             if (!token) return;
-            const res = await axios.get(`${API_URL}/admin/users`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            const res = await client.get('/admin/users');
             setUsers(res.data.data);
         } catch (err) {
             if (err.response && err.response.status === 401) {
@@ -113,18 +125,18 @@ const AdminDashboardScreen = ({ navigation, route }) => {
                 showToast('Failed to load users', 'error');
             }
         } finally { setLoading(false); }
-    };
+    }, [token, logout, navigation, showToast]);
 
-    const fetchVerifiedQueries = async () => {
+    const fetchVerifiedQueries = useCallback(async () => {
         setLoading(true);
         try {
             if (!token) return;
-            const res = await axios.get(`${API_URL}/verified-queries`, {
-                headers: { Authorization: `Bearer ${token}` }
-            }); 
+            const res = await client.get('/verified-queries'); 
             setVerifiedQueries(res.data.data);
         } catch (err) {
-            console.error(err);
+            if (err.response?.status !== 404) {
+                console.error('Fetch FAQ Error:', err);
+            }
             if (err.response && err.response.status === 401) {
                 logout();
                 navigation.replace('Login');
@@ -134,70 +146,120 @@ const AdminDashboardScreen = ({ navigation, route }) => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [token, logout, navigation, showToast]);
 
-    const fetchApplications = async () => {
+    const fetchApplications = useCallback(async () => {
         setLoading(true);
         try {
             if (!token) return;
-            const res = await axios.get(`${API_URL}/agronomist`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            const res = await client.get('/agronomist');
             setApplications(res.data.data);
         } catch (err) {
-            console.error(err);
+            if (err.response?.status !== 404) {
+                console.error('Fetch FAQ Error:', err);
+            }
             if (err.response && err.response.status === 401) {
                 logout();
                 navigation.replace('Login');
             } else {
                 showToast('Failed to load applications', 'error');
             }
-        } finally {
-            setLoading(false);
-        }
-    };
+        } finally { setLoading(false); }
+    }, [token, logout, navigation, showToast]);
 
-    const fetchDiseaseCures = async () => {
+    const fetchActivities = useCallback(async () => {
         setLoading(true);
         try {
-            const res = await axios.get(`${API_URL}/admin/disease-cures`, {
-                headers: { Authorization: `Bearer ${token}` }
+            if (!token) return;
+            const res = await client.get('/admin/activities');
+            setActivities(res.data.data);
+        } catch (err) {
+            if (err.response?.status !== 404) {
+                console.error('Fetch FAQ Error:', err);
+            }
+            if (err.response && err.response.status === 401) {
+                logout();
+                navigation.replace('Login');
+            } else {
+                showToast('Failed to load system activities', 'error');
+            }
+        } finally { setLoading(false); }
+    }, [token, logout, navigation, showToast]);
+
+    const fetchFaq = useCallback(async (lang) => {
+        setLoading(true);
+        try {
+            if (!token) return;
+            const res = await client.get(`/legal/faq?lang=${lang}`);
+            setEditingFaqLegal(res.data.data);
+            setFaqItems(res.data.data.content?.faqs || []);
+        } catch (err) {
+            if (err.response?.status !== 404) {
+                console.error('Fetch FAQ Error:', err);
+            }
+            setEditingFaqLegal(null);
+            setFaqItems([]);
+            showToast(`FAQ for ${lang} not found.`, 'info');
+        } finally { setLoading(false); }
+    }, [token, showToast]);
+
+    const handleSyncFaq = async () => {
+        if (faqItems.length === 0) {
+            showToast('Add at least one entry before syncing', 'warning');
+            return;
+        }
+        setLoading(true);
+        try {
+            await client.post('/legal', {
+                type: 'faq',
+                title: editingFaqLegal ? editingFaqLegal.title : `KrishYantra FAQ (${selectedFaqLang.toUpperCase()})`,
+                language: selectedFaqLang,
+                content: { faqs: faqItems },
+                version: editingFaqLegal ? (parseFloat(editingFaqLegal.version) + 0.1).toFixed(1) : "1.0"
             });
+            showToast('FAQ Cloud Instance Updated!', 'success');
+            fetchFaq(selectedFaqLang);
+        } catch (err) {
+            showToast('Sync failed', 'error');
+        } finally { setLoading(false); }
+    };
+
+
+    const fetchDiseaseCures = useCallback(async () => {
+        setLoading(true);
+        try {
+            const res = await client.get('/admin/disease-cures');
             setDiseaseCures(res.data.data);
         } catch (err) {
             showToast('Failed to load disease cures', 'error');
         } finally {
             setLoading(false);
         }
-    };
+    }, [showToast]);
 
-    const fetchDeletionRequests = async () => {
+    const fetchDeletionRequests = useCallback(async () => {
         setLoading(true);
         try {
-            const res = await axios.get(`${API_URL}/admin/deletion-requests`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            const res = await client.get('/admin/deletion-requests');
             setDeletionRequests(res.data.data);
         } catch (err) {
             showToast('Failed to load deletion requests', 'error');
         } finally {
             setLoading(false);
         }
-    };
+    }, [showToast]);
 
-    const fetchAlerts = async () => {
+    const fetchAlerts = useCallback(async () => {
         setLoading(true);
         try {
-            const res = await axios.get(`${API_URL}/alerts/admin`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            const res = await client.get('/alerts/admin');
             setAlerts(res.data.data);
         } catch (err) {
             showToast('Failed to load alerts', 'error');
         } finally {
             setLoading(false);
         }
-    };
+    }, [showToast]);
 
     const handleSaveAlert = async () => {
         if (!newAlert.title || !newAlert.message) {
@@ -206,14 +268,10 @@ const AdminDashboardScreen = ({ navigation, route }) => {
         }
         try {
             if (editingAlertId) {
-                await axios.put(`${API_URL}/alerts/${editingAlertId}`, newAlert, {
-                    headers: { Authorization: `Bearer ${token}` }
-                });
+                await client.put(`/alerts/${editingAlertId}`, newAlert);
                 showToast('Alert Updated', 'success');
             } else {
-                await axios.post(`${API_URL}/alerts`, newAlert, {
-                    headers: { Authorization: `Bearer ${token}` }
-                });
+                await client.post('/alerts', newAlert);
                 showToast('Alert Created', 'success');
             }
             setNewAlert({ type: 'general', title: '', message: '', icon: 'Bell', priority: 0, language: 'en' });
@@ -231,9 +289,7 @@ const AdminDashboardScreen = ({ navigation, route }) => {
             {
                 text: "Delete", style: "destructive", onPress: async () => {
                     try {
-                        await axios.delete(`${API_URL}/alerts/${id}`, {
-                            headers: { Authorization: `Bearer ${token}` }
-                        });
+                        await client.delete(`/alerts/${id}`);
                         setAlerts(prev => prev.filter(a => a._id !== id));
                         showToast('Alert Deleted', 'success');
                     } catch (err) { showToast('Failed to delete alert', 'error'); }
@@ -244,9 +300,7 @@ const AdminDashboardScreen = ({ navigation, route }) => {
 
     const handleUpdateDeletionStatus = async (id, status) => {
         try {
-            await axios.put(`${API_URL}/admin/deletion-requests/${id}`, { status }, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            await client.put(`/admin/deletion-requests/${id}`, { status });
             showToast('Request status updated', 'success');
             fetchDeletionRequests();
         } catch (err) {
@@ -260,9 +314,7 @@ const AdminDashboardScreen = ({ navigation, route }) => {
             return;
         }
         try {
-            const res = await axios.post(`${API_URL}/admin/disease-cures`, newCure, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            const res = await client.post('/admin/disease-cures', newCure);
             const saved = res.data.data;
             
             setDiseaseCures(prev => {
@@ -290,9 +342,7 @@ const AdminDashboardScreen = ({ navigation, route }) => {
             {
                 text: "Delete", style: "destructive", onPress: async () => {
                     try {
-                        await axios.delete(`${API_URL}/admin/disease-cures/${id}`, {
-                            headers: { Authorization: `Bearer ${token}` }
-                        });
+                        await client.delete(`/admin/disease-cures/${id}`);
                         setDiseaseCures(prev => prev.filter(c => c._id !== id));
                     } catch (err) { showToast('Failed to delete cure', 'error'); }
                 }
@@ -304,53 +354,77 @@ const AdminDashboardScreen = ({ navigation, route }) => {
     const [legalContents, setLegalContents] = useState([]);
     const [editingLegal, setEditingLegal] = useState(null);
     const [legalJsonInput, setLegalJsonInput] = useState('');
+    const [isJsonMode, setIsJsonMode] = useState(false);
+    const [legalSections, setLegalSections] = useState([]);
+    const [legalIntroduction, setLegalIntroduction] = useState('');
+    const [newSection, setNewSection] = useState({ title: '', body: '', subsections: [], list: [] });
+    const [editingSectionIdx, setEditingSectionIdx] = useState(null);
 
-    const fetchLegalContents = async () => {
+    const fetchLegalContents = useCallback(async () => {
         setLoading(true);
         try {
-            const res = await axios.get(`${API_URL}/legal`);
+            const res = await client.get('/legal');
             setLegalContents(res.data.data);
         } catch (err) {
             showToast('Failed to load legal contents', 'error');
         } finally {
             setLoading(false);
         }
-    };
+    }, [showToast]);
 
     const handleSaveLegalContent = async () => {
         try {
-            const parsedContent = JSON.parse(legalJsonInput);
-            await axios.post(`${API_URL}/legal`, {
+            let content;
+            if (isJsonMode) {
+                content = JSON.parse(legalJsonInput);
+            } else {
+                if (editingLegal.type === 'faq') {
+                    content = { faqs: faqItems };
+                } else {
+                    content = { 
+                        ...editingLegal.content,
+                        sections: legalSections,
+                        introduction: legalIntroduction
+                    };
+                }
+            }
+
+            await client.post('/legal', {
                 type: editingLegal.type,
                 title: editingLegal.title,
-                content: parsedContent,
+                content,
                 version: (parseFloat(editingLegal.version || "1.0") + 0.1).toFixed(1)
-            }, {
-                headers: { Authorization: `Bearer ${token}` }
             });
             showToast('Legal policy updated successfully', 'success');
             setEditingLegal(null);
             fetchLegalContents();
         } catch (err) {
-            showToast('Invalid JSON or update failed', 'error');
+            showToast(isJsonMode ? 'Invalid JSON format' : 'Update failed', 'error');
         }
     };
 
     const handleCreateQuery = async () => {
-        if (!newQuery.question || !newQuery.answer) {
-            showToast('Question and Answer are required', 'error');
+        if (!newQuery.question) {
+            showToast('Question is required', 'error');
             return;
         }
         try {
-            const res = await axios.post(`${API_URL}/verified-queries`, newQuery, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            setVerifiedQueries([res.data.data, ...verifiedQueries]);
+            const { question, answer, category, trendScore } = newQuery;
+            const cleanData = { question, answer, category, trendScore };
+            if (editingQueryId) {
+                const res = await client.put(`/verified-queries/${editingQueryId}`, cleanData);
+                setVerifiedQueries(prev => prev.map(q => q._id === editingQueryId ? res.data.data : q));
+                showToast('Verified Query Updated', 'success');
+            } else {
+                const res = await client.post('/verified-queries', cleanData);
+                setVerifiedQueries([res.data.data, ...verifiedQueries]);
+                showToast('Verified Query Added', 'success');
+            }
             setNewQuery({ question: '', answer: '', category: 'general', trendScore: 50 });
             setIsAddQueryVisible(false);
-            showToast('Verified Query Added', 'success');
+            setEditingQueryId(null);
         } catch (err) {
-            showToast('Failed to add query', 'error');
+            showToast('Failed to save query', 'error');
         }
     };
 
@@ -360,9 +434,7 @@ const AdminDashboardScreen = ({ navigation, route }) => {
             {
                 text: "Delete", style: "destructive", onPress: async () => {
                     try {
-                        await axios.delete(`${API_URL}/verified-queries/${id}`, {
-                            headers: { Authorization: `Bearer ${token}` }
-                        });
+                        await client.delete(`/verified-queries/${id}`);
                         setVerifiedQueries(prev => prev.filter(q => q._id !== id));
                     } catch (err) { showToast('Failed to delete query', 'error'); }
                 }
@@ -372,9 +444,7 @@ const AdminDashboardScreen = ({ navigation, route }) => {
 
     const handleAppAction = async (id, status) => {
         try {
-            await axios.put(`${API_URL}/agronomist/${id}`, { status }, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            await client.put(`/agronomist/${id}`, { status });
             setApplications(prev => prev.filter(app => app._id !== id));
             showToast(`Application ${status}`, 'success');
         } catch (err) {
@@ -383,17 +453,14 @@ const AdminDashboardScreen = ({ navigation, route }) => {
     };
 
     const handleUpdateSettings = async () => {
-        const limit = parseInt(chatLimitInput);
+        const limit = parseInt(chatLimitInput, 10);
         if (isNaN(limit) || limit < 0) {
             showToast('Please enter a valid number', 'error');
             return;
         }
 
         try {
-            await axios.put(`${API_URL}/admin/settings`, 
-                { chatLimitPer24h: limit }, 
-                { headers: { Authorization: `Bearer ${token}` } }
-            );
+            await client.put('/admin/settings', { chatLimitPer24h: limit });
             showToast('Configuration updated successfully', 'success');
             fetchStats(); // Refresh
         } catch (err) {
@@ -403,10 +470,7 @@ const AdminDashboardScreen = ({ navigation, route }) => {
 
     const handleUpdateRole = async (id) => {
         try {
-            await axios.put(`${API_URL}/admin/users/${id}`, 
-                { role: editRole }, 
-                { headers: { Authorization: `Bearer ${token}` } }
-            );
+            await client.put(`/admin/users/${id}`, { role: editRole });
             setUsers(prev => prev.map(u => u._id === id ? { ...u, role: editRole } : u));
             setEditingUserId(null);
             showToast('User role updated', 'success');
@@ -421,9 +485,7 @@ const AdminDashboardScreen = ({ navigation, route }) => {
             {
                 text: "Delete", style: "destructive", onPress: async () => {
                     try {
-                        await axios.delete(`${API_URL}/admin/users/${id}`, {
-                            headers: { Authorization: `Bearer ${token}` }
-                        });
+                        await client.delete(`/admin/users/${id}`);
                         setUsers(prev => prev.filter(u => u._id !== id));
                     } catch (err) { showToast('Failed to delete user', 'error'); }
                 }
@@ -468,9 +530,26 @@ const AdminDashboardScreen = ({ navigation, route }) => {
                 </View>
                 <TouchableOpacity 
                     onPress={async () => {
-                        const res = await axios.get(`${API_URL}/legal/${item.type}`);
-                        setEditingLegal(res.data.data);
-                        setLegalJsonInput(JSON.stringify(res.data.data.content, null, 2));
+                        try {
+                            setLoading(true);
+                            const res = await client.get(`/legal/${item.type}`);
+                            const data = res.data.data;
+                            setEditingLegal(data);
+                            setLegalJsonInput(JSON.stringify(data.content, null, 2));
+                            
+                            // Initialize structured states
+                            if (data.type === 'faq') {
+                                setFaqItems(data.content?.faqs || []);
+                            } else {
+                                setLegalSections(data.content?.sections || []);
+                                setLegalIntroduction(data.content?.introduction || '');
+                            }
+                            setIsJsonMode(false);
+                        } catch (err) {
+                            showToast('Failed to load content', 'error');
+                        } finally {
+                            setLoading(false);
+                        }
                     }} 
                     style={[styles.deleteBtn, { backgroundColor: colors.primary + '10' }]}
                 >
@@ -487,9 +566,21 @@ const AdminDashboardScreen = ({ navigation, route }) => {
                     <Text style={[styles.queryQuestion, { color: colors.text }]}>{item.question}</Text>
                     <Text style={[styles.queryAnswer, { color: colors.textSecondary }]} numberOfLines={2}>{item.answer}</Text>
                 </View>
-                <TouchableOpacity onPress={() => handleDeleteQuery(item._id)} style={[styles.deleteBtn, { backgroundColor: isDark ? '#450a0a' : '#FEF2F2' }]}>
-                    <Trash2 size={16} color="#EF4444" />
-                </TouchableOpacity>
+                <View style={{ gap: 8 }}>
+                    <TouchableOpacity 
+                        onPress={() => {
+                            setNewQuery({ question: item.question, answer: item.answer, category: item.category, trendScore: item.trendScore || 50 });
+                            setEditingQueryId(item._id);
+                            setIsAddQueryVisible(true);
+                        }} 
+                        style={[styles.deleteBtn, { backgroundColor: isDark ? colors.inputBg : '#F1F5F9' }]}
+                    >
+                        <Edit2 size={16} color={colors.textSecondary} />
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={() => handleDeleteQuery(item._id)} style={[styles.deleteBtn, { backgroundColor: isDark ? '#450a0a' : '#FEF2F2' }]}>
+                        <Trash2 size={16} color="#EF4444" />
+                    </TouchableOpacity>
+                </View>
             </View>
             <View style={styles.queryFooter}>
                 <View style={{ flexDirection: 'row', gap: 6 }}>
@@ -534,6 +625,59 @@ const AdminDashboardScreen = ({ navigation, route }) => {
                     <Text style={[styles.categoryText, { color: '#059669' }]}>{item.cropType}</Text>
                 </View>
                 <Text style={[styles.queryDate, { color: colors.textSecondary }]}>Managed by DB</Text>
+            </View>
+        </View>
+    );
+
+    const renderFaqItem = ({ item, index }) => (
+        <View style={[styles.queryCard, { backgroundColor: colors.surface, borderLeftColor: item.color || '#10B981' }]}>
+            <View style={styles.queryHeader}>
+                <View style={{ flex: 1 }}>
+                    <Text style={[styles.queryQuestion, { color: colors.text }]}>{item.question}</Text>
+                    <Text style={[styles.queryAnswer, { color: colors.textSecondary }]} numberOfLines={3}>{item.answer}</Text>
+                </View>
+                <View style={{ gap: 8 }}>
+                    <TouchableOpacity 
+                        onPress={() => {
+                            setNewFaqItem(item);
+                            setEditingFaqIdx(index);
+                            setIsAddFaqVisible(true);
+                        }} 
+                        style={[styles.deleteBtn, { backgroundColor: colors.inputBg }]}
+                    >
+                        <Edit2 size={16} color={colors.textSecondary} />
+                    </TouchableOpacity>
+                    <TouchableOpacity 
+                        onPress={() => {
+                            Alert.alert('Delete Item', 'Remove this FAQ item from the local list?', [
+                                { text: 'Cancel', style: 'cancel' },
+                                { text: 'Delete', style: 'destructive', onPress: () => setFaqItems(faqItems.filter((_, i) => i !== index)) }
+                            ]);
+                        }} 
+                        style={[styles.deleteBtn, { backgroundColor: isDark ? '#450a0a' : '#FEF2F2' }]}
+                    >
+                        <Trash2 size={16} color="#EF4444" />
+                    </TouchableOpacity>
+                </View>
+            </View>
+            <View style={styles.queryFooter}>
+                <View style={[styles.categoryBadge, { backgroundColor: (item.color || '#10B981') + '20' }]}>
+                    <Text style={[styles.categoryText, { color: item.color || '#10B981' }]}>{item.icon || 'Help'}</Text>
+                </View>
+                <Text style={[styles.queryDate, { color: colors.textSecondary }]}>v{editingFaqLegal?.version || '1.0'}</Text>
+            </View>
+        </View>
+    );
+
+    const renderReportItem = ({ item }) => (
+        <View style={[styles.reportItem, { backgroundColor: colors.surface }]}>
+            <View style={[styles.reportIcon, { backgroundColor: (item.type === 'Crop Analysis' || item.type === 'Soil Analysis' || item.type === 'Soil') ? '#ECFDF5' : item.type === 'Yield' ? '#EFF6FF' : '#FFF7ED' }]}>
+                {(item.type === 'Crop Analysis' || item.type === 'Soil Analysis' || item.type === 'Soil') ? <Leaf size={24} color="#10B981" /> : item.type === 'Yield' ? <TrendingUp size={24} color="#3B82F6" /> : <AlertTriangle size={24} color="#F59E0B" />}
+            </View>
+            <View style={styles.reportContent}>
+                <Text style={[styles.reportTitle, { color: colors.text }]}>{item.title}</Text>
+                <Text style={[styles.reportDesc, { color: colors.textSecondary }]}>{item.details}</Text>
+                <Text style={styles.reportDate}>{new Date(item.date).toLocaleDateString()} • {(item.type === 'Soil Analysis' || item.type === 'Soil') ? 'Crop Analysis' : item.type}</Text>
             </View>
         </View>
     );
@@ -616,9 +760,29 @@ const AdminDashboardScreen = ({ navigation, route }) => {
                 </View>
             </View>
             <View style={styles.appDetails}>
-                <View style={styles.detailRow}>
-                    <FileText size={14} color={colors.textSecondary} />
-                    <Text style={[styles.detailText, { color: colors.textSecondary }]}>{item.qualification} • {item.experience}</Text>
+                <View style={tw`flex-row items-center justify-between`}>
+                    <View style={styles.detailRow}>
+                        <FileText size={14} color={colors.textSecondary} />
+                        <Text style={[styles.detailText, { color: colors.textSecondary }]}>{item.qualification} • {item.experience} yrs</Text>
+                    </View>
+                    {(() => {
+                        const doc = (item.documents && item.documents[0]) || item.document || item.certificate;
+                        if (!doc) return null;
+                        return (
+                            <TouchableOpacity 
+                                onPress={() => {
+                                    const baseUrl = API_URL.replace('/api', '');
+                                    const docPath = doc.replace(/\\/g, '/');
+                                    const docUrl = doc.startsWith('http') ? doc : `${baseUrl}/${docPath}`;
+                                    Linking.openURL(docUrl);
+                                }}
+                                style={[tw`px-3 py-1.5 rounded-lg flex-row items-center gap-2`, { backgroundColor: colors.primary + '15' }]}
+                            >
+                                <TrendingUp size={12} color={colors.primary} />
+                                <Text style={[tw`text-[10px] font-black uppercase`, { color: colors.primary }]}>View Certificate</Text>
+                            </TouchableOpacity>
+                        );
+                    })()}
                 </View>
             </View>
             <View style={styles.appActions}>
@@ -714,10 +878,14 @@ const AdminDashboardScreen = ({ navigation, route }) => {
                     </View>
                 </View>
 
-                <TouchableOpacity onPress={() => setIsMenuOpen(true)} style={[styles.menuButton, { backgroundColor: colors.inputBg }]}>
-                    <Menu size={24} color={colors.text} />
-                </TouchableOpacity>
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                    <TouchableOpacity onPress={() => setIsMenuOpen(true)} style={[styles.menuButton, { backgroundColor: colors.inputBg }]}>
+                        <Menu size={24} color={colors.text} />
+                    </TouchableOpacity>
+                </View>
             </View>
+
+
 
             {/* Side Menu Modal */}
             <Modal
@@ -739,7 +907,7 @@ const AdminDashboardScreen = ({ navigation, route }) => {
                             </TouchableOpacity>
                         </View>
 
-                        <View style={styles.menuItems}>
+                        <ScrollView style={styles.menuItems} showsVerticalScrollIndicator={false}>
                             {user && (
                                 <View style={[styles.userInfoContainer, { backgroundColor: colors.inputBg }]}>
                                     <View style={[styles.userAvatarMenu, user.photo && user.photo !== 'no-photo.jpg' ? { backgroundColor: 'transparent', borderWidth: 0 } : {}]}>
@@ -766,6 +934,34 @@ const AdminDashboardScreen = ({ navigation, route }) => {
                                 <Text style={[styles.menuItemText, { color: colors.text }]}>My Profile</Text>
                             </TouchableOpacity>
 
+                            <TouchableOpacity style={styles.menuItem} onPress={() => { setIsMenuOpen(false); setActiveTab('faq'); }}>
+                                <View style={[styles.menuIconBox, { backgroundColor: isDark ? colors.background : '#F1F5F9' }]}>
+                                    <HelpCircle size={20} color={colors.primary} />
+                                </View>
+                                <Text style={[styles.menuItemText, { color: colors.text }]}>FAQ Manager</Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity style={styles.menuItem} onPress={() => { setIsMenuOpen(false); setActiveTab('reports'); }}>
+                                <View style={[styles.menuIconBox, { backgroundColor: isDark ? colors.background : '#F1F5F9' }]}>
+                                    <FileText size={20} color="#3B82F6" />
+                                </View>
+                                <Text style={[styles.menuItemText, { color: colors.text }]}>Reports</Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity style={styles.menuItem} onPress={() => { setIsMenuOpen(false); setActiveTab('users'); }}>
+                                <View style={[styles.menuIconBox, { backgroundColor: isDark ? colors.background : '#F1F5F9' }]}>
+                                    <Users size={20} color="#10B981" />
+                                </View>
+                                <Text style={[styles.menuItemText, { color: colors.text }]}>User Management</Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity style={styles.menuItem} onPress={() => { setIsMenuOpen(false); setActiveTab('cures'); }}>
+                                <View style={[styles.menuIconBox, { backgroundColor: isDark ? colors.background : '#F1F5F9' }]}>
+                                    <Bug size={20} color="#DC2626" />
+                                </View>
+                                <Text style={[styles.menuItemText, { color: colors.text }]}>Disease Database</Text>
+                            </TouchableOpacity>
+
                             <TouchableOpacity style={styles.menuItem} onPress={() => { setIsMenuOpen(false); setActiveTab('legal'); }}>
                                 <View style={[styles.menuIconBox, { backgroundColor: isDark ? colors.background : '#F1F5F9' }]}>
                                     <Shield size={20} color={colors.primary} />
@@ -780,13 +976,27 @@ const AdminDashboardScreen = ({ navigation, route }) => {
                                 <Text style={[styles.menuItemText, { color: colors.text }]}>Account Deletion</Text>
                             </TouchableOpacity>
 
+                            <TouchableOpacity style={styles.menuItem} onPress={() => { setIsMenuOpen(false); toggleTheme(); }}>
+                                <View style={[styles.menuIconBox, { backgroundColor: isDark ? colors.background : '#F1F5F9' }]}>
+                                    {isDark ? <Sun size={20} color="#FBBF24" /> : <Moon size={20} color="#64748B" />}
+                                </View>
+                                <Text style={[styles.menuItemText, { color: colors.text }]}>{isDark ? 'Light Mode' : 'Dark Mode'}</Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity style={styles.menuItem} onPress={() => { setIsMenuOpen(false); setActiveTab('system'); }}>
+                                <View style={[styles.menuIconBox, { backgroundColor: isDark ? colors.background : '#F1F5F9' }]}>
+                                    <Settings size={20} color={colors.primary} />
+                                </View>
+                                <Text style={[styles.menuItemText, { color: colors.text }]}>Settings</Text>
+                            </TouchableOpacity>
+
                             <TouchableOpacity style={styles.menuItem} onPress={() => { setIsMenuOpen(false); logout(); }}>
                                 <View style={[styles.menuIconBox, { backgroundColor: isDark ? '#450a0a' : '#FEE2E2' }]}>
                                     <LogOut size={20} color="#EF4444" />
                                 </View>
                                 <Text style={[styles.menuItemText, { color: '#EF4444' }]}>Logout</Text>
                             </TouchableOpacity>
-                        </View>
+                        </ScrollView>
                     </View>
                 </View>
             </Modal>
@@ -817,83 +1027,123 @@ const AdminDashboardScreen = ({ navigation, route }) => {
                                     </View>
                                 </View>
 
-                                {/* ... Logs Section ... */}
-                                <View style={styles.sectionHeader}>
-                                    <Text style={[styles.sectionTitle, { color: colors.text }]}>Recent System Logs</Text>
-                                </View>
-                                <View style={[styles.logContainer, { backgroundColor: isDark ? '#000' : '#1E293B' }]}>
-                                    <Text style={[styles.logText, { color: '#10B981' }]}>[SYSTEM] Server started on port 5000</Text>
-                                    <Text style={[styles.logText, { color: '#10B981' }]}>[DB] MongoDB Connected successfully</Text>
-                                    <Text style={[styles.logText, { color: '#3B82F6' }]}>[AUTH] User login: admin@gmail.com</Text>
-                                    <Text style={[styles.logText, { color: '#94A3B8' }]}>[API] GET /api/admin/stats - 200 OK</Text>
-                                </View>
+                                {/* Removed mockup logs */}
                             </ScrollView>
                         )}
 
                         {activeTab === 'alerts' && (
                             <View style={{ flex: 1 }}>
-                                <View style={styles.tabHeader}>
+                                <View style={[styles.tabHeader, { flexDirection: 'column', alignItems: 'stretch', gap: 10 }]}>
                                     <Text style={styles.tabTitle}>System Broadcasts</Text>
-                                    <TouchableOpacity onPress={() => { setIsAddAlertVisible(!isAddAlertVisible); setEditingAlertId(null); setNewAlert({ type: 'general', title: '', message: '', icon: 'Bell', priority: 0, language: 'en' }); }} style={styles.addBtn}>
+                                    <TouchableOpacity 
+                                        onPress={() => { setIsAddAlertVisible(!isAddAlertVisible); setEditingAlertId(null); setNewAlert({ type: 'general', title: '', message: '', icon: 'Bell', priority: 0, language: 'en' }); }} 
+                                        style={[styles.addBtn, { width: '100%', height: 50, justifyContent: 'center', borderRadius: 12 }]}
+                                    >
                                         <Plus size={20} color="#FFF" />
-                                        <Text style={styles.addBtnText}>Create Alert</Text>
+                                        <Text style={[styles.addBtnText, { fontSize: 14 }]}>Create New Broadcast Alert</Text>
                                     </TouchableOpacity>
                                 </View>
 
-                                {isAddAlertVisible && (
-                                    <ScrollView style={[styles.addForm, { maxHeight: 400 }]}>
-                                        <TextInput
-                                            style={styles.input}
-                                            placeholder="Alert Title"
-                                            value={newAlert.title}
-                                            onChangeText={(t) => setNewAlert({ ...newAlert, title: t })}
-                                        />
-                                        <TextInput
-                                            style={[styles.input, styles.textArea]}
-                                            placeholder="Message Content"
-                                            multiline
-                                            value={newAlert.message}
-                                            onChangeText={(t) => setNewAlert({ ...newAlert, message: t })}
-                                        />
-                                        <View style={{ flexDirection: 'row', gap: 10 }}>
-                                            <View style={{ flex: 1 }}>
-                                                <Text style={{ fontSize: 10, fontWeight: 'bold', color: colors.textSecondary, marginBottom: 4 }}>Language</Text>
-                                                <View style={{ backgroundColor: colors.inputBg, borderRadius: 8, overflow: 'hidden' }}>
-                                                    {['en', 'hi'].map(l => (
-                                                        <TouchableOpacity key={l} onPress={() => setNewAlert({ ...newAlert, language: l })} style={{ padding: 10, backgroundColor: newAlert.language === l ? colors.primary : 'transparent' }}>
-                                                            <Text style={{ color: newAlert.language === l ? '#FFF' : colors.text, fontSize: 12, textAlign: 'center' }}>{l === 'en' ? 'English' : 'Hindi'}</Text>
-                                                        </TouchableOpacity>
-                                                    ))}
+                                <Modal
+                                    visible={isAddAlertVisible}
+                                    transparent={true}
+                                    animationType="fade"
+                                    onRequestClose={() => setIsAddAlertVisible(false)}
+                                >
+                                    <View style={styles.centeredModalOverlay}>
+                                        <TouchableWithoutFeedback onPress={() => setIsAddAlertVisible(false)}>
+                                            <View style={styles.modalBackdrop} />
+                                        </TouchableWithoutFeedback>
+                                        <View style={[styles.modalFormContainer, { backgroundColor: colors.surface }]}>
+                                            <View style={styles.modalFormHeader}>
+                                                <Text style={[styles.modalFormTitle, { color: colors.text }]}>{editingAlertId ? 'Update Alert' : 'Create New Alert'}</Text>
+                                                <TouchableOpacity onPress={() => setIsAddAlertVisible(false)} style={styles.modalCloseBtn}>
+                                                    <X size={20} color={colors.textSecondary} />
+                                                </TouchableOpacity>
+                                            </View>
+
+                                            <ScrollView showsVerticalScrollIndicator={false}>
+                                                <View style={styles.formGroup}>
+                                                    <Text style={[styles.formLabel, { color: colors.textSecondary }]}>Alert Title</Text>
+                                                    <TextInput
+                                                        style={[styles.input, { backgroundColor: colors.inputBg, color: colors.text, borderColor: colors.border }]}
+                                                        placeholder="e.g., Heavy Rainfall Warning"
+                                                        placeholderTextColor={colors.textSecondary}
+                                                        value={newAlert.title}
+                                                        onChangeText={(t) => setNewAlert({ ...newAlert, title: t })}
+                                                    />
                                                 </View>
-                                            </View>
-                                            <View style={{ flex: 1 }}>
-                                                <Text style={{ fontSize: 10, fontWeight: 'bold', color: colors.textSecondary, marginBottom: 4 }}>Priority (0-10)</Text>
-                                                <TextInput
-                                                    style={styles.input}
-                                                    keyboardType="numeric"
-                                                    value={newAlert.priority.toString()}
-                                                    onChangeText={(t) => setNewAlert({ ...newAlert, priority: parseInt(t) || 0 })}
-                                                />
+
+                                                <View style={styles.formGroup}>
+                                                    <Text style={[styles.formLabel, { color: colors.textSecondary }]}>Message Content</Text>
+                                                    <TextInput
+                                                        style={[styles.input, styles.textArea, { backgroundColor: colors.inputBg, color: colors.text, borderColor: colors.border }]}
+                                                        placeholder="Describe the alert in detail..."
+                                                        placeholderTextColor={colors.textSecondary}
+                                                        multiline
+                                                        value={newAlert.message}
+                                                        onChangeText={(t) => setNewAlert({ ...newAlert, message: t })}
+                                                    />
+                                                </View>
+
+                                                <View style={{ flexDirection: 'row', gap: 12, marginBottom: 20 }}>
+                                                    <View style={{ flex: 1 }}>
+                                                        <Text style={[styles.formLabel, { color: colors.textSecondary }]}>Language</Text>
+                                                        <View style={{ backgroundColor: colors.inputBg, borderRadius: 12, overflow: 'hidden', flexDirection: 'row', padding: 4 }}>
+                                                            {['en', 'hi'].map(l => (
+                                                                <TouchableOpacity 
+                                                                    key={l} 
+                                                                    onPress={() => setNewAlert({ ...newAlert, language: l })} 
+                                                                    style={{ 
+                                                                        flex: 1,
+                                                                        paddingVertical: 10, 
+                                                                        backgroundColor: newAlert.language === l ? colors.primary : 'transparent',
+                                                                        borderRadius: 8
+                                                                    }}
+                                                                >
+                                                                    <Text style={{ color: newAlert.language === l ? '#FFF' : colors.text, fontSize: 12, fontWeight: 'bold', textAlign: 'center' }}>{l === 'en' ? 'English' : 'Hindi'}</Text>
+                                                                </TouchableOpacity>
+                                                            ))}
+                                                        </View>
+                                                    </View>
+                                                    <View style={{ flex: 1 }}>
+                                                        <Text style={[styles.formLabel, { color: colors.textSecondary }]}>Priority (0-10)</Text>
+                                                        <TextInput
+                                                            style={[styles.input, { backgroundColor: colors.inputBg, color: colors.text, borderColor: colors.border }]}
+                                                            keyboardType="numeric"
+                                                            value={newAlert.priority.toString()}
+                                                            onChangeText={(t) => setNewAlert({ ...newAlert, priority: parseInt(t, 10) || 0 })}
+                                                        />
+                                                    </View>
+                                                </View>
+                                            </ScrollView>
+
+                                            <View style={styles.modalFormFooter}>
+                                                <TouchableOpacity onPress={() => setIsAddAlertVisible(false)} style={[styles.modalActionBtn, { backgroundColor: colors.inputBg }]}>
+                                                    <Text style={{ color: colors.textSecondary, fontWeight: 'bold' }}>Cancel</Text>
+                                                </TouchableOpacity>
+                                                <TouchableOpacity onPress={handleSaveAlert} style={[styles.modalActionBtn, { backgroundColor: colors.primary }]}>
+                                                    <Text style={{ color: '#FFF', fontWeight: 'bold' }}>{editingAlertId ? 'Update Alert' : 'Post Alert'}</Text>
+                                                </TouchableOpacity>
                                             </View>
                                         </View>
-                                        <View style={styles.formActions}>
-                                            <TouchableOpacity onPress={() => setIsAddAlertVisible(false)} style={styles.cancelBtn}>
-                                                <Text style={{ color: '#64748B' }}>Cancel</Text>
-                                            </TouchableOpacity>
-                                            <TouchableOpacity onPress={handleSaveAlert} style={styles.saveBtn}>
-                                                <Text style={styles.saveBtnText}>{editingAlertId ? 'Update' : 'Save'}</Text>
-                                            </TouchableOpacity>
-                                        </View>
-                                    </ScrollView>
-                                )}
+                                    </View>
+                                </Modal>
 
                                 <FlatList
                                     data={alerts}
                                     renderItem={renderAlertItem}
                                     keyExtractor={item => item._id}
                                     contentContainerStyle={styles.listContent}
-                                    refreshing={loading}
-                                    onRefresh={fetchAlerts}
+                                    refreshControl={
+                                        <RefreshControl 
+                                            refreshing={loading} 
+                                            onRefresh={fetchAlerts} 
+                                            colors={[colors.primary]} 
+                                            tintColor={colors.primary}
+                                            progressBackgroundColor={isDark ? colors.surface : '#FFF'}
+                                        />
+                                    }
                                     ListEmptyComponent={<Text style={{ textAlign: 'center', marginTop: 20, color: '#94A3B8' }}>No active alerts found.</Text>}
                                 />
                             </View>
@@ -912,56 +1162,206 @@ const AdminDashboardScreen = ({ navigation, route }) => {
 
                         {activeTab === 'verified' && (
                             <View style={{ flex: 1 }}>
-                                <View style={styles.tabHeader}>
+                                <View style={[styles.tabHeader, { flexDirection: 'column', alignItems: 'stretch', gap: 10 }]}>
                                     <Text style={styles.tabTitle}>Verified Research Q&A</Text>
-                                    <TouchableOpacity onPress={() => setIsAddQueryVisible(!isAddQueryVisible)} style={styles.addBtn}>
+                                    <TouchableOpacity 
+                                        onPress={() => { setIsAddQueryVisible(!isAddQueryVisible); setEditingQueryId(null); setNewQuery({ question: '', answer: '', category: 'general', trendScore: 50 }); }} 
+                                        style={[styles.addBtn, { width: '100%', height: 50, justifyContent: 'center', borderRadius: 12 }]}
+                                    >
                                         <Plus size={20} color="#FFF" />
-                                        <Text style={styles.addBtnText}>Add New</Text>
+                                        <Text style={[styles.addBtnText, { fontSize: 14 }]}>Add New Verified Research Entry</Text>
                                     </TouchableOpacity>
                                 </View>
 
-                                {isAddQueryVisible && (
-                                    <View style={styles.addForm}>
-                                        <TextInput
-                                            style={styles.input}
-                                            placeholder="Question"
-                                            value={newQuery.question}
-                                            onChangeText={(t) => setNewQuery({ ...newQuery, question: t })}
-                                        />
-                                        <TextInput
-                                            style={[styles.input, styles.textArea]}
-                                            placeholder="Answer"
-                                            multiline
-                                            value={newQuery.answer}
-                                            onChangeText={(t) => setNewQuery({ ...newQuery, answer: t })}
-                                        />
-                                        <Text style={{ fontSize: 10, fontWeight: 'bold', color: colors.textSecondary, marginBottom: 4, marginTop: 10 }}>Trend Priority (0-100)</Text>
-                                        <TextInput
-                                            style={styles.input}
-                                            placeholder="Trend Score"
-                                            keyboardType="numeric"
-                                            value={newQuery.trendScore?.toString() || "0"}
-                                            onChangeText={(t) => setNewQuery({ ...newQuery, trendScore: parseInt(t) || 0 })}
-                                        />
-                                        <View style={styles.formActions}>
-                                            <TouchableOpacity onPress={() => { setIsAddQueryVisible(false); setNewQuery({ question: '', answer: '', category: 'general', trendScore: 50 }); }} style={styles.cancelBtn}>
-                                                <Text style={{ color: '#64748B' }}>Cancel</Text>
-                                            </TouchableOpacity>
-                                            <TouchableOpacity onPress={handleCreateQuery} style={styles.saveBtn}>
-                                                <Text style={styles.saveBtnText}>Save</Text>
-                                            </TouchableOpacity>
+                                <Modal
+                                    visible={isAddQueryVisible}
+                                    transparent={true}
+                                    animationType="fade"
+                                    onRequestClose={() => setIsAddQueryVisible(false)}
+                                >
+                                    <View style={styles.centeredModalOverlay}>
+                                        <TouchableWithoutFeedback onPress={() => setIsAddQueryVisible(false)}>
+                                            <View style={styles.modalBackdrop} />
+                                        </TouchableWithoutFeedback>
+                                        <View style={[styles.modalFormContainer, { backgroundColor: colors.surface }]}>
+                                            <View style={styles.modalFormHeader}>
+                                                <Text style={[styles.modalFormTitle, { color: colors.text }]}>{editingQueryId ? 'Update Query' : 'Add Trending Query'}</Text>
+                                                <TouchableOpacity onPress={() => setIsAddQueryVisible(false)} style={styles.modalCloseBtn}>
+                                                    <X size={20} color={colors.textSecondary} />
+                                                </TouchableOpacity>
+                                            </View>
+
+                                            <ScrollView showsVerticalScrollIndicator={false}>
+                                                <View style={styles.formGroup}>
+                                                    <Text style={[styles.formLabel, { color: colors.textSecondary }]}>Question</Text>
+                                                    <TextInput
+                                                        style={[styles.input, { backgroundColor: colors.inputBg, color: colors.text, borderColor: colors.border }]}
+                                                        placeholder="e.g., How to improve rice yield?"
+                                                        placeholderTextColor={colors.textSecondary}
+                                                        value={newQuery.question}
+                                                        onChangeText={(t) => setNewQuery({ ...newQuery, question: t })}
+                                                    />
+                                                </View>
+
+                                                <View style={styles.formGroup}>
+                                                    <Text style={[styles.formLabel, { color: colors.textSecondary }]}>Verified Answer</Text>
+                                                    <TextInput
+                                                        style={[styles.input, styles.textArea, { backgroundColor: colors.inputBg, color: colors.text, borderColor: colors.border }]}
+                                                        placeholder="Provide the scientific answer..."
+                                                        placeholderTextColor={colors.textSecondary}
+                                                        multiline
+                                                        value={newQuery.answer}
+                                                        onChangeText={(t) => setNewQuery({ ...newQuery, answer: t })}
+                                                    />
+                                                </View>
+
+                                                <View style={styles.formGroup}>
+                                                    <Text style={[styles.formLabel, { color: colors.textSecondary }]}>Trend Score (0-100)</Text>
+                                                    <TextInput
+                                                        style={[styles.input, { backgroundColor: colors.inputBg, color: colors.text, borderColor: colors.border }]}
+                                                        keyboardType="numeric"
+                                                        value={newQuery.trendScore?.toString() || "0"}
+                                                        onChangeText={(t) => setNewQuery({ ...newQuery, trendScore: parseInt(t, 10) || 0 })}
+                                                    />
+                                                </View>
+                                            </ScrollView>
+
+                                            <View style={styles.modalFormFooter}>
+                                                <TouchableOpacity onPress={() => setIsAddQueryVisible(false)} style={[styles.modalActionBtn, { backgroundColor: colors.inputBg }]}>
+                                                    <Text style={{ color: colors.textSecondary, fontWeight: 'bold' }}>Cancel</Text>
+                                                </TouchableOpacity>
+                                                <TouchableOpacity onPress={handleCreateQuery} style={[styles.modalActionBtn, { backgroundColor: colors.primary }]}>
+                                                    <Text style={{ color: '#FFF', fontWeight: 'bold' }}>{editingQueryId ? 'Update' : 'Publish'}</Text>
+                                                </TouchableOpacity>
+                                            </View>
                                         </View>
                                     </View>
-                                )}
+                                </Modal>
 
                                 <FlatList
                                     data={verifiedQueries}
                                     renderItem={renderVerifiedQueryItem}
                                     keyExtractor={item => item._id}
                                     contentContainerStyle={styles.listContent}
-                                    refreshing={loading}
-                                    onRefresh={fetchVerifiedQueries}
+                                    refreshControl={
+                                        <RefreshControl 
+                                            refreshing={loading} 
+                                            onRefresh={fetchVerifiedQueries} 
+                                            colors={[colors.primary]} 
+                                            tintColor={colors.primary}
+                                            progressBackgroundColor={isDark ? colors.surface : '#FFF'}
+                                        />
+                                    }
                                     ListEmptyComponent={<Text style={{ textAlign: 'center', marginTop: 20, color: '#94A3B8' }}>No verified queries found.</Text>}
+                                />
+                            </View>
+                        )}
+
+                        {activeTab === 'reports' && (
+                            <View style={{ flex: 1 }}>
+                                <View style={styles.tabHeader}>
+                                    <Text style={styles.tabTitle}>Performance Pulse</Text>
+                                    <View style={{ flex: 1 }} />
+                                    <View style={[tw`flex-row items-center gap-1.5 bg-emerald-500/10 px-3 py-1.5 rounded-full`]}>
+                                        <TrendingUp size={12} color="#10B981" />
+                                        <Text style={[tw`text-[10px] font-black uppercase`, { color: '#10B981' }]}>System Feed</Text>
+                                    </View>
+                                </View>
+                                <FlatList
+                                    data={activities}
+                                    renderItem={renderReportItem}
+                                    keyExtractor={(item, index) => index.toString()}
+                                    contentContainerStyle={styles.listContent}
+                                    refreshControl={
+                                        <RefreshControl 
+                                            refreshing={loading} 
+                                            onRefresh={fetchActivities} 
+                                            colors={[colors.primary]} 
+                                            tintColor={colors.primary}
+                                            progressBackgroundColor={isDark ? colors.surface : '#FFF'}
+                                        />
+                                    }
+                                    ListEmptyComponent={
+                                        <View style={{ padding: 40, alignItems: 'center' }}>
+                                            <FileText size={60} color={colors.textSecondary} opacity={0.2} />
+                                            <Text style={{ color: colors.textSecondary, fontWeight: 'bold', marginTop: 10 }}>No activities recorded yet</Text>
+                                        </View>
+                                    }
+                                />
+                            </View>
+                        )}
+
+                        {activeTab === 'faq' && (
+                            <View style={{ flex: 1 }}>
+                                <View style={styles.tabHeader}>
+                                    <View>
+                                        <Text style={styles.tabTitle}>App Support FAQ</Text>
+                                        <Text style={{ fontSize: 10, color: colors.textSecondary }}>Manage cloud-synced help entries</Text>
+                                    </View>
+                                    <TouchableOpacity style={styles.addBtn} onPress={() => { setNewFaqItem({ question: '', answer: '', icon: 'HelpCircle', color: '#10B981' }); setEditingFaqIdx(null); setIsAddFaqVisible(true); }}>
+                                        <Plus size={16} color="#FFF" />
+                                        <Text style={styles.addBtnText}>Add Entry</Text>
+                                    </TouchableOpacity>
+                                </View>
+
+                                <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 20, marginBottom: 10 }}>
+                                    {['en', 'hi'].map(lang => (
+                                        <TouchableOpacity 
+                                            key={lang} 
+                                            onPress={() => setSelectedFaqLang(lang)}
+                                            style={[styles.roleSelectBtn, selectedFaqLang === lang && styles.roleSelectBtnActive, { flex: 1 }]}
+                                        >
+                                            <Text style={[styles.roleSelectText, selectedFaqLang === lang && styles.roleSelectTextActive, { textAlign: 'center' }]}>
+                                                {lang === 'en' ? 'English' : 'Hindi'}
+                                            </Text>
+                                        </TouchableOpacity>
+                                    ))}
+                                </View>
+
+                                <FlatList
+                                    data={faqItems}
+                                    renderItem={renderFaqItem}
+                                    keyExtractor={(_, index) => index.toString()}
+                                    contentContainerStyle={styles.listContent}
+                                    refreshControl={
+                                        <RefreshControl 
+                                            refreshing={loading} 
+                                            onRefresh={() => fetchFaq(selectedFaqLang)} 
+                                            colors={[colors.primary]} 
+                                            tintColor={colors.primary}
+                                            progressBackgroundColor={isDark ? colors.surface : '#FFF'}
+                                        />
+                                    }
+                                    ListHeaderComponent={
+                                        (faqItems.length > 0) && (
+                                            <TouchableOpacity 
+                                                style={[styles.saveBtn, { marginBottom: 15, borderRadius: 12, height: 45, marginHorizontal: 16 }]} 
+                                                onPress={handleSyncFaq}
+                                            >
+                                                <UploadCloud size={18} color="#FFF" />
+                                                <Text style={styles.saveBtnText}>{editingFaqLegal ? 'Sync FAQ to Cloud' : 'Initialize & Sync to Cloud'}</Text>
+                                            </TouchableOpacity>
+                                        )
+                                    }
+                                    ListEmptyComponent={
+                                        <View style={{ padding: 40, alignItems: 'center' }}>
+                                            <HelpCircle size={60} color={colors.textSecondary} opacity={0.2} />
+                                            <Text style={{ color: colors.textSecondary, fontWeight: 'bold', marginTop: 10 }}>No entries found for {selectedFaqLang.toUpperCase()}</Text>
+                                            <Text style={{ color: colors.textSecondary, fontSize: 12, textAlign: 'center', marginBottom: 20 }}>This cloud document hasn't been created yet.</Text>
+                                            
+                                            <TouchableOpacity 
+                                                style={[tw`bg-emerald-600 px-6 py-3 rounded-xl flex-row items-center gap-2`]}
+                                                onPress={() => {
+                                                    setNewFaqItem({ question: '', answer: '', icon: 'HelpCircle', color: '#10B981' });
+                                                    setEditingFaqIdx(null);
+                                                    setIsAddFaqVisible(true);
+                                                }}
+                                            >
+                                                <Plus size={18} color="#FFF" />
+                                                <Text style={tw`text-white font-black text-xs uppercase`}>Create First {selectedFaqLang === 'hi' ? 'Hindi' : 'English'} Entry</Text>
+                                            </TouchableOpacity>
+                                        </View>
+                                    }
                                 />
                             </View>
                         )}
@@ -985,53 +1385,97 @@ const AdminDashboardScreen = ({ navigation, route }) => {
 
                         {activeTab === 'cures' && (
                             <View style={{ flex: 1 }}>
-                                <View style={styles.tabHeader}>
+                                <View style={[styles.tabHeader, { flexDirection: 'column', alignItems: 'stretch', gap: 10 }]}>
                                     <Text style={styles.tabTitle}>Disease Knowledge</Text>
-                                    <TouchableOpacity onPress={() => setIsAddCureVisible(!isAddCureVisible)} style={styles.addBtn}>
+                                    <TouchableOpacity 
+                                        onPress={() => setIsAddCureVisible(!isAddCureVisible)} 
+                                        style={[styles.addBtn, { width: '100%', height: 50, justifyContent: 'center', borderRadius: 12 }]}
+                                    >
                                         <Plus size={20} color="#FFF" />
-                                        <Text style={styles.addBtnText}>New Remedy</Text>
+                                        <Text style={[styles.addBtnText, { fontSize: 14 }]}>Add New Disease Remedy</Text>
                                     </TouchableOpacity>
                                 </View>
 
-                                {isAddCureVisible && (
-                                    <View style={styles.addForm}>
-                                        <TextInput
-                                            style={styles.input}
-                                            placeholder="Internal Disease Name (e.g. Rice___Brown_Spot)"
-                                            value={newCure.diseaseName}
-                                            onChangeText={(t) => setNewCure({ ...newCure, diseaseName: t })}
-                                        />
-                                        <TextInput
-                                            style={styles.input}
-                                            placeholder="Display Name (e.g. Rice Brown Spot)"
-                                            value={newCure.displayName}
-                                            onChangeText={(t) => setNewCure({ ...newCure, displayName: t })}
-                                        />
-                                        <TextInput
-                                            style={[styles.input, styles.textArea]}
-                                            placeholder="Treatment/Solution Advice"
-                                            multiline
-                                            value={newCure.treatment}
-                                            onChangeText={(t) => setNewCure({ ...newCure, treatment: t })}
-                                        />
-                                        <View style={styles.formActions}>
-                                            <TouchableOpacity onPress={() => { setIsAddCureVisible(false); setEditingCureId(null); setNewCure({ diseaseName: '', displayName: '', treatment: '', cropType: 'Rice' }); }} style={styles.cancelBtn}>
-                                                <Text style={{ color: '#64748B' }}>Cancel</Text>
-                                            </TouchableOpacity>
-                                            <TouchableOpacity onPress={handleSaveCure} style={styles.saveBtn}>
-                                                <Text style={styles.saveBtnText}>{editingCureId ? 'Update' : 'Save'}</Text>
-                                            </TouchableOpacity>
+                                <Modal
+                                    visible={isAddCureVisible}
+                                    transparent={true}
+                                    animationType="fade"
+                                    onRequestClose={() => setIsAddCureVisible(false)}
+                                >
+                                    <View style={styles.centeredModalOverlay}>
+                                        <TouchableWithoutFeedback onPress={() => setIsAddCureVisible(false)}>
+                                            <View style={styles.modalBackdrop} />
+                                        </TouchableWithoutFeedback>
+                                        <View style={[styles.modalFormContainer, { backgroundColor: colors.surface }]}>
+                                            <View style={styles.modalFormHeader}>
+                                                <Text style={[styles.modalFormTitle, { color: colors.text }]}>{editingCureId ? 'Update Cure' : 'Add Disease Cure'}</Text>
+                                                <TouchableOpacity onPress={() => setIsAddCureVisible(false)} style={styles.modalCloseBtn}>
+                                                    <X size={20} color={colors.textSecondary} />
+                                                </TouchableOpacity>
+                                            </View>
+
+                                            <ScrollView showsVerticalScrollIndicator={false}>
+                                                <View style={styles.formGroup}>
+                                                    <Text style={[styles.formLabel, { color: colors.textSecondary }]}>Disease Internal Name</Text>
+                                                    <TextInput
+                                                        style={[styles.input, { backgroundColor: colors.inputBg, color: colors.text, borderColor: colors.border }]}
+                                                        placeholder="e.g. rice_blast"
+                                                        placeholderTextColor={colors.textSecondary}
+                                                        value={newCure.diseaseName}
+                                                        onChangeText={(t) => setNewCure({ ...newCure, diseaseName: t })}
+                                                    />
+                                                </View>
+
+                                                <View style={styles.formGroup}>
+                                                    <Text style={[styles.formLabel, { color: colors.textSecondary }]}>Display Name</Text>
+                                                    <TextInput
+                                                        style={[styles.input, { backgroundColor: colors.inputBg, color: colors.text, borderColor: colors.border }]}
+                                                        placeholder="e.g. Rice Blast"
+                                                        placeholderTextColor={colors.textSecondary}
+                                                        value={newCure.displayName}
+                                                        onChangeText={(t) => setNewCure({ ...newCure, displayName: t })}
+                                                    />
+                                                </View>
+
+                                                <View style={styles.formGroup}>
+                                                    <Text style={[styles.formLabel, { color: colors.textSecondary }]}>Treatment Advice</Text>
+                                                    <TextInput
+                                                        style={[styles.input, styles.textArea, { backgroundColor: colors.inputBg, color: colors.text, borderColor: colors.border }]}
+                                                        placeholder="Detailed treatment steps..."
+                                                        placeholderTextColor={colors.textSecondary}
+                                                        multiline
+                                                        value={newCure.treatment}
+                                                        onChangeText={(t) => setNewCure({ ...newCure, treatment: t })}
+                                                    />
+                                                </View>
+                                            </ScrollView>
+
+                                            <View style={styles.modalFormFooter}>
+                                                <TouchableOpacity onPress={() => setIsAddCureVisible(false)} style={[styles.modalActionBtn, { backgroundColor: colors.inputBg }]}>
+                                                    <Text style={{ color: colors.textSecondary, fontWeight: 'bold' }}>Cancel</Text>
+                                                </TouchableOpacity>
+                                                <TouchableOpacity onPress={handleSaveCure} style={[styles.modalActionBtn, { backgroundColor: colors.primary }]}>
+                                                    <Text style={{ color: '#FFF', fontWeight: 'bold' }}>{editingCureId ? 'Update' : 'Save'}</Text>
+                                                </TouchableOpacity>
+                                            </View>
                                         </View>
                                     </View>
-                                )}
+                                </Modal>
 
                                 <FlatList
                                     data={diseaseCures}
                                     renderItem={renderDiseaseCureItem}
                                     keyExtractor={item => item._id || item.diseaseName}
                                     contentContainerStyle={styles.listContent}
-                                    refreshing={loading}
-                                    onRefresh={fetchDiseaseCures}
+                                    refreshControl={
+                                        <RefreshControl 
+                                            refreshing={loading} 
+                                            onRefresh={fetchDiseaseCures} 
+                                            colors={[colors.primary]} 
+                                            tintColor={colors.primary}
+                                            progressBackgroundColor={isDark ? colors.surface : '#FFF'}
+                                        />
+                                    }
                                     ListEmptyComponent={<Text style={{ textAlign: 'center', marginTop: 20, color: '#94A3B8' }}>No disease records found.</Text>}
                                 />
                             </View>
@@ -1045,36 +1489,197 @@ const AdminDashboardScreen = ({ navigation, route }) => {
                                     <Text style={[tw`text-[10px] font-black uppercase tracking-tighter`, { color: colors.textSecondary }]}>JSON CRUD Hub</Text>
                                 </View>
 
-                                {editingLegal && (
-                                    <View style={styles.addForm}>
-                                        <Text style={[tw`text-xs font-black mb-2`, { color: colors.primary }]}>Editing: {editingLegal.title}</Text>
-                                        <TextInput
-                                            style={[styles.input, styles.textArea, { minHeight: 180, fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace', fontSize: 12 }]}
-                                            placeholder="Policy Content (JSON)"
-                                            multiline
-                                            value={legalJsonInput}
-                                            onChangeText={setLegalJsonInput}
-                                        />
-                                        <View style={styles.formActions}>
-                                            <TouchableOpacity onPress={() => setEditingLegal(null)} style={styles.cancelBtn}>
-                                                <Text style={{ color: '#64748B' }}>Cancel</Text>
-                                            </TouchableOpacity>
-                                            <TouchableOpacity onPress={handleSaveLegalContent} style={styles.saveBtn}>
-                                                <Text style={styles.saveBtnText}>Update v{(parseFloat(editingLegal.version) + 0.1).toFixed(1)}</Text>
-                                            </TouchableOpacity>
-                                        </View>
-                                    </View>
-                                )}
+                                {editingLegal ? (
+                                    <ScrollView style={{ flex: 1 }} contentContainerStyle={tw`p-4`} showsVerticalScrollIndicator={false}>
+                                        <View style={[styles.card, { backgroundColor: colors.surface, marginBottom: 20 }]}>
+                                            <View style={[tw`flex-row justify-between items-center mb-4 pb-2 border-b`, { borderBottomColor: colors.border }]}>
+                                                <View>
+                                                    <Text style={[tw`text-lg font-black`, { color: colors.text }]}>{editingLegal.title}</Text>
+                                                    <Text style={[tw`text-[10px] font-bold uppercase`, { color: colors.primary }]}>{editingLegal.type}</Text>
+                                                </View>
+                                                <TouchableOpacity 
+                                                    onPress={() => setIsJsonMode(!isJsonMode)} 
+                                                    style={[tw`px-3 py-1.5 rounded-lg border`, { backgroundColor: isJsonMode ? '#10B981' : 'transparent', borderColor: isJsonMode ? '#10B981' : colors.border }]}
+                                                >
+                                                    <Text style={[tw`text-[10px] font-black`, { color: isJsonMode ? '#FFF' : colors.textSecondary }]}>{isJsonMode ? 'USE VISUAL' : 'USE JSON'}</Text>
+                                                </TouchableOpacity>
+                                            </View>
 
-                                <FlatList
-                                    data={legalContents}
-                                    renderItem={renderLegalItem}
-                                    keyExtractor={item => item.type}
-                                    contentContainerStyle={styles.listContent}
-                                    refreshing={loading}
-                                    onRefresh={fetchLegalContents}
-                                    ListEmptyComponent={<Text style={{ textAlign: 'center', marginTop: 20, color: '#94A3B8' }}>No policies detected.</Text>}
-                                />
+                                            {isJsonMode ? (
+                                                <TextInput
+                                                    style={[styles.input, styles.textArea, { minHeight: 200, fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace', fontSize: 12 }]}
+                                                    placeholder="Policy Content (JSON)"
+                                                    multiline
+                                                    value={legalJsonInput}
+                                                    onChangeText={setLegalJsonInput}
+                                                />
+                                            ) : (
+                                                <View>
+                                                    {editingLegal.type === 'faq' ? (
+                                                        <View>
+                                                            <View style={[tw`p-4 rounded-2xl border mb-4`, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
+                                                                <Text style={[tw`text-[10px] font-black uppercase mb-2`, { color: colors.textSecondary }]}>{editingFaqIdx !== null ? 'Edit Item' : 'New FAQ'}</Text>
+                                                                <TextInput 
+                                                                    style={[styles.input, { marginBottom: 8 }]} 
+                                                                    placeholder="Question" 
+                                                                    value={newFaqItem.question} 
+                                                                    onChangeText={t => setNewFaqItem({...newFaqItem, question: t})} 
+                                                                />
+                                                                <TextInput 
+                                                                    style={[styles.input, { height: 80, textAlignVertical: 'top' }]} 
+                                                                    placeholder="Answer" 
+                                                                    multiline 
+                                                                    value={newFaqItem.answer} 
+                                                                    onChangeText={t => setNewFaqItem({...newFaqItem, answer: t})} 
+                                                                />
+                                                                <TouchableOpacity 
+                                                                    onPress={() => {
+                                                                        if (!newFaqItem.question || !newFaqItem.answer) return showToast('Fill all fields', 'warning');
+                                                                        if (editingFaqIdx !== null) {
+                                                                            const up = [...faqItems]; up[editingFaqIdx] = newFaqItem; setFaqItems(up); setEditingFaqIdx(null);
+                                                                        } else { setFaqItems([...faqItems, newFaqItem]); }
+                                                                        setNewFaqItem({ question: '', answer: '', icon: 'HelpCircle', color: '#10B981' });
+                                                                    }}
+                                                                    style={[tw`bg-emerald-600 p-3 rounded-xl items-center mt-3`]}
+                                                                >
+                                                                    <Text style={tw`text-white font-black text-xs uppercase`}>{editingFaqIdx !== null ? 'Update' : 'Add Item'}</Text>
+                                                                </TouchableOpacity>
+                                                            </View>
+                                                            <View style={tw`gap-2`}>
+                                                                {faqItems.map((f, i) => (
+                                                                    <View key={i} style={[tw`flex-row items-center p-3 rounded-xl border`, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                                                                        <View style={tw`flex-1`}>
+                                                                            <Text style={[tw`text-xs font-black`, { color: colors.text }]}>{f.question}</Text>
+                                                                            <Text style={[tw`text-[10px]`, { color: colors.textSecondary }]} numberOfLines={1}>{f.answer}</Text>
+                                                                        </View>
+                                                                        <TouchableOpacity onPress={() => {setNewFaqItem(f); setEditingFaqIdx(i);}} style={tw`p-2`}><Edit2 size={14} color={colors.primary} /></TouchableOpacity>
+                                                                        <TouchableOpacity onPress={() => setFaqItems(faqItems.filter((_, idx) => idx !== i))} style={tw`p-2`}><Trash2 size={14} color="#EF4444" /></TouchableOpacity>
+                                                                    </View>
+                                                                ))}
+                                                            </View>
+                                                        </View>
+                                                    ) : (
+                                                        <View>
+                                                            <View style={[tw`flex-row justify-between items-center mb-4`]}>
+                                                                <View>
+                                                                    <Text style={[tw`text-[10px] font-black uppercase mb-1`, { color: colors.textSecondary }]}>Introduction</Text>
+                                                                    <Text style={[tw`text-[10px]`, { color: colors.textSecondary }]}>Global text for this policy</Text>
+                                                                </View>
+                                                                <TouchableOpacity 
+                                                                    style={[tw`flex-row items-center gap-1.5 bg-emerald-500/10 px-3 py-1.5 rounded-full`]}
+                                                                    onPress={() => {
+                                                                        setNewSection({ title: '', body: '', subsections: [], list: [] });
+                                                                        setEditingSectionIdx(null);
+                                                                        setIsAddSectionVisible(true);
+                                                                    }}
+                                                                >
+                                                                    <Plus size={12} color="#10B981" />
+                                                                    <Text style={[tw`text-[10px] font-black uppercase`, { color: '#10B981' }]}>Add Section</Text>
+                                                                </TouchableOpacity>
+                                                            </View>
+
+                                                            <TextInput 
+                                                                style={[styles.input, { height: 60, textAlignVertical: 'top', marginBottom: 12 }]} 
+                                                                placeholder="Intro text..." 
+                                                                multiline 
+                                                                value={legalIntroduction} 
+                                                                onChangeText={setLegalIntroduction} 
+                                                            />
+
+                                                            <Modal visible={isAddSectionVisible} transparent animationType="slide">
+                                                                <TouchableWithoutFeedback onPress={() => setIsAddSectionVisible(false)}>
+                                                                    <View style={styles.modalOverlay}>
+                                                                        <TouchableWithoutFeedback>
+                                                                            <View style={[styles.sideMenu, { width: '100%', height: 'auto', borderTopLeftRadius: 30, borderTopRightRadius: 30, bottom: 0, position: 'absolute' }]}>
+                                                                                <View style={styles.sideMenuHeader}>
+                                                                                    <Text style={styles.sideMenuTitle}>{editingSectionIdx !== null ? 'Edit Section' : 'Add Section'}</Text>
+                                                                                    <TouchableOpacity style={styles.closeButton} onPress={() => setIsAddSectionVisible(false)}>
+                                                                                        <X size={20} color={colors.text} />
+                                                                                    </TouchableOpacity>
+                                                                                </View>
+
+                                                                                <ScrollView style={{ maxHeight: 500 }} showsVerticalScrollIndicator={false}>
+                                                                                    <Text style={styles.editLabel}>Section Title</Text>
+                                                                                    <TextInput 
+                                                                                        style={[styles.input, { marginBottom: 16 }]} 
+                                                                                        placeholder="Enter title (e.g. Data We Collect)" 
+                                                                                        value={newSection.title} 
+                                                                                        onChangeText={t => setNewSection({...newSection, title: t})} 
+                                                                                    />
+                                                                                    <Text style={styles.editLabel}>Section Content</Text>
+                                                                                    <TextInput 
+                                                                                        style={[styles.input, { height: 150, textAlignVertical: 'top', marginBottom: 20 }]} 
+                                                                                        placeholder="Enter detailed content..." 
+                                                                                        multiline 
+                                                                                        value={newSection.body} 
+                                                                                        onChangeText={t => setNewSection({...newSection, body: t})} 
+                                                                                    />
+                                                                                    
+                                                                                    <TouchableOpacity 
+                                                                                        onPress={() => {
+                                                                                            if (!newSection.title) return showToast('Title required', 'warning');
+                                                                                            if (editingSectionIdx !== null) {
+                                                                                                const up = [...legalSections]; up[editingSectionIdx] = newSection; setLegalSections(up); setEditingSectionIdx(null);
+                                                                                            } else { setLegalSections([...legalSections, newSection]); }
+                                                                                            setNewSection({ title: '', body: '', subsections: [], list: [] });
+                                                                                            setIsAddSectionVisible(false);
+                                                                                        }}
+                                                                                        style={[tw`bg-emerald-600 p-4 rounded-2xl items-center mb-4`]}
+                                                                                    >
+                                                                                        <Text style={tw`text-white font-black text-xs uppercase tracking-widest`}>{editingSectionIdx !== null ? 'Update Section' : 'Publish Section'}</Text>
+                                                                                    </TouchableOpacity>
+                                                                                </ScrollView>
+                                                                            </View>
+                                                                        </TouchableWithoutFeedback>
+                                                                    </View>
+                                                                </TouchableWithoutFeedback>
+                                                            </Modal>
+
+                                                            <View style={tw`gap-2`}>
+                                                                {legalSections.map((s, i) => (
+                                                                    <View key={i} style={[tw`flex-row items-center p-3 rounded-xl border`, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                                                                        <View style={tw`flex-1`}>
+                                                                            <Text style={[tw`text-xs font-black`, { color: colors.text }]}>{s.title}</Text>
+                                                                            <Text style={[tw`text-[10px]`, { color: colors.textSecondary }]} numberOfLines={1}>{s.body}</Text>
+                                                                        </View>
+                                                                        <TouchableOpacity onPress={() => {setNewSection(s); setEditingSectionIdx(i); setIsAddSectionVisible(true);}} style={tw`p-2`}><Edit2 size={14} color={colors.primary} /></TouchableOpacity>
+                                                                        <TouchableOpacity onPress={() => setLegalSections(legalSections.filter((_, idx) => idx !== i))} style={tw`p-2`}><Trash2 size={14} color="#EF4444" /></TouchableOpacity>
+                                                                    </View>
+                                                                ))}
+                                                            </View>
+                                                        </View>
+                                                    )}
+                                                </View>
+                                            )}
+
+                                            <View style={tw`flex-row gap-2 mt-4`}>
+                                                <TouchableOpacity 
+                                                    onPress={() => setEditingLegal(null)} 
+                                                    style={[tw`flex-1 bg-slate-100 p-2.5 rounded-xl items-center justify-center`]}
+                                                >
+                                                    <Text style={[tw`text-slate-600 font-black uppercase tracking-tighter`, { fontSize: 10 }]}>Discard</Text>
+                                                </TouchableOpacity>
+                                                <TouchableOpacity 
+                                                    onPress={handleSaveLegalContent} 
+                                                    style={[tw`flex-1 bg-emerald-600 p-2.5 rounded-xl items-center justify-center`]}
+                                                >
+                                                    <Text style={[tw`text-white font-black uppercase tracking-tighter`, { fontSize: 10 }]}>Sync Cloud Portal</Text>
+                                                </TouchableOpacity>
+                                            </View>
+                                        </View>
+                                        <View style={{ height: 100 }} />
+                                    </ScrollView>
+                                ) : (
+                                    <FlatList
+                                        data={legalContents}
+                                        renderItem={renderLegalItem}
+                                        keyExtractor={item => item.type}
+                                        contentContainerStyle={styles.listContent}
+                                        refreshing={loading}
+                                        onRefresh={fetchLegalContents}
+                                        ListEmptyComponent={<Text style={{ textAlign: 'center', marginTop: 20, color: '#94A3B8' }}>No policies detected.</Text>}
+                                    />
+                                )}
                             </View>
                         )}
 
@@ -1146,25 +1751,25 @@ const AdminDashboardScreen = ({ navigation, route }) => {
 
                                 {/* AI Model Performance */}
                                 <Text style={[styles.sectionTitle, { marginTop: 20, color: colors.text }]}>AI Model Performance</Text>
-                                <View style={[styles.card, { backgroundColor: isDark ? colors.surface : '#1E293B', borderLeftWidth: 4, borderLeftColor: '#10B981', borderColor: colors.border }]}>
+                                <View style={[styles.card, { backgroundColor: colors.surface, borderLeftWidth: 4, borderLeftColor: '#10B981', borderColor: colors.border }]}>
                                     <View style={styles.cardRow}>
                                         <Activity size={24} color="#10B981" />
                                         <View style={{ flex: 1 }}>
-                                            <Text style={[styles.cardTitle, { color: isDark ? colors.text : '#FFF' }]}>Core Engine Metrics</Text>
-                                            <Text style={[styles.cardSubtitle, { color: isDark ? colors.textSecondary : '#94A3B8' }]}>Real-time accuracy & latency telemetry</Text>
+                                            <Text style={[styles.cardTitle, { color: colors.text }]}>Core Engine Metrics</Text>
+                                            <Text style={[styles.cardSubtitle, { color: colors.textSecondary }]}>Real-time accuracy & latency telemetry</Text>
                                         </View>
                                     </View>
 
                                     <View style={styles.metricsGrid}>
-                                        <View style={[styles.metricItem, { backgroundColor: isDark ? colors.inputBg : 'rgba(255,255,255,0.05)' }]}>
+                                        <View style={[styles.metricItem, { backgroundColor: colors.inputBg }]}>
                                             <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>Accuracy</Text>
                                             <Text style={[styles.metricValue, { color: '#10B981' }]}>94.2%</Text>
                                         </View>
-                                        <View style={[styles.metricItem, { backgroundColor: isDark ? colors.inputBg : 'rgba(255,255,255,0.05)' }]}>
+                                        <View style={[styles.metricItem, { backgroundColor: colors.inputBg }]}>
                                             <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>Latency</Text>
-                                            <Text style={[styles.metricValue, { color: '#3B82F6' }]}>85ms</Text>
+                                            <Text style={[styles.metricValue, { color: '#10B981' }]}>85ms</Text>
                                         </View>
-                                        <View style={[styles.metricItem, { backgroundColor: isDark ? colors.inputBg : 'rgba(255,255,255,0.05)' }]}>
+                                        <View style={[styles.metricItem, { backgroundColor: colors.inputBg }]}>
                                             <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>Uptime</Text>
                                             <Text style={[styles.metricValue, { color: '#8B5CF6' }]}>99.9%</Text>
                                         </View>
@@ -1257,45 +1862,143 @@ const AdminDashboardScreen = ({ navigation, route }) => {
                 )}
             </View>
 
-            <View style={[styles.bottomNav, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
-                <TouchableOpacity style={styles.navItem} onPress={() => setActiveTab('stats')}>
-                    <Activity size={24} color={activeTab === 'stats' ? '#10B981' : '#94A3B8'} />
-                    <Text style={[styles.navText, activeTab === 'stats' && styles.navTextActive]}>Home</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.navItem} onPress={() => setActiveTab('alerts')}>
-                    <Bell size={24} color={activeTab === 'alerts' ? '#10B981' : '#94A3B8'} />
-                    <Text style={[styles.navText, activeTab === 'alerts' && styles.navTextActive]}>Alerts</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.navItem} onPress={() => setActiveTab('users')}>
-                    <Users size={24} color={activeTab === 'users' ? '#10B981' : '#94A3B8'} />
-                    <Text style={[styles.navText, activeTab === 'users' && styles.navTextActive]}>Users</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.navItem} onPress={() => setActiveTab('verified')}>
-                    <Database size={24} color={activeTab === 'verified' ? '#10B981' : '#94A3B8'} />
-                    <Text style={[styles.navText, activeTab === 'verified' && styles.navTextActive]}>Q&A</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.navItem} onPress={() => setActiveTab('reports')}>
-                    <FileText size={24} color={activeTab === 'reports' ? '#10B981' : '#94A3B8'} />
-                    <Text style={[styles.navText, activeTab === 'reports' && styles.navTextActive]}>Reports</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.navItem} onPress={() => setActiveTab('cures')}>
-                    <Bug size={24} color={activeTab === 'cures' ? '#10B981' : '#94A3B8'} />
-                    <Text style={[styles.navText, activeTab === 'cures' && styles.navTextActive]}>Diseases</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.navItem} onPress={() => setActiveTab('system')}>
-                    <Settings size={24} color={activeTab === 'system' ? '#10B981' : '#94A3B8'} />
-                    <Text style={[styles.navText, activeTab === 'system' && styles.navTextActive]}>System</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.navItem} onPress={() => navigation.navigate('Profile')}>
-                    <View style={styles.bottomNavProfile}>
-                        {user && user.photo && user.photo !== 'no-photo.jpg' ? (
-                            <Image source={{ uri: user.photo }} style={{ width: 24, height: 24, borderRadius: 12 }} />
-                        ) : (
-                            <User size={24} color={'#94A3B8'} />
-                        )}
+            {/* Add/Edit FAQ Modal */}
+            <Modal visible={isAddFaqVisible} transparent animationType="slide">
+                <TouchableWithoutFeedback onPress={() => setIsAddFaqVisible(false)}>
+                    <View style={styles.modalOverlay}>
+                        <TouchableWithoutFeedback>
+                            <View style={[styles.sideMenu, { width: '100%', height: 'auto', borderTopLeftRadius: 30, borderTopRightRadius: 30, bottom: 0, position: 'absolute' }]}>
+                                <View style={styles.sideMenuHeader}>
+                                    <Text style={styles.sideMenuTitle}>{editingFaqIdx !== null ? 'Edit FAQ' : 'Add FAQ'}</Text>
+                                    <TouchableOpacity style={styles.closeButton} onPress={() => setIsAddFaqVisible(false)}>
+                                        <X size={20} color={colors.text} />
+                                    </TouchableOpacity>
+                                </View>
+                                
+                                <ScrollView style={{ maxHeight: 500 }} showsVerticalScrollIndicator={false}>
+                                    <Text style={styles.editLabel}>Question</Text>
+                                    <TextInput
+                                        style={[styles.input, { backgroundColor: colors.inputBg, color: colors.text, borderColor: colors.border }]}
+                                        value={newFaqItem.question}
+                                        onChangeText={(text) => setNewFaqItem({ ...newFaqItem, question: text })}
+                                        placeholder="Enter question"
+                                        placeholderTextColor={colors.textSecondary}
+                                    />
+                                    
+                                    <Text style={[styles.editLabel, { marginTop: 15 }]}>Answer</Text>
+                                    <TextInput
+                                        style={[styles.input, styles.textArea, { backgroundColor: colors.inputBg, color: colors.text, borderColor: colors.border }]}
+                                        value={newFaqItem.answer}
+                                        onChangeText={(text) => setNewFaqItem({ ...newFaqItem, answer: text })}
+                                        placeholder="Enter detailed answer"
+                                        placeholderTextColor={colors.textSecondary}
+                                        multiline
+                                    />
+
+                                    <View style={{ flexDirection: 'row', gap: 10, marginTop: 15 }}>
+                                        <View style={{ flex: 1 }}>
+                                            <Text style={styles.editLabel}>Icon Name</Text>
+                                            <TextInput
+                                                style={[styles.input, { backgroundColor: colors.inputBg, color: colors.text, borderColor: colors.border }]}
+                                                value={newFaqItem.icon}
+                                                onChangeText={(text) => setNewFaqItem({ ...newFaqItem, icon: text })}
+                                                placeholder="HelpCircle, Sprout, etc."
+                                                placeholderTextColor={colors.textSecondary}
+                                            />
+                                        </View>
+                                        <View style={{ flex: 1 }}>
+                                            <Text style={styles.editLabel}>Hex Color</Text>
+                                            <TextInput
+                                                style={[styles.input, { backgroundColor: colors.inputBg, color: colors.text, borderColor: colors.border }]}
+                                                value={newFaqItem.color}
+                                                onChangeText={(text) => setNewFaqItem({ ...newFaqItem, color: text })}
+                                                placeholder="#10B981"
+                                                placeholderTextColor={colors.textSecondary}
+                                            />
+                                        </View>
+                                    </View>
+
+                                    <TouchableOpacity 
+                                        style={[styles.saveBtn, { marginTop: 30, height: 50, borderRadius: 15 }]} 
+                                        onPress={() => {
+                                            if (!newFaqItem.question || !newFaqItem.answer) return showToast('Fill all fields', 'warning');
+                                            if (editingFaqIdx !== null) {
+                                                const updated = [...faqItems];
+                                                updated[editingFaqIdx] = newFaqItem;
+                                                setFaqItems(updated);
+                                                showToast('Item updated locally', 'info');
+                                            } else {
+                                                setFaqItems([...faqItems, newFaqItem]);
+                                                showToast('Added to list', 'info');
+                                            }
+                                            setIsAddFaqVisible(false);
+                                        }}
+                                    >
+                                        <Check size={20} color="#FFF" />
+                                        <Text style={styles.saveBtnText}>Confirm Changes</Text>
+                                    </TouchableOpacity>
+                                    <View style={{ height: 40 }} />
+                                </ScrollView>
+                            </View>
+                        </TouchableWithoutFeedback>
                     </View>
-                    <Text style={styles.navText}>Profile</Text>
-                </TouchableOpacity>
+                </TouchableWithoutFeedback>
+            </Modal>
+            {/* Bottom Navigation Bar */}
+            <View style={[tw`border-t`, { backgroundColor: colors.surface, borderTopColor: colors.border, paddingBottom: Platform.OS === 'ios' ? 10 : 2, paddingTop: 6 }]}>
+                <ScrollView 
+                    horizontal 
+                    showsHorizontalScrollIndicator={false} 
+                    contentContainerStyle={tw`px-2 gap-1`}
+                >
+                    {[
+                        { id: 'stats', label: 'Stats', icon: <Activity size={22} /> },
+                        { id: 'alerts', label: 'Alerts', icon: <Bell size={22} /> },
+                        { id: 'faq', label: 'FAQ', icon: <HelpCircle size={22} /> },
+                        { id: 'verified', label: 'Q&A', icon: <Database size={22} /> },
+                        { id: 'requests', label: 'Requests', icon: <UserPlus size={22} /> },
+                        { id: 'legal', label: 'Legal', icon: <Shield size={22} /> },
+                        { 
+                            id: 'profile', 
+                            label: 'Profile', 
+                            icon: user && user.photo && user.photo !== 'no-photo.jpg' ? (
+                                <Image source={{ uri: user.photo }} style={{ width: 22, height: 22, borderRadius: 11 }} />
+                            ) : (
+                                <User size={22} />
+                            )
+                        }
+                    ].map(tab => {
+                        const isActive = activeTab === tab.id;
+                        return (
+                            <TouchableOpacity 
+                                key={tab.id}
+                                onPress={() => {
+                                    if (tab.id === 'profile') {
+                                        navigation.navigate('Profile');
+                                        return;
+                                    }
+                                    setActiveTab(tab.id);
+                                }}
+                                style={[
+                                    tw`items-center justify-center px-2 py-1 min-w-[60px]`,
+                                ]}
+                            >
+                                <View style={tw`mb-1`}>
+                                    {React.cloneElement(tab.icon, { 
+                                        color: isActive ? colors.primary : colors.textSecondary,
+                                        size: 22
+                                    })}
+                                </View>
+                                <Text style={[
+                                    tw`text-[10px] font-bold`, 
+                                    { color: isActive ? colors.primary : colors.textSecondary }
+                                ]}>
+                                    {tab.label}
+                                </Text>
+                            </TouchableOpacity>
+                        );
+                    })}
+                </ScrollView>
             </View>
         </SafeAreaView>
     );
@@ -1482,7 +2185,66 @@ const createStyles = (colors, isDark) => StyleSheet.create({
     bottomNav: { flexDirection: 'row', backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border, paddingVertical: 10 },
     navItem: { flex: 1, alignItems: 'center', justifyContent: 'center' },
     navText: { fontSize: 10, color: '#94A3B8', marginTop: 2, fontWeight: '600' },
-    navTextActive: { color: '#10B981' }
+    navTextActive: { color: '#10B981' },
+
+    // Modal Form Styles
+    centeredModalOverlay: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.6)', justifyContent: 'center', alignItems: 'center' },
+    modalFormContainer: {
+        width: '94%',
+        maxHeight: '85%',
+        borderRadius: 24,
+        padding: 20,
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 10 },
+        shadowOpacity: 0.25,
+        shadowRadius: 20,
+        elevation: 10,
+    },
+    modalFormHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: 20,
+        paddingBottom: 15,
+        borderBottomWidth: 1,
+        borderBottomColor: colors.border
+    },
+    modalFormTitle: {
+        fontSize: 18,
+        fontWeight: '900',
+        textTransform: 'uppercase',
+        letterSpacing: 0.5
+    },
+    modalCloseBtn: {
+        padding: 6,
+        backgroundColor: colors.inputBg,
+        borderRadius: 10
+    },
+    formGroup: {
+        marginBottom: 16
+    },
+    formLabel: {
+        fontSize: 11,
+        fontWeight: 'bold',
+        textTransform: 'uppercase',
+        marginBottom: 6,
+        marginLeft: 4
+    },
+    modalFormFooter: {
+        flexDirection: 'row',
+        gap: 12,
+        marginTop: 20,
+        paddingTop: 15,
+        borderTopWidth: 1,
+        borderTopColor: colors.border
+    },
+    modalActionBtn: {
+        flex: 1,
+        paddingVertical: 14,
+        borderRadius: 12,
+        alignItems: 'center',
+        justifyContent: 'center'
+    }
 });
 
 export default AdminDashboardScreen;

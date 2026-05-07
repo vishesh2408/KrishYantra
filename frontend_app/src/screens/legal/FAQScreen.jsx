@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, LayoutAnimation, Platform, UIManager, Linking, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, ChevronDown, ChevronUp, HelpCircle, MessageCircle, Sprout, Shield, Zap, RefreshCcw } from 'lucide-react-native';
@@ -63,7 +63,7 @@ const FAQScreen = ({ navigation }) => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
-    const fetchContent = async () => {
+    const fetchContent = useCallback(async () => {
         try {
             setLoading(true);
             const res = await axios.get(`${API_URL}/legal/faq?lang=${language}`);
@@ -75,11 +75,11 @@ const FAQScreen = ({ navigation }) => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [language, commonT.error]);
 
     useEffect(() => {
         fetchContent();
-    }, []);
+    }, [fetchContent]);
 
     if (loading) {
         return (

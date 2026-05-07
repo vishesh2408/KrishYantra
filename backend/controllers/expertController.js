@@ -22,12 +22,14 @@ export const getExpertStats = async (req, res) => {
         const recentSoil = await SoilRecord.find({ reviewedBy: expertId }).sort({ reviewedAt: -1 }).limit(1).lean();
         const recentYield = await YieldRecord.find({ reviewedBy: expertId }).sort({ reviewedAt: -1 }).limit(1).lean();
         const recentDisease = await DiseaseRecord.find({ reviewedBy: expertId }).sort({ reviewedAt: -1 }).limit(1).lean();
+        const recentFertilizer = await FertilizerRecord.find({ reviewedBy: expertId }).sort({ reviewedAt: -1 }).limit(1).lean();
 
         const activities = [
-            ...recentSoil.map(s => ({ type: 'Soil Analysis', title: `Validated ${s.cropType || 'Crop'}`, desc: s.agronomistFeedback, date: s.reviewedAt })),
-            ...recentYield.map(y => ({ type: 'Yield Forecast', title: `Forecast Verified`, desc: y.agronomistFeedback, date: y.reviewedAt })),
-            ...recentDisease.map(d => ({ type: 'Crop Health', title: `Disease Diagnosed`, desc: d.agronomistFeedback, date: d.reviewedAt }))
-        ].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 3);
+            ...recentSoil.map(s => ({ type: 'Crop Analysis', title: `Crop Verified`, desc: s.agronomistFeedback, date: s.reviewedAt, details: `N-P-K: ${s.nitrogen}-${s.phosphorus}-${s.potassium} • pH: ${s.ph} • Rainfall: ${s.rainfall}mm • AI Suggests: ${s.cropRecommended}` })),
+            ...recentYield.map(y => ({ type: 'Yield', title: `Yield Verified`, desc: y.agronomistFeedback, date: y.reviewedAt, details: `Crop: ${y.crop} • Season: ${y.season} • AI Suggests: ${y.predictedYield} t/ha` })),
+            ...recentDisease.map(d => ({ type: 'Crop Health', title: `Disease Verified`, desc: d.agronomistFeedback, date: d.reviewedAt, details: `Disease: ${d.diseaseName} • Confidence: ${((d.confidence || 1) * 100).toFixed(1)}%` })),
+            ...recentFertilizer.map(f => ({ type: 'Fertilizer', title: `Fertilizer Verified`, desc: f.agronomistFeedback, date: f.reviewedAt, details: `N-P-K: ${f.nitrogen}-${f.phosphorus}-${f.potassium} • Crop: ${f.cropType} • AI Suggests: ${f.fertilizerRecommended}` }))
+        ].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 4);
 
         res.status(200).json({
             success: true,
@@ -46,24 +48,30 @@ export const getExpertStats = async (req, res) => {
     }
 };
 
-// Get all pending items for Agronomist review
+// Get all items for Agronomist review (including recently validated)
 export const getPendingReviews = async (req, res) => {
     try {
-        const soil = await SoilRecord.find({ validationStatus: 'pending' })
-            .populate('userId', 'name email mobile')
-            .sort({ createdAt: -1 });
+        const query = { validationStatus: { $in: ['pending', 'approved', 'corrected'] } };
 
-        const yieldData = await YieldRecord.find({ validationStatus: 'pending' })
+        const soil = await SoilRecord.find(query)
             .populate('userId', 'name email mobile')
-            .sort({ createdAt: -1 });
+            .sort({ createdAt: -1 })
+            .limit(50);
 
-        const fertilizer = await FertilizerRecord.find({ validationStatus: 'pending' })
+        const yieldData = await YieldRecord.find(query)
             .populate('userId', 'name email mobile')
-            .sort({ createdAt: -1 });
+            .sort({ createdAt: -1 })
+            .limit(50);
 
-        const disease = await DiseaseRecord.find({ validationStatus: 'pending' })
+        const fertilizer = await FertilizerRecord.find(query)
             .populate('userId', 'name email mobile')
-            .sort({ createdAt: -1 });
+            .sort({ createdAt: -1 })
+            .limit(50);
+
+        const disease = await DiseaseRecord.find(query)
+            .populate('userId', 'name email mobile')
+            .sort({ createdAt: -1 })
+            .limit(50);
 
         res.status(200).json({
             success: true,

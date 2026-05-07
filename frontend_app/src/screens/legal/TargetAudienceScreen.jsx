@@ -101,7 +101,7 @@ const TargetAudienceScreen = ({ navigation }) => {
                             <View style={tw`flex-row flex-wrap gap-2 mb-4`}>
                                 {section.roles.map((role, ridx) => (
                                     <View key={ridx} style={[tw`px-4 py-2 rounded-full border`, { borderColor: colors.border, backgroundColor: colors.surface }]}>
-                                        <Text style={[tw[text-[10px] font-black uppercase], { color: colors.textSecondary }]}>{role}</Text>
+                                        <Text style={[tw`text-[10px] font-black uppercase`, { color: colors.textSecondary }]}>{role}</Text>
                                     </View>
                                 ))}
                             </View>

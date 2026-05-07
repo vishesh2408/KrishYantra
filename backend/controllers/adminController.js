@@ -1,6 +1,10 @@
 import User from '../models/User.js';
 import SystemSetting from '../models/SystemSetting.js';
 import DiseaseCure from '../models/DiseaseCure.js';
+import SoilRecord from '../models/SoilRecord.js';
+import YieldRecord from '../models/YieldRecord.js';
+import FertilizerRecord from '../models/FertilizerRecord.js';
+import DiseaseRecord from '../models/DiseaseRecord.js';
 
 // @desc    Get all users
 // @route   GET /api/admin/users
@@ -156,6 +160,29 @@ export const deleteDiseaseCure = async (req, res, next) => {
     try {
         await DiseaseCure.findByIdAndDelete(req.params.id);
         res.status(200).json({ success: true, data: {} });
+    } catch (err) {
+        res.status(500).json({ success: false, error: 'Server Error' });
+    }
+};
+
+// @desc    Get System Activities
+// @route   GET /api/admin/activities
+// @access  Private/Admin
+export const getSystemActivities = async (req, res, next) => {
+    try {
+        const soil = await SoilRecord.find().sort({ reviewedAt: -1 }).limit(10).lean();
+        const yields = await YieldRecord.find().sort({ reviewedAt: -1 }).limit(10).lean();
+        const fert = await FertilizerRecord.find().sort({ reviewedAt: -1 }).limit(10).lean();
+        const disease = await DiseaseRecord.find().sort({ reviewedAt: -1 }).limit(10).lean();
+
+        const activities = [
+            ...soil.filter(s => s.reviewedAt).map(s => ({ type: 'Crop Analysis', title: `Crop Verified`, desc: s.agronomistFeedback, date: s.reviewedAt, details: `N-P-K: ${s.nitrogen}-${s.phosphorus}-${s.potassium} • pH: ${s.ph}` })),
+            ...yields.filter(y => y.reviewedAt).map(y => ({ type: 'Yield', title: `Yield Verified`, desc: y.agronomistFeedback, date: y.reviewedAt, details: `Crop: ${y.crop} • Season: ${y.season}` })),
+            ...fert.filter(f => f.reviewedAt).map(f => ({ type: 'Fertilizer', title: `Fertilizer Verified`, desc: f.agronomistFeedback, date: f.reviewedAt, details: `Crop: ${f.cropType}` })),
+            ...disease.filter(d => d.reviewedAt).map(d => ({ type: 'Crop Health', title: `Disease Verified`, desc: d.agronomistFeedback, date: d.reviewedAt, details: `Disease: ${d.diseaseName}` }))
+        ].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 30);
+
+        res.status(200).json({ success: true, data: activities });
     } catch (err) {
         res.status(500).json({ success: false, error: 'Server Error' });
     }

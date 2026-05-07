@@ -150,12 +150,12 @@ const MarketInsightsScreen = ({ navigation }) => {
             } catch (err) { console.error(err); }
         };
         init();
-    }, []);
+    }, [fetchData, filters]);
 
     useEffect(() => {
         const handler = setTimeout(() => { fetchData(filters); }, 500);
         return () => clearTimeout(handler);
-    }, [filters.market, filters.commodity, filters.state, filters.district]);
+    }, [fetchData, filters]);
 
     // --- Computed ---
 

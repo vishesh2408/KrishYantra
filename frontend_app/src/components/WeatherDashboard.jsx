@@ -65,13 +65,13 @@ const WeatherDashboard = () => {
                             setLocationLoading(false);
                             showToast("Location updated!", 'info');
                         },
-                        (error) => {
-                            console.log(error.code, error.message);
+                        (err) => {
+                            console.log(err.code, err.message);
                             setLocationLoading(false);
                             let msg = "Could not fetch location.";
-                            if (error.code === 3) msg = "Location timed out. Try again.";
-                            if (error.code === 2) msg = "Enable GPS.";
-                            if (error.code === 1) msg = "Location denied.";
+                            if (err.code === 3) msg = "Location timed out. Try again.";
+                            if (err.code === 2) msg = "Enable GPS.";
+                            if (err.code === 1) msg = "Location denied.";
                             showToast(msg, 'error');
                         },
                         { enableHighAccuracy: true, timeout: 60000, maximumAge: 10000, showLocationDialog: true, forceRequestLocation: true }
@@ -121,7 +121,7 @@ const WeatherDashboard = () => {
             handleCurrentLocation();
         }, 3000);
         return () => clearTimeout(timer);
-    }, []);
+    }, [handleCurrentLocation]);
 
     // Fetch weather whenever coords change
     useEffect(() => { fetchWeather(coords.lat, coords.lon); }, [coords, fetchWeather]);

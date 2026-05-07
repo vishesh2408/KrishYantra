@@ -30,9 +30,8 @@ const legalContentSchema = new mongoose.Schema({
 });
 
 // Update the updatedAt timestamp on save
-legalContentSchema.pre('save', function(next) {
-    this.updatedAt = Date.now();
-    next();
+legalContentSchema.pre('save', function() {
+    this.updatedAt = new Date();
 });
 
 // Add compound index for unique type per language

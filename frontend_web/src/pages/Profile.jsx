@@ -104,6 +104,8 @@ const Profile = () => {
                                         <img 
                                             src={profileImage} 
                                             alt="Profile" 
+                                            referrerPolicy="no-referrer"
+                                            crossOrigin="anonymous"
                                             className="w-full h-full object-cover" 
                                         />
                                     ) : (

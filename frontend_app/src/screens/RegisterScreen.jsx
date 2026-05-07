@@ -1,4 +1,4 @@
-import React, { useState, useContext, useCallback } from 'react';
+import React, { useState, useContext, useCallback, useMemo } from 'react';
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
@@ -24,7 +24,7 @@ const RegisterScreen = ({ navigation }) => {
     const { colors, isDark } = useTheme();
     const { showToast } = useToast();
     const { translations } = useLanguage();
-    const ta = translations?.auth || {};
+    const ta = useMemo(() => translations?.auth || {}, [translations]);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const handleRegister = useCallback(async () => {
@@ -46,7 +46,7 @@ const RegisterScreen = ({ navigation }) => {
         } else {
             showToast(res.error, "error");
         }
-    }, [name, email, password, confirmPassword, register, showToast]);
+    }, [name, email, password, confirmPassword, register, showToast, ta.fillFields, ta.passwordsMatch, ta.regSuccess]);
 
     const handleVerify = useCallback(async () => {
         if (!otp || otp.length !== 6) {
@@ -62,7 +62,7 @@ const RegisterScreen = ({ navigation }) => {
         } else {
             showToast(ta.emailVerified || "Email Verified!", "success");
         }
-    }, [otp, email, verifyEmail, showToast]);
+    }, [otp, email, verifyEmail, showToast, ta.verifyCode, ta.invalidCode, ta.emailVerified]);
 
     const handleGoogleLogin = async () => {
         try {

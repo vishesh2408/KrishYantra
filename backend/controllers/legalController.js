@@ -40,6 +40,7 @@ export const updateLegalContent = async (req, res) => {
 
         res.status(200).json({ success: true, data: legal });
     } catch (err) {
+        console.error('Legal Update Error:', err.message, err);
         res.status(400).json({ success: false, error: err.message });
     }
 };

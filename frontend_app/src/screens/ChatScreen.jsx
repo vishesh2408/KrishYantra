@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef, useEffect, useContext } from 'react';
+import React, { useState, useCallback, useRef, useEffect, useContext, useMemo } from 'react';
 import { View, Text, StyleSheet, TextInput, TouchableOpacity, FlatList, KeyboardAvoidingView, Platform, ActivityIndicator, Image, ScrollView, Modal } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, Send, Sparkles, TrendingUp, CheckCircle, Download, HelpCircle, X } from 'lucide-react-native';
@@ -26,7 +26,7 @@ const ChatScreen = ({ navigation }) => {
     const { translations } = useLanguage();
     const { showToast } = useToast();
     const { downloadReport } = usePdf();
-    const t = translations?.chat || {};
+    const t = useMemo(() => translations?.chat || {}, [translations]);
     
     const [messages, setMessages] = useState([]);
     const [input, setInput] = useState('');
@@ -38,21 +38,7 @@ const ChatScreen = ({ navigation }) => {
     const flatListRef = useRef(null);
 
     const isFarmer = !user?.role || user?.role === 'farmer' || user?.role === 'user';
-    useEffect(() => {
-        setMessages([]);
-        setSuggestions([]);
-        setInput('');
-        setLoading(false);
-        fetchSuggestions();
-    }, [user?._id, user?.role]);
-
-    useEffect(() => {
-        fetchSuggestions();
-    }, []);
-
-
-
-    const fetchSuggestions = async () => {
+    const fetchSuggestions = useCallback(async () => {
         try {
             const res = await axios.get(`${CHAT_API_URL}/suggestions`, {
                 headers: token ? { Authorization: `Bearer ${token}` } : {}
@@ -66,7 +52,19 @@ const ChatScreen = ({ navigation }) => {
             console.log("Suggestions fetch error", err);
             setSuggestions(FALLBACK_SUGGESTIONS);
         }
-    };
+    }, [token]);
+
+    useEffect(() => {
+        setMessages([]);
+        setSuggestions([]);
+        setInput('');
+        setLoading(false);
+        fetchSuggestions();
+    }, [user?._id, user?.role, fetchSuggestions]);
+
+    useEffect(() => {
+        fetchSuggestions();
+    }, [fetchSuggestions]);
 
     const handleSend = async (textToSend = input) => {
         if (!textToSend.trim() || loading) return;

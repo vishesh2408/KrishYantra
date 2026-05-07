@@ -1,4 +1,4 @@
-import React, { useState, useContext, useCallback } from 'react';
+import React, { useState, useContext, useCallback, useMemo } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, FlaskConical, CheckCircle, Download } from 'lucide-react-native';
@@ -20,7 +20,7 @@ const FertilizerPredictionScreen = ({ navigation }) => {
     const { plots, selectedPlotId } = usePlotContext();
 
     const t = translations || {};
-    const tp = translations?.precision || {};
+    const tp = useMemo(() => translations?.precision || {}, [translations]);
     const [loading, setLoading] = useState(false);
     const [calcValues, setCalcValues] = useState({ 
         n: '', p: '', k: '', 
@@ -105,7 +105,7 @@ const FertilizerPredictionScreen = ({ navigation }) => {
         } finally {
             setLoading(false);
         }
-    }, [calcValues, selectedPlotId, token, showToast, tp]);
+    }, [calcValues, selectedPlotId, token, showToast, tp, t.cropAdvisor?.validationError]);
 
     if (recommendation) {
         return (

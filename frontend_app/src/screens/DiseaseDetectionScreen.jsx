@@ -1,6 +1,5 @@
-import React, { useState, useCallback, useContext } from 'react';
+import React, { useState, useCallback, useContext, useMemo, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image, ScrollView, ActivityIndicator, Alert, Platform, Modal, FlatList } from 'react-native';
-import { useEffect } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Camera, Upload, X, AlertTriangle, CheckCircle, ChevronLeft, Scan, Info, MapPin, ChevronDown, Download } from 'lucide-react-native';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
@@ -22,8 +21,8 @@ const DiseaseDetectionScreen = ({ navigation }) => {
     const { colors, isDark } = useTheme();
     const { downloadReport } = usePdf();
     const { translations } = useLanguage();
-    const t = translations?.diseaseDetection || {};
-    const tCommon = translations?.common || {};
+    const t = useMemo(() => translations?.diseaseDetection || {}, [translations]);
+    const tCommon = useMemo(() => translations?.common || {}, [translations]);
 
     const [imageData, setImageData] = useState(persistentImageBackup);
     const [analyzing, setAnalyzing] = useState(false);
@@ -50,7 +49,7 @@ const DiseaseDetectionScreen = ({ navigation }) => {
         fetchPlots();
         
         return () => console.log("DiseaseDetectionScreen Unmounted");
-    }, []);
+    }, [imageData.uri]);
 
     const handlePlotSelect = (plotId) => {
         setSelectedPlot(plotId);

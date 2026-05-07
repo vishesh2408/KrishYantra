@@ -228,7 +228,7 @@ const MyPlots = () => {
                         </div>
                         <h3 className="text-2xl font-black text-slate-800 mb-2">{t.empty?.title || "No Plots Found"}</h3>
                         <p className="text-slate-500 max-w-md mx-auto mb-8 font-medium">
-                            {t.empty?.desc || "Start by adding your first farm plot to begin precision tracking and soil analysis."}
+                            {t.empty?.desc || "Start by adding your first farm plot to begin precision tracking and crop analysis."}
                         </p>
                         <Button onClick={() => setShowAddModal(true)} icon={Plus}>{t.empty?.btn || "Register First Plot"}</Button>
                     </div>

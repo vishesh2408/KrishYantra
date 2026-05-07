@@ -1,7 +1,8 @@
 import React, { createContext, useState, useEffect, useRef } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
-import { GOOGLE_WEB_CLIENT_ID, GOOGLE_DEV_CLIENT_ID, BACKEND_URI } from '@env';
+//import { GOOGLE_WEB_CLIENT_ID, GOOGLE_DEV_CLIENT_ID, BACKEND_URI } from '@env';
+import { GOOGLE_WEB_CLIENT_ID_DEBUG, GOOGLE_WEB_CLIENT_ID_RELEASE, BACKEND_URI } from '@env';
 import client from '../../../services/apiClient';
 import { useToast } from '../../../context/ToastContext';
 import { io } from 'socket.io-client';
@@ -10,7 +11,12 @@ const SOCKET_URL = BACKEND_URI.replace('/api', '');
 
 GoogleSignin.configure({
     // Automatically uses the correct Web Client ID based on the build type (Debug vs Release APK)
-    webClientId: __DEV__ ? GOOGLE_WEB_CLIENT_ID : GOOGLE_DEV_CLIENT_ID, 
+    //webClientId: __DEV__ ? GOOGLE_WEB_CLIENT_ID_DEBUG : GOOGLE_WEB_CLIENT_ID_RELEASE, 
+   
+    webClientId: __DEV__ 
+    ? GOOGLE_WEB_CLIENT_ID_DEBUG 
+    : GOOGLE_WEB_CLIENT_ID_RELEASE,
+    offlineAccess: true,
 });
 
 const AuthContext = createContext();
@@ -37,6 +43,7 @@ export const AuthProvider = ({ children }) => {
         return () => {
             subscription.remove();
         };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const socket = useRef(null);
@@ -66,6 +73,7 @@ export const AuthProvider = ({ children }) => {
                 socket.current = null;
             }
         };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [user]);
 
     const checkUserLoggedIn = async () => {

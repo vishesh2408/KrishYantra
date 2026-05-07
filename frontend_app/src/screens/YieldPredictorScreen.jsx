@@ -1,4 +1,4 @@
-import React, { useState, useContext, useCallback, useEffect } from 'react';
+import React, { useState, useContext, useCallback, useEffect, useMemo } from 'react';
 import {
     View,
     Text,
@@ -34,7 +34,7 @@ const YieldPredictorScreen = ({ navigation, route }) => {
     const { colors, isDark } = useTheme();
     const { downloadReport } = usePdf();
     const { translations } = useLanguage();
-    const t = translations?.yieldPredictor || {};
+    const t = useMemo(() => translations?.yieldPredictor || {}, [translations]);
 
     // 2. State Hooks
     const [loading, setLoading] = useState(false);
@@ -112,7 +112,7 @@ const YieldPredictorScreen = ({ navigation, route }) => {
             }
         };
         fetchOptions();
-    }, [token, t]);
+    }, [token, t, showToast]);
 
     const handleChange = useCallback((name, value) => {
         setFormData(prev => ({ ...prev, [name]: value }));
@@ -137,7 +137,7 @@ const YieldPredictorScreen = ({ navigation, route }) => {
             const payload = {
                 State_Name: formData.state,
                 District_Name: formData.district,
-                Crop_Year: parseInt(formData.year),
+                Crop_Year: parseInt(formData.year, 10),
                 Season: formData.season,
                 Crop: formData.crop,
                 Area: parseFloat(formData.area)
@@ -168,7 +168,7 @@ const YieldPredictorScreen = ({ navigation, route }) => {
         } finally {
             setLoading(false);
         }
-    }, [formData, token, selectedPlotId, t]);
+    }, [formData, token, selectedPlotId, t, showToast]);
 
     const handleBack = useCallback(() => {
         if (isTab) {

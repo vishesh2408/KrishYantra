@@ -17,6 +17,9 @@
 **/build
 **/.next
 **/.output
+**/.gradle_home
+**/bundle_output.txt
+**/lint_output.txt
 
 # Environment files
 **/.env

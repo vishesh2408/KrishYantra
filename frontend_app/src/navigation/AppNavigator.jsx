@@ -108,35 +108,31 @@ const AppNavigator = () => {
             <Stack.Navigator
                 screenOptions={({ navigation }) => ({
                     headerShown: true,
-                    headerTitle: '', // clear title to avoid clutter
+                    headerTitle: '',
                     headerShadowVisible: false,
-                    headerTransparent: true, // Float over content
-                    headerBackVisible: false, // Turn off default to use our custom one fully
+                    headerTransparent: true,
+                    headerBackVisible: false,
                     headerLeft: (props) => (
                         props.canGoBack ? <CustomBackButton onPress={props.onPress || navigation.goBack} /> : null
                     )
                 })}
             >
-                {/* Main Tab Navigator (Home) */}
                 <Stack.Screen
                     name="MainTabs"
                     component={MainTabNavigator}
                     options={{ headerShown: false }}
                 />
 
-                {/* Legacy Dashboard (Optional or Specific Use) */}
                 <Stack.Screen
                     name="Dashboard"
                     component={DashboardScreen}
                     options={{ headerShown: false }}
                 />
 
-                {/* Auth Screens - NEED Back Button to return to Landing/Dashboard */}
                 <Stack.Screen name="Login" component={LoginScreen} />
                 <Stack.Screen name="Register" component={RegisterScreen} />
                 <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
 
-                {/* Role Dashboards - Custom Headers */}
                 <Stack.Screen
                     name="Agronomist"
                     component={withSuspense(AgronomistDashboardScreen)}
@@ -179,7 +175,6 @@ const styles = StyleSheet.create({
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
-        backgroundColor: '#F8FAFC'
     },
     backButton: {
         marginLeft: 8,

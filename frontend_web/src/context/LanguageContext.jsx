@@ -463,7 +463,7 @@ export const LanguageProvider = ({ children }) => {
                 empty: {
                     loading: "Loading your fields...",
                     title: "No Plots Found",
-                    desc: "Start by adding your first farm plot to begin precision tracking and soil analysis.",
+                    desc: "Start by adding your first farm plot to begin precision tracking and crop analysis.",
                     btn: "Register First Plot"
                 },
                 modal: {

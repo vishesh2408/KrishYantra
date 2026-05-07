@@ -165,11 +165,16 @@ export const translations = {
                 noPathology: "No Disease History",
                 pathologyAction: "Monitor crop health to see prevalence stats."
             },
-            loading: "Loading market data...",
+            marketLoading: "Loading market data...",
             error: "Failed to load market prices.",
             note: "Market Note"
         },
         profile: {
+            title: "My Profile",
+            subtitle: "Manage your account & preferences",
+            roleFarmer: "Farmer",
+            roleAdmin: "Administrator",
+            roleAgronomist: "Agronomist",
             editProfile: "Edit Profile",
             editProfileSubtitle: "Update your profile information",
             deletePhoto: "Delete Photo",
@@ -193,7 +198,9 @@ export const translations = {
             logout: "Log Out",
             helpHeader: "How can we help?",
             foundInVersion: "Found in Version",
-            stillQuestions: "Still have questions?"
+            stillQuestions: "Still have questions?",
+            pickFailed: "Failed to pick image",
+            updateDetails: "Update your personal details"
         },
         auth: {
             welcomeBack: "Welcome Back",
@@ -236,7 +243,14 @@ export const translations = {
             newPassword: "New Password",
             otpSent: "OTP sent to your email!",
             resetSuccess: "Password reset successful!",
-            selectRoleFailed: "Failed to select role"
+            selectRoleFailed: "Failed to select role",
+            fullNamePlaceholder: "Full Name",
+            confirmPasswordPlaceholder: "Confirm Password",
+            alreadyAccount: "Already have an account?",
+            changeEmail: "Change Email",
+            resendOtp: "Resend OTP",
+            newPasswordPlaceholder: "New Password",
+            otpPlaceholder: "Enter 6-digit OTP"
         },
         history: {
             title: "Prediction History",
@@ -311,7 +325,7 @@ export const translations = {
             empty: {
                 loading: "Loading your fields...",
                 title: "No Plots Found",
-                desc: "Start by adding your first farm plot to begin precision tracking and soil analysis.",
+                desc: "Start by adding your first farm plot to begin precision tracking and crop analysis.",
                 btn: "Register First Plot"
             },
             modal: {
@@ -432,15 +446,7 @@ export const translations = {
                 resetDone: "Settings reset to defaults"
             }
         },
-        common: {
-             loading: "Loading...",
-             error: "Something went wrong",
-             close: "Close",
-             or: "OR",
-             all: "All",
-             retry: "Retry",
-             back: "Back"
-        },
+
         chat: {
             title: "AI Assistant",
             status: "Online",
@@ -508,22 +514,7 @@ export const translations = {
             errorPredict: "Failed to predict yield",
             errorNetwork: "Network request failed"
         },
-        profile: {
-            title: "My Profile",
-            subtitle: "Manage your account & preferences",
-            roleFarmer: "Farmer",
-            roleAdmin: "Administrator",
-            roleAgronomist: "Agronomist",
-            sectionActivity: "Activity",
-            myActivity: "My Activity History",
-            sectionAccount: "Account",
-            personalInfo: "Personal Information",
-            securityPrivacy: "Security & Privacy",
-            sectionSupport: "Support",
-            faqPolicies: "FAQ & Policies",
-            contactSupport: "Contact Support",
-            logout: "Log Out"
-        },
+
         diseaseDetection: {
             title: "Disease Detection",
             heroTitle: "AI Crop Doctor",
@@ -621,9 +612,7 @@ export const translations = {
             expectedRev: "Expected Revenue",
             inputCosts: "Input Costs",
             riskLevel: "Risk Level",
-            low: "Low",
             moderate: "Moderate",
-            high: "High",
             tons: "Tons"
         },
         market: {
@@ -655,76 +644,7 @@ export const translations = {
             monthLabel: "Month ",
             update: "UPDATE"
         },
-        auth: {
-            welcomeBack: "Welcome Back",
-            signInSubtitle: "Sign in to your account",
-            emailPlaceholder: "Email Address",
-            passwordPlaceholder: "Password",
-            fullNamePlaceholder: "Full Name",
-            confirmPasswordPlaceholder: "Confirm Password",
-            forgotPassword: "Forgot your password?",
-            signIn: "Sign In",
-            signUp: "Sign Up",
-            noAccount: "Don't have an account?",
-            alreadyAccount: "Already have an account?",
-            or: "OR",
-            continueWithGoogle: "Continue with Google",
-            demoTitle: "App Reviewer or Curious User?",
-            demoBtn: "🧪 Switch to Demo Mode",
-            selectAccount: "Select Account",
-            chooseProfile: "Choose which profile to access",
-            accessDashboard: "Access {role} Dashboard",
-            cancel: "Cancel",
-            loginSuccess: "Login Successful",
-            googleSuccess: "Google Login Successful",
-            fillFields: "Please fill in all fields",
-            passMatch: "Passwords do not match",
-            regSuccess: "Registration successful. Check your email for OTP.",
-            demoToast: "Demo credentials auto-filled!",
-            createAccount: "Create Account",
-            joinFarmers: "Join thousands of smart farmers",
-            verifyEmail: "Verify Email",
-            enterOtp: "Enter code sent to {email}",
-            verifyCode: "Verify Code",
-            resetPassword: "Reset Password",
-            verifyReset: "Verify Reset",
-            enterEmailOtp: "Enter your email to receive a reset code",
-            otpSent: "OTP sent to your email!",
-            sendOtp: "Send OTP",
-            resetSuccess: "Password reset successful!",
-            changeEmail: "Change Email",
-            resendOtp: "Resend OTP",
-            newPasswordPlaceholder: "New Password",
-            otpPlaceholder: "Enter 6-digit OTP"
-        },
-        profile: {
-            title: "My Profile",
-            subtitle: "Manage your account & preferences",
-            editProfile: "Edit Profile",
-            sectionActivity: "Activity",
-            myActivity: "My Activity History",
-            sectionAccount: "Account",
-            personalInfo: "Personal Information",
-            securityPrivacy: "Security & Privacy",
-            sectionSupport: "Support",
-            faqPolicies: "FAQ & Policies",
-            contactSupport: "Contact Support",
-            logout: "Log Out",
-            roleAdmin: "Administrator",
-            roleAgronomist: "Agronomist",
-            roleFarmer: "Farmer",
-            updateSuccess: "Profile updated successfully",
-            updateFailed: "Update failed",
-            error: "Something went wrong",
-            cancel: "Cancel",
-            saveChanges: "Save Changes",
-            deletePhoto: "Delete Photo",
-            removePhotoMsg: "Remove your profile photo?",
-            remove: "Remove",
-            photoRemoved: "Profile photo removed",
-            pickFailed: "Failed to pick image",
-            updateDetails: "Update your personal details"
-        }
+
     },
     hi: {
         common: {
@@ -734,7 +654,11 @@ export const translations = {
             menu: "मेनू",
             today: "आज",
             update: "अपडेट",
-            loading: "लोड हो रहा है..."
+            loading: "लोड हो रहा है...",
+            error: "कुछ गलत हो गया",
+            or: "या",
+            retry: "पुनः प्रयास करें",
+            back: "वापस"
         },
         dashboard: {
             greeting: "नमस्ते",
@@ -907,11 +831,16 @@ export const translations = {
                 noPathology: "कोई रोग इतिहास नहीं",
                 pathologyAction: "प्रसार आँकड़े देखने के लिए फसल स्वास्थ्य की निगरानी करें।"
             },
-            loading: "बाजार डेटा लोड हो रहा है...",
+            marketLoading: "बाजार डेटा लोड हो रहा है...",
             error: "बाजार की कीमतें लोड करने में विफल।",
             note: "बाजार सूचना"
         },
         profile: {
+            title: "मेरी प्रोफाइल",
+            subtitle: "अपने खाते और प्राथमिकताओं का प्रबंधन करें",
+            roleFarmer: "किसान",
+            roleAdmin: "प्रशासक",
+            roleAgronomist: "कृषि विज्ञानी",
             editProfile: "प्रोफ़ाइल संपादित करें",
             editProfileSubtitle: "अपनी प्रोफ़ाइल जानकारी अपडेट करें",
             deletePhoto: "फोटो हटाएँ",
@@ -935,7 +864,9 @@ export const translations = {
             logout: "लॉग आउट",
             helpHeader: "हम आपकी कैसे मदद कर सकते हैं?",
             foundInVersion: "संस्करण में पाया गया",
-            stillQuestions: "अभी भी प्रश्न हैं?"
+            stillQuestions: "अभी भी प्रश्न हैं?",
+            pickFailed: "छवि चुनने में विफल",
+            updateDetails: "अपने व्यक्तिगत विवरण अपडेट करें"
         },
         history: {
             title: "प्रेडिक्शन इतिहास",
@@ -1131,43 +1062,7 @@ export const translations = {
                 resetDone: "सेटिंग्स डिफ़ॉल्ट पर रीसेट कर दी गईं"
             }
         },
-        common: {
-             loading: "लोड हो रहा है...",
-             error: "कुछ गलत हो गया",
-             close: "बंद करें",
-             or: "या",
-             all: "सभी",
-             retry: "पुनः प्रयास करें",
-             back: "वापस"
-        },
-        mission: {
-            title: "हमारा वैश्विक मिशन",
-            subtitle: "{sustainable} कृषि में अग्रणी",
-            description: "{krishyantra} प्रणाली उस भविष्य की ओर एक बड़ी छलांग का प्रतिनिधित्व करती है जहाँ तकनीक और कृषि विशेष रूप से {foodSecurity} और {sustainabilityChallenges} के लिए समाधान प्रदान करते हैं।",
-            badge: "पर्यावरण अनुकूल AI",
-            pillars: {
-                transparency: {
-                    title: "पारदर्शिता",
-                    desc: "सत्यापित डेटा और AI स्पष्टता।"
-                },
-                monitoring: {
-                    title: "निगरानी",
-                    desc: "24/7 उपग्रह-आधारित मृदा स्वास्थ्य।"
-                },
-                planning: {
-                    title: "रणनीतिक योजना",
-                    desc: "अनुमानित सिंचाई और फसल चक्र।"
-                }
-            },
-            adminBtn: "एडमिन डैशबोर्ड पर जाएं",
-            agronomistBtn: "एग्रोनोमिस्ट पोर्टल पर जाएं",
-            sustainable: "स्थायी",
-            krishyantra: "क्रिशयंत्र",
-            foodSecurity: "खाद्य सुरक्षा",
-            sustainabilityChallenges: "स्थिरता चुनौतियां",
-            btn: "सिस्टम की सत्यता देखें",
-            allRightsReserved: "सर्वाधिकार सुरक्षित"
-        },
+
         chat: {
             title: "एआई सहायक",
             status: "ऑनलाइन",
@@ -1235,22 +1130,7 @@ export const translations = {
             errorPredict: "उपज का अनुमान लगाने में विफल",
             errorNetwork: "नेटवर्क अनुरोध विफल रहा"
         },
-        profile: {
-            title: "मेरी प्रोफाइल",
-            subtitle: "अपने खाते और प्राथमिकताओं का प्रबंधन करें",
-            roleFarmer: "किसान",
-            roleAdmin: "प्रशासक",
-            roleAgronomist: "कृषि विज्ञानी",
-            sectionActivity: "गतिविधि",
-            myActivity: "मेरी गतिविधि का इतिहास",
-            sectionAccount: "खाता",
-            personalInfo: "व्यक्तिगत जानकारी",
-            securityPrivacy: "सुरक्षा और गोपनीयता",
-            sectionSupport: "सहायता",
-            faqPolicies: "सामान्य प्रश्न और नीतियां",
-            contactSupport: "सहायता से संपर्क करें",
-            logout: "लॉग आउट"
-        },
+
         diseaseDetection: {
             title: "रोग पहचान",
             heroTitle: "एआई फसल डॉक्टर",
@@ -1413,33 +1293,6 @@ export const translations = {
             newPasswordPlaceholder: "नया पासवर्ड",
             otpPlaceholder: "6-अंकीय ओटीपी दर्ज करें"
         },
-        profile: {
-            title: "मेरी प्रोफाइल",
-            subtitle: "अपना खाता और प्राथमिकताएं प्रबंधित करें",
-            editProfile: "प्रोफ़ाइल संपादित करें",
-            sectionActivity: "गतिविधि",
-            myActivity: "मेरा गतिविधि इतिहास",
-            sectionAccount: "खाता",
-            personalInfo: "व्यक्तिगत जानकारी",
-            securityPrivacy: "सुरक्षा और गोपनीयता",
-            sectionSupport: "सहायता",
-            faqPolicies: "एफएक्यू और नीतियां",
-            contactSupport: "सहायता से संपर्क करें",
-            logout: "लॉग आउट",
-            roleAdmin: "प्रशासक",
-            roleAgronomist: "कृषि विज्ञानी",
-            roleFarmer: "किसान",
-            updateSuccess: "प्रोफ़ाइल सफलतापूर्वक अपडेट की गई",
-            updateFailed: "अपडेट विफल रहा",
-            error: "कुछ गलत हो गया",
-            cancel: "रद्द करें",
-            saveChanges: "परिवर्तन सहेजें",
-            deletePhoto: "फोटो हटाएं",
-            removePhotoMsg: "अपनी प्रोफाइल फोटो हटाएं?",
-            remove: "हटाएं",
-            photoRemoved: "प्रोफ़ाइल फोटो हटा दी गई",
-            pickFailed: "छवि चुनने में विफल",
-            updateDetails: "अपने व्यक्तिगत विवरण अपडेट करें"
-        }
+
     }
 };

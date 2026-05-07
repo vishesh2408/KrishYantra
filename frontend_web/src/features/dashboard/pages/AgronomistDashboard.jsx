@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { CheckCircle, XCircle, Edit3, Loader2, MessageCircle, FileText, BarChart3, Search, Activity, TrendingUp, Plus, Trash2, Save, X, Bug, FlaskConical } from 'lucide-react';
+import { CheckCircle, Edit3, Loader2, MessageCircle, FileText, BarChart3, Search, Activity, TrendingUp, Plus, Trash2, Save, X, Bug, FlaskConical, Leaf } from 'lucide-react';
 import SkeletonLoader from '../../../components/common/SkeletonLoader';
 import expertService from '../../agronomist/services/expertService';
 import verifiedQueryService from '../../../services/verifiedQueryService';
@@ -15,9 +15,11 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 // --- SUB-COMPONENTS ---
 
 const ReviewCard = ({ item, type, onAction, loadingId }) => {
-    const [feedback, setFeedback] = useState('');
+    const [feedback, setFeedback] = useState(item.agronomistFeedback || '');
     const [correction, setCorrection] = useState('');
     const [isCorrecting, setIsCorrecting] = useState(false);
+    
+    const currentStatus = item.reviewStatus || item.validationStatus;
 
     return (
         <div className="bg-white p-6 rounded-xl shadow-lg border border-gray-100 mb-6 relative overflow-hidden group">
@@ -26,14 +28,19 @@ const ReviewCard = ({ item, type, onAction, loadingId }) => {
             <div className="flex justify-between items-start mb-4">
                 <div>
                     <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-2 py-1 rounded uppercase tracking-wider mb-1 inline-block">
-                        {type} Review
+                        {type === 'soil' ? 'Crop' : type} Review
                     </span>
                     <p className="text-xs text-slate-500 mt-1">
                         From: <span className="font-semibold text-slate-700">{item.userId?.name || 'User'}</span>
                     </p>
                     <p className="text-[10px] text-slate-400">
-                        {new Date(item.createdAt).toLocaleDateString()}
+                        Predicted: {new Date(item.createdAt).toLocaleDateString()} at {new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </p>
+                    {item.reviewedAt && (
+                        <p className="text-[10px] text-emerald-600 font-semibold">
+                            Validated: {new Date(item.reviewedAt).toLocaleDateString()} at {new Date(item.reviewedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </p>
+                    )}
                 </div>
                 {loadingId === item._id && <Loader2 className="animate-spin text-emerald-600" />}
             </div>
@@ -94,46 +101,66 @@ const ReviewCard = ({ item, type, onAction, loadingId }) => {
             )}
 
             <div className="mb-4">
-                <textarea
-                    className="w-full p-3 border border-gray-200 bg-slate-50 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-all placeholder:text-gray-400 resize-none"
-                    placeholder="Expert Feedback..."
-                    rows="2"
-                    value={feedback}
-                    onChange={(e) => setFeedback(e.target.value)}
-                />
+                {(currentStatus === 'approved' || currentStatus === 'corrected') && !isCorrecting ? (
+                    (item.agronomistFeedback || feedback) ? (
+                        <div className="w-full p-3 border border-emerald-100 bg-emerald-50 rounded-lg text-sm text-emerald-800 break-words whitespace-pre-wrap max-h-32 overflow-y-auto">
+                            <span className="font-semibold block mb-1">Your Feedback:</span>
+                            {item.agronomistFeedback || feedback}
+                        </div>
+                    ) : (
+                        <div className="w-full p-3 border border-gray-100 bg-gray-50 rounded-lg text-sm text-gray-400 italic">
+                            Validated without feedback.
+                        </div>
+                    )
+                ) : (
+                    <textarea
+                        className="w-full p-3 border border-gray-200 bg-slate-50 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-all placeholder:text-gray-400 resize-none"
+                        placeholder="Expert Feedback..."
+                        rows="2"
+                        value={feedback}
+                        onChange={(e) => setFeedback(e.target.value)}
+                    />
+                )}
             </div>
 
-            {isCorrecting && (
-                <div className="mb-4 animate-in fade-in slide-in-from-top-2 duration-300">
-                    <input
-                        className="w-full p-3 border border-yellow-200 bg-yellow-50/50 rounded-lg text-sm focus:ring-2 focus:ring-yellow-500/20 focus:border-yellow-500 outline-none transition-all"
-                        placeholder="Enter correct value..."
-                        value={correction}
-                        onChange={(e) => setCorrection(e.target.value)}
-                        autoFocus
-                    />
-                </div>
-            )}
+
 
             <div className="flex gap-2 pt-2 border-t border-gray-100">
                 {!isCorrecting ? (
                     <>
-                        <button onClick={() => onAction(type, item._id, 'approved', feedback)} disabled={loadingId === item._id} className="flex-1 bg-slate-900 hover:bg-black text-white py-2 rounded-lg text-xs font-bold uppercase transition-transform active:scale-95 flex justify-center items-center gap-2">
-                            <CheckCircle size={14} /> Validate
-                        </button>
+                        {currentStatus === 'approved' || currentStatus === 'corrected' ? (
+                            <div className="flex-1 flex justify-center items-center bg-emerald-50 border border-emerald-200 rounded-lg py-2">
+                                <div className="flex items-center gap-2 text-emerald-700 text-xs font-bold uppercase">
+                                    <CheckCircle size={14} />
+                                    <span>Validated</span>
+                                </div>
+                            </div>
+                        ) : (
+                            <button 
+                                onClick={() => onAction(type, item._id, 'approved', feedback)} 
+                                disabled={loadingId === item._id} 
+                                className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-lg text-xs font-bold uppercase transition-transform active:scale-95 flex justify-center items-center gap-2"
+                            >
+                                <CheckCircle size={14} /> Validate
+                            </button>
+                        )}
                         <button onClick={() => setIsCorrecting(true)} className="flex-1 border border-slate-200 hover:bg-slate-50 text-slate-600 py-2 rounded-lg text-xs font-bold uppercase transition-colors flex justify-center items-center gap-2">
-                            <Edit3 size={14} /> Edit
-                        </button>
-                        <button onClick={() => onAction(type, item._id, 'rejected', feedback)} disabled={loadingId === item._id} className="px-3 border border-red-200 text-red-400 hover:bg-red-50 hover:text-red-600 rounded-lg transition-colors">
-                            <XCircle size={16} />
+                            <Edit3 size={14} /> {currentStatus === 'corrected' ? 'Edit Again' : 'Edit'}
                         </button>
                     </>
                 ) : (
                     <>
-                        <button onClick={() => onAction(type, item._id, 'corrected', feedback, correction)} disabled={!correction || loadingId === item._id} className="flex-1 bg-yellow-500 hover:bg-yellow-600 text-white py-2 rounded-lg text-xs font-bold uppercase transition-transform active:scale-95">
-                            Confirm Fix
+                        <button 
+                            onClick={async () => {
+                                await onAction(type, item._id, 'corrected', feedback, null);
+                                setIsCorrecting(false);
+                            }} 
+                            disabled={loadingId === item._id} 
+                            className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-lg text-xs font-bold uppercase transition-transform active:scale-95 flex justify-center items-center gap-2"
+                        >
+                            {loadingId === item._id ? 'Submitting...' : 'Confirm Fix'}
                         </button>
-                        <button onClick={() => setIsCorrecting(false)} className="px-3 text-slate-400 hover:text-slate-600 text-xs font-bold uppercase">
+                        <button onClick={() => setIsCorrecting(false)} className="flex-1 border border-slate-200 hover:bg-slate-50 text-slate-600 py-2 rounded-lg text-xs font-bold uppercase transition-colors flex justify-center items-center gap-2">
                             Cancel
                         </button>
                     </>
@@ -294,7 +321,10 @@ const AgronomistDashboard = () => {
         setActionLoading(id);
         try {
             await expertService.submitReview({ type, id, status, feedback, correction });
-            setPendingData(prev => ({ ...prev, [type]: prev[type].filter(item => item._id !== id) }));
+            setPendingData(prev => ({ 
+                ...prev, 
+                [type]: prev[type].map(item => item._id === id ? { ...item, reviewStatus: status, agronomistFeedback: feedback } : item) 
+            }));
             showToast('Review submitted successfully', 'success');
         } catch (error) {
             showToast('Action failed', 'error');
@@ -373,7 +403,7 @@ const AgronomistDashboard = () => {
     ];
 
     const dashboardTabs = [
-        { id: 'soil', label: 'Soil' },
+        { id: 'crop', label: 'Crop' },
         { id: 'yield', label: 'Yield' },
         { id: 'fertilizer', label: 'Fertilizer' },
         { id: 'disease', label: 'Disease' }
@@ -387,10 +417,15 @@ const AgronomistDashboard = () => {
 
             <div className="max-w-7xl mx-auto px-6 pt-24">
                 {/* Header */}
-                <div className="mb-8">
-                    <h1 className="text-3xl font-black text-slate-800">Agronomist Workspace</h1>
-                    <p className="text-slate-500">Manage crop reviews and farmer interactions.</p>
-                </div>
+                <header className="mb-10">
+                    <div className="flex items-center gap-4 mb-2">
+                        <div className="p-3 bg-emerald-50 rounded-2xl text-emerald-600">
+                            <Leaf size={32} />
+                        </div>
+                        <h1 className="text-4xl font-black text-slate-900 tracking-tight">Agronomist Workspace</h1>
+                    </div>
+                    <p className="text-slate-500 text-lg">Manage crop reviews and farmer interactions.</p>
+                </header>
 
                 {/* Main Navigation Tabs */}
                 <div className="flex gap-6 border-b border-slate-200 mb-8">
@@ -417,11 +452,11 @@ const AgronomistDashboard = () => {
                                     key={tab.id}
                                     onClick={() => setActiveTab(tab.id)}
                                     className={`px-5 py-2.5 rounded-full text-sm font-bold transition-all ${activeTab === tab.id
-                                        ? 'bg-slate-900 text-white shadow-lg shadow-slate-200'
+                                        ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-100'
                                         : 'bg-white text-slate-500 border border-slate-200 hover:bg-slate-50'
                                         }`}
                                 >
-                                    {tab.label} <span className="ml-1 opacity-60 text-xs">({pendingData[tab.id]?.length || 0})</span>
+                                    {tab.label} <span className="ml-1 opacity-60 text-xs">({pendingData[tab.id === 'crop' ? 'soil' : tab.id]?.length || 0})</span>
                                 </button>
                             ))}
                         </div>
@@ -464,13 +499,13 @@ const AgronomistDashboard = () => {
                             </div>
                         </div>
 
-                        <div className="bg-slate-900 p-8 rounded-3xl border border-slate-800 shadow-2xl">
+                        <div className="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm">
                             <div className="flex justify-between items-center mb-6">
                                 <div>
-                                    <h3 className="text-white font-black text-xl">AI Model Integrity & Performance</h3>
-                                    <p className="text-slate-400 text-xs">Technical metrics for agricultural prediction engines.</p>
+                                    <h3 className="text-slate-800 font-black text-xl">AI Model Integrity & Performance</h3>
+                                    <p className="text-slate-500 text-xs">Technical metrics for agricultural prediction engines.</p>
                                 </div>
-                                <div className="bg-emerald-500/10 text-emerald-400 px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border border-emerald-500/20">
+                                <div className="bg-emerald-50 text-emerald-600 px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border border-emerald-100">
                                     System Optimized
                                 </div>
                             </div>
@@ -479,17 +514,17 @@ const AgronomistDashboard = () => {
                                     <ModelPerformanceChart />
                                 </div>
                                 <div className="flex flex-col justify-center space-y-4">
-                                    <div className="bg-white/5 p-4 rounded-xl border border-white/10">
-                                        <div className="text-slate-400 text-[10px] font-bold uppercase mb-1">Average Accuracy</div>
-                                        <div className="text-2xl font-black text-emerald-400">94.2%</div>
+                                    <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                                        <div className="text-slate-500 text-[10px] font-bold uppercase mb-1">Average Accuracy</div>
+                                        <div className="text-2xl font-black text-emerald-600">94.2%</div>
                                     </div>
-                                    <div className="bg-white/5 p-4 rounded-xl border border-white/10">
-                                        <div className="text-slate-400 text-[10px] font-bold uppercase mb-1">Response Time</div>
-                                        <div className="text-2xl font-black text-blue-400">85ms</div>
+                                    <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                                        <div className="text-slate-500 text-[10px] font-bold uppercase mb-1">Response Time</div>
+                                        <div className="text-2xl font-black text-blue-600">85ms</div>
                                     </div>
-                                    <div className="bg-white/5 p-4 rounded-xl border border-white/10">
-                                        <div className="text-slate-400 text-[10px] font-bold uppercase mb-1">Data Coverage</div>
-                                        <div className="text-2xl font-black text-violet-400">96.8%</div>
+                                    <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                                        <div className="text-slate-500 text-[10px] font-bold uppercase mb-1">Data Coverage</div>
+                                        <div className="text-2xl font-black text-violet-600">96.8%</div>
                                     </div>
                                 </div>
                             </div>
@@ -613,7 +648,7 @@ const AgronomistDashboard = () => {
                                     <div className="flex justify-end gap-3">
                                         <button
                                             type="submit"
-                                            className="bg-slate-900 hover:bg-black text-white px-8 py-3 rounded-xl font-bold flex items-center gap-2 transition-all"
+                                            className="bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-3 rounded-xl font-bold flex items-center gap-2 transition-all shadow-lg shadow-emerald-100"
                                         >
                                             <Save size={18} /> Save & Publish Globally
                                         </button>
@@ -701,25 +736,45 @@ const AgronomistDashboard = () => {
                             ) : expertStats.recentActivities && expertStats.recentActivities.length > 0 ? (
                                 <div className="space-y-4">
                                     {expertStats.recentActivities.map((activity, index) => (
-                                        <div key={index} className="flex items-center gap-4 bg-slate-50 p-4 rounded-xl border border-slate-100 hover:border-emerald-200 transition-colors">
-                                            <div className={`p-4 rounded-xl ${
-                                                activity.type === 'Soil Analysis' ? 'bg-emerald-100 text-emerald-600' :
-                                                activity.type === 'Yield Forecast' ? 'bg-blue-100 text-blue-600' :
+                                        <div 
+                                            key={index} 
+                                            onClick={() => {
+                                                setActiveSection('dashboard');
+                                                if (activity.type === 'Crop Analysis' || activity.type === 'Soil Analysis' || activity.type === 'Soil') setActiveTab('crop');
+                                                else if (activity.type === 'Yield' || activity.type === 'Yield Forecast') setActiveTab('yield');
+                                                else if (activity.type === 'Fertilizer') setActiveTab('fertilizer');
+                                                else setActiveTab('disease');
+                                                window.scrollTo({ top: 0, behavior: 'smooth' });
+                                            }}
+                                            className="flex items-center gap-4 bg-slate-50 p-4 rounded-xl border border-slate-100 hover:border-emerald-200 hover:bg-emerald-50/30 transition-all cursor-pointer group"
+                                        >
+                                            <div className={`p-4 rounded-xl transition-transform group-hover:scale-110 ${
+                                                activity.type === 'Crop Analysis' ? 'bg-emerald-100 text-emerald-600' :
+                                                activity.type === 'Yield' || activity.type === 'Yield Forecast' ? 'bg-blue-100 text-blue-600' :
+                                                activity.type === 'Fertilizer' ? 'bg-amber-100 text-amber-600' :
                                                 'bg-violet-100 text-violet-600'
                                             }`}>
-                                                {activity.type === 'Soil Analysis' ? <FlaskConical size={24} /> :
-                                                 activity.type === 'Yield Forecast' ? <TrendingUp size={24} /> :
+                                                {activity.type === 'Crop Analysis' ? <FlaskConical size={24} /> :
+                                                 activity.type === 'Yield' || activity.type === 'Yield Forecast' ? <TrendingUp size={24} /> :
+                                                 activity.type === 'Fertilizer' ? <Leaf size={24} /> :
                                                  <Bug size={24} />}
                                             </div>
                                             <div className="flex-1">
-                                                <h4 className="font-bold text-slate-800 text-sm mb-1">{activity.title}</h4>
-                                                <p className="text-xs text-slate-500 line-clamp-2">
+                                                <h4 className="font-bold text-slate-800 text-sm mb-1">
+                                                    {activity.title === 'Forecast Verified' ? 'Yield Verified' : activity.title}
+                                                </h4>
+                                                <p className="text-xs text-slate-500 line-clamp-1 mb-1">
                                                     {activity.desc || "Verified technical parameters and provided corrective guidance."}
                                                 </p>
+                                                {activity.details && (
+                                                    <p className="text-[10px] text-slate-400 font-mono truncate">
+                                                        {activity.details}
+                                                    </p>
+                                                )}
                                             </div>
                                             <div className="text-right">
                                                 <div className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider mb-1">Verified</div>
-                                                <div className="text-xs text-slate-400">{new Date(activity.date).toLocaleDateString()}</div>
+                                                <div className="text-[10px] text-slate-400">{new Date(activity.date).toLocaleDateString()} at {new Date(activity.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
                                             </div>
                                         </div>
                                     ))}

@@ -115,7 +115,7 @@ const TabButton = ({ active, onPress, icon, label, themeColors }) => (
 const AnalyticsScreen = ({ navigation }) => {
     const { colors, isDark } = useTheme();
     const { translations, language } = useLanguage();
-    const t = translations?.analytics || {};
+    const t = useMemo(() => translations?.analytics || {}, [translations]);
     const [activeTab, setActiveTab] = useState('weather');
     const [weather, setWeather] = useState(null);
     const [yieldRecords, setYieldRecords] = useState([]);
@@ -206,7 +206,7 @@ const AnalyticsScreen = ({ navigation }) => {
             fertCount: fertilizerRecords.length,
             diseaseCount: diseaseRecords.length
         };
-    }, [weather, yieldRecords, soilRecords, fertilizerRecords, diseaseRecords]);
+    }, [weather, yieldRecords, soilRecords, fertilizerRecords, diseaseRecords, t.stats?.healthy]);
 
     // ================
     // WEATHER CHARTS DATA
@@ -225,7 +225,7 @@ const AnalyticsScreen = ({ navigation }) => {
             datasets: [{ data: filtered.map(h => h.temp_c || 0), color: (o = 1) => `rgba(245, 158, 11, ${o})`, strokeWidth: 2 }],
             legend: [t.stats?.avgTemp || 'Temperature °C']
         };
-    }, [weather, t]);
+    }, [weather, t.stats?.avgTemp]);
 
     const weatherHumidityData = useMemo(() => {
         if (!weather?.forecast?.length) return null;
@@ -240,7 +240,7 @@ const AnalyticsScreen = ({ navigation }) => {
             datasets: [{ data: filtered.map(h => h.humidity || 0), color: (o = 1) => `rgba(59, 130, 246, ${o})`, strokeWidth: 2 }],
             legend: [t.stats?.humidity || 'Humidity %']
         };
-    }, [weather, t]);
+    }, [weather, t.stats?.humidity]);
 
     const rainfallData = useMemo(() => {
         if (!weather?.forecast?.length) return null;
@@ -262,7 +262,7 @@ const AnalyticsScreen = ({ navigation }) => {
             datasets: [{ data: sorted.map(r => r.predictedYield || 0), color: (o = 1) => `rgba(16, 185, 129, ${o})`, strokeWidth: 2 }],
             legend: [t.stats?.avgYield || 'Predicted Yield (tons)']
         };
-    }, [yieldRecords, t]);
+    }, [yieldRecords, t.stats?.avgYield]);
 
     const cropPieData = useMemo(() => {
         if (!yieldRecords.length) return null;
@@ -275,7 +275,7 @@ const AnalyticsScreen = ({ navigation }) => {
         return Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([name, count], i) => ({
             name, population: count, color: colorsLib[i % colorsLib.length], legendFontColor: colors.textSecondary, legendFontSize: 12
         }));
-    }, [yieldRecords]);
+    }, [yieldRecords, t.stats?.other, colors.textSecondary]);
 
     const seasonBarData = useMemo(() => {
         if (!yieldRecords.length) return null;
@@ -291,7 +291,7 @@ const AnalyticsScreen = ({ navigation }) => {
             labels: seasons.map(s => t.stats?.[s.toLowerCase()] || s.slice(0, 6)),
             datasets: [{ data: seasons.map(s => +(seasonYields[s].reduce((a, b) => a + b, 0) / seasonYields[s].length).toFixed(1)) }],
         };
-    }, [yieldRecords]);
+    }, [yieldRecords, t.stats]);
 
     // ================
     // SOIL CHARTS DATA
@@ -308,7 +308,7 @@ const AnalyticsScreen = ({ navigation }) => {
             ],
             legend: [t.stats?.n || 'Nitrogen', t.stats?.p || 'Phosphorus', t.stats?.k || 'Potassium']
         };
-    }, [soilRecords, t]);
+    }, [soilRecords, t.stats]);
 
     const phBarData = useMemo(() => {
         if (!soilRecords.length) return null;
@@ -352,7 +352,7 @@ const AnalyticsScreen = ({ navigation }) => {
             datasets: [{ data: sorted.map(r => r.nitrogen || 0), color: (o = 1) => `rgba(99, 102, 241, ${o})`, strokeWidth: 2 }],
             legend: [t.stats?.n || 'Nitrogen Level']
         };
-    }, [fertilizerRecords]);
+    }, [fertilizerRecords, t.stats?.n]);
 
     const fertDistPieData = useMemo(() => {
         if (!fertilizerRecords.length) return null;
@@ -378,7 +378,7 @@ const AnalyticsScreen = ({ navigation }) => {
             datasets: [{ data: sorted.map(r => (r.confidence || 0) * 100), color: (o = 1) => `rgba(244, 63, 94, ${o})`, strokeWidth: 2 }],
             legend: [t.charts?.confidenceAccuracy || 'Accuracy %']
         };
-    }, [diseaseRecords]);
+    }, [diseaseRecords, t.charts?.confidenceAccuracy]);
 
     const diseasePrevPieData = useMemo(() => {
         if (!diseaseRecords.length) return null;
@@ -391,7 +391,7 @@ const AnalyticsScreen = ({ navigation }) => {
         return Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, count], i) => ({
             name, population: count, color: colorsLib[i % colorsLib.length], legendFontColor: colors.textSecondary, legendFontSize: 12
         }));
-    }, [diseaseRecords, colors]);
+    }, [diseaseRecords, colors, t.stats?.healthy]);
 
     // ================
     // RENDER
@@ -400,7 +400,10 @@ const AnalyticsScreen = ({ navigation }) => {
         <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
             {/* Header */}
             <View style={[styles.header, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
-                <TouchableOpacity onPress={() => navigation.goBack()} style={[styles.backBtn, { backgroundColor: colors.inputBg }]}>
+                <TouchableOpacity 
+                    onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Dashboard')} 
+                    style={[styles.backBtn, { backgroundColor: colors.inputBg }]}
+                >
                     <ChevronLeft size={22} color={colors.text} />
                 </TouchableOpacity>
                 <View style={{ flex: 1 }}>

@@ -86,9 +86,14 @@ const TermsOfServiceScreen = ({ navigation }) => {
                         <Scale size={32} color={colors.text} />
                     </View>
                     <Text style={[tw`text-3xl font-black mb-2`, { color: colors.text }]}>{content.title}</Text>
-                    <View style={[tw`px-4 py-1.5 rounded-full border mb-2`, { borderColor: colors.border, backgroundColor: colors.inputBg }]}>
+                    <View style={[tw`px-4 py-1.5 rounded-full border mb-4`, { borderColor: colors.border, backgroundColor: colors.inputBg }]}>
                         <Text style={[tw`text-[11px] font-black uppercase`, { letterSpacing: 2, color: colors.textSecondary }]}>Version {content.version}</Text>
                     </View>
+                    {content.content?.introduction && (
+                        <Text style={[tw`text-[14px] font-medium text-center px-4 leading-6`, { color: colors.textSecondary }]}>
+                            {content.content.introduction}
+                        </Text>
+                    )}
                 </View>
 
                 {/* Dynamic Content */}
@@ -112,9 +117,9 @@ const TermsOfServiceScreen = ({ navigation }) => {
                             </View>
                         )}
 
-                        {section.numberedList && (
+                        {(section.numberedList || section.list) && (
                             <View style={tw`mt-[-10px] mb-6 gap-3`}>
-                                {section.numberedList.map((item, lidx) => (
+                                {(section.numberedList || section.list).map((item, lidx) => (
                                     <View key={lidx} style={[tw`flex-row items-center gap-4 p-4 rounded-2xl border`, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                                         <View style={[tw`w-8 h-8 rounded-lg items-center justify-center`, { backgroundColor: colors.text }]}>
                                             <Text style={[tw`font-black text-sm`, { color: colors.background }]}>{lidx + 1}</Text>

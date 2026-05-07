@@ -236,7 +236,7 @@ const Login = () => {
                                 }}
                                 theme="outline"
                                 size="large"
-                                width="368px"  // approximate width of full-width button
+                                text="signin_with"
                             />
                         </div>
                     </form>

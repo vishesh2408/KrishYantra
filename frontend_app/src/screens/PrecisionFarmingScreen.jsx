@@ -45,8 +45,8 @@ const PrecisionFarmingScreen = ({ navigation }) => {
 
     const { plots, selectedPlotId } = usePlotContext();
 
-    const t = translations || {};
-    const tp = translations?.precision || {};
+    const t = useMemo(() => translations || {}, [translations]);
+    const tp = useMemo(() => translations?.precision || {}, [translations?.precision]);
     const [loading, setLoading] = useState(false);
     const [weatherData, setWeatherData] = useState(null);
     const [locationName, setLocationName] = useState(tp.defaultLoc || 'Phagwara, IN');
@@ -102,7 +102,7 @@ const PrecisionFarmingScreen = ({ navigation }) => {
             });
             showToast(tp.plotSynced || "NPK Data Synced", 'info');
         }
-    }, [plots, tp]);
+    }, [plots, tp, showToast]);
 
     // Auto-sync when plot is selected globally
     useEffect(() => {
@@ -179,7 +179,7 @@ const PrecisionFarmingScreen = ({ navigation }) => {
 
     useEffect(() => {
         fetchWeather(31.226, 75.772);
-    }, []);
+    }, [fetchWeather]);
 
     const fetchWeather = useCallback(async (lat, lon) => {
         try {
@@ -211,7 +211,7 @@ const PrecisionFarmingScreen = ({ navigation }) => {
         } finally {
             setLoading(false);
         }
-    }, [searchQuery, fetchWeather, showToast]);
+    }, [searchQuery, fetchWeather, showToast, tp]);
 
     // handleCalculateFertilizer Transferred to FertilizerPredictionScreen.jsx
 
@@ -242,7 +242,7 @@ const PrecisionFarmingScreen = ({ navigation }) => {
 
     useEffect(() => {
         fetchImdData();
-    }, [selectedImdStateId, selectedImdCityId]);
+    }, [selectedImdStateId, selectedImdCityId, fetchImdData]);
 
     const sowingInsight = useMemo(() => {
         if (!weatherData) return null;

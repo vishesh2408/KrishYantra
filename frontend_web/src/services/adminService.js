@@ -72,6 +72,10 @@ const deleteAlert = async (id) => {
     return await api.delete(`/alerts/${id}`);
 };
 
+const getSystemActivities = async () => {
+    return await api.get('/admin/activities');
+};
+
 const adminService = {
     getUsers,
     updateUserRole,
@@ -90,7 +94,8 @@ const adminService = {
     getAdminAlerts,
     createAlert,
     updateAlert,
-    deleteAlert
+    deleteAlert,
+    getSystemActivities
 };
 
 export default adminService;

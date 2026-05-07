@@ -8,7 +8,7 @@ import {
     Settings, Moon, Sun, MapPin, Shield, HelpCircle,
     Bell, Thermometer, Lock, ChevronRight, RotateCcw, Globe,
     Mail, Eye, EyeOff, Save, ExternalLink, MessageCircle,
-    FileText, Smartphone, Fingerprint, ArrowLeft, ShieldCheck, Users
+    FileText, Smartphone, Fingerprint, ArrowLeft, ShieldCheck, Users, Brain
 } from 'lucide-react-native';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -61,7 +61,7 @@ const SettingsScreen = ({ navigation }) => {
             const msg = err.response?.data?.error || 'Password update failed';
             showToast(msg, 'error');
         }
-    }, [passwordData, showToast]);
+    }, [passwordData, showToast, st.alerts?.fillFields, st.alerts?.passLength, st.alerts?.passMatch, st.alerts?.passSuccess]);
 
     const handleReset = useCallback(() => {
         Alert.alert(
@@ -77,7 +77,7 @@ const SettingsScreen = ({ navigation }) => {
                 }
             ]
         );
-    }, [resetSettings, showToast]);
+    }, [resetSettings, showToast, st.alerts?.resetBtn, st.alerts?.resetDone, st.alerts?.resetMsg, st.alerts?.resetTitle, translations?.common?.close]);
 
     const SectionHeader = ({ title, icon: Icon }) => (
         <View style={[styles.sectionHeader, { borderBottomColor: colors.border }]}>

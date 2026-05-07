@@ -9,7 +9,7 @@ const verifiedQuerySchema = new mongoose.Schema({
     },
     answer: {
         type: String,
-        required: [true, 'Please add an answer']
+        default: ''
     },
     category: {
         type: String,

@@ -1,4 +1,4 @@
-import React, { useContext, useCallback, useState, useEffect } from 'react';
+import React, { useContext, useCallback, useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import {
     View,
@@ -64,12 +64,11 @@ const DashboardScreen = ({ navigation }) => {
     const { user, logout } = useContext(AuthContext);
     const { translations, toggleLanguage, language } = useLanguage();
     const { theme, toggleTheme, isDark, colors } = useTheme();
-    const t = translations?.dashboard || {};
+    const t = useMemo(() => translations?.dashboard || {}, [translations]);
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isAgronomistModalOpen, setIsAgronomistModalOpen] = useState(false);
     const [alerts, setAlerts] = useState([]);
     const [activeAlertIndex, setActiveAlertIndex] = useState(0);
-
     const fetchAlerts = useCallback(async () => {
         try {
             const res = await axios.get(`${API_URL}/alerts?lang=${language}`);
@@ -79,7 +78,7 @@ const DashboardScreen = ({ navigation }) => {
         } catch (err) {
             console.error("Alerts fetch error", err);
         }
-    }, [language, API_URL]);
+    }, [language]);
 
     useEffect(() => {
         fetchAlerts();
@@ -106,10 +105,7 @@ const DashboardScreen = ({ navigation }) => {
         navigation.navigate('Login');
     }, [logout, navigation]);
 
-    const toggleUserMenu = () => {
-        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-        setIsUserMenuOpen(!isUserMenuOpen);
-    };
+
 
     return (
         <SafeAreaView style={[tw`flex-1`, { backgroundColor: colors.background }]}>

@@ -769,7 +769,6 @@ const styles = StyleSheet.create({
     abortBtnText: { fontWeight: '900', fontSize: 11, letterSpacing: 1 },
     submitBtn: { flex: 2, backgroundColor: '#059669', paddingVertical: 16, borderRadius: 16, alignItems: 'center', justifyContent: 'center', shadowColor: '#059669', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 4 },
     submitBtnText: { color: '#FFF', fontWeight: '900', fontSize: 12, letterSpacing: 1 },
-    submitBtnText: { color: '#FFF', fontWeight: '900', fontSize: 12, letterSpacing: 1 },
     sectionSelectorContainer: { height: 42, marginBottom: 20 },
     sectionSelectorContent: { flexDirection: 'row', width: '100%', gap: 4 },
     sectionBtn: { flex: 1, height: 38, borderRadius: 8, justifyContent: 'center', alignItems: 'center' },

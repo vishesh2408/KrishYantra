@@ -123,11 +123,11 @@ const Navbar = () => {
         ];
 
         const agronomistLinks = [
-            { name: t.agronomistWorkspace || 'Agronomist Workspace', icon: <BarChart3 size={18} />, href: '/agronomist' },
+            { name: t.agronomistWorkspace || 'Agronomist Workspace', icon: <BarChart3 size={22} />, href: '/agronomist' },
         ];
 
         const adminLinks = [
-            { name: t.adminDashboard || 'Admin Dashboard', icon: <ShieldCheck size={18} />, href: '/admin' },
+            { name: t.adminDashboard || 'Admin Dashboard', icon: <ShieldCheck size={22} />, href: '/admin' },
         ];
 
         if (user?.role === 'agronomist') return agronomistLinks;
@@ -196,7 +196,7 @@ const Navbar = () => {
                                 ) : (
                                     <Link
                                         to={link.href}
-                                        className="flex items-center gap-1 xl:gap-2 px-1.5 xl:px-3 py-2 text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 font-bold transition-all rounded-xl hover:bg-emerald-50/50 dark:hover:bg-slate-800/50 relative group whitespace-nowrap text-xs xl:text-sm"
+                                        className="flex items-center gap-2 xl:gap-3 px-3 xl:px-4 py-2.5 text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 font-bold transition-all rounded-xl hover:bg-emerald-50/50 dark:hover:bg-slate-800/50 relative group whitespace-nowrap text-sm xl:text-base"
                                     >
                                         <span className="text-emerald-500/50 group-hover:text-emerald-600 transition-colors">
                                             {link.icon}
@@ -228,6 +228,8 @@ const Navbar = () => {
                                             <img 
                                                 src={user.photo} 
                                                 alt={user.name} 
+                                                referrerPolicy="no-referrer"
+                                                crossOrigin="anonymous"
                                                 className="w-full h-full object-cover rounded-full" 
                                             />
                                         ) : (
@@ -357,7 +359,7 @@ const Navbar = () => {
                         {user && (
                             <div className="w-8 h-8 bg-emerald-100 rounded-full flex items-center justify-center text-emerald-700 font-bold text-xs border border-emerald-200 overflow-hidden">
                                 {user?.photo && user.photo !== 'no-photo.jpg' ? (
-                                    <img src={user.photo} alt={user.name} className="w-full h-full object-cover" />
+                                    <img src={user.photo} alt={user.name} referrerPolicy="no-referrer" crossOrigin="anonymous" className="w-full h-full object-cover" />
                                 ) : (
                                     user?.name?.charAt(0)
                                 )}
@@ -414,7 +416,7 @@ const Navbar = () => {
                                             <div className="flex items-center gap-3">
                                                 <div className="w-10 h-10 bg-emerald-200 rounded-full flex items-center justify-center text-emerald-800 font-bold overflow-hidden">
                                                     {user?.photo && user.photo !== 'no-photo.jpg' ? (
-                                                        <img src={user.photo} alt={user.name} className="w-full h-full object-cover" />
+                                                        <img src={user.photo} alt={user.name} referrerPolicy="no-referrer" crossOrigin="anonymous" className="w-full h-full object-cover" />
                                                     ) : (
                                                         user?.name?.charAt(0)
                                                     )}

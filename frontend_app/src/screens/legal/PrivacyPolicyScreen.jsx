@@ -84,7 +84,12 @@ const PrivacyPolicyScreen = ({ navigation }) => {
                         <Shield size={32} color="#059669" />
                     </View>
                     <Text style={[tw`text-3xl font-black mb-1`, { color: colors.text }]}>{content.title}</Text>
-                    <Text style={[tw`text-sm font-semibold`, { color: colors.textSecondary }]}>Version {content.version}</Text>
+                    <Text style={[tw`text-sm font-semibold mb-4`, { color: colors.textSecondary }]}>Version {content.version}</Text>
+                    {content.content?.introduction && (
+                        <Text style={[tw`text-[14px] font-medium text-center px-4 leading-6`, { color: colors.textSecondary }]}>
+                            {content.content.introduction}
+                        </Text>
+                    )}
                 </View>
 
                 {/* Content from DB */}

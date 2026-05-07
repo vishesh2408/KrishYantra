@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext, useCallback } from 'react';
+import React, { useState, useEffect, useContext, useCallback, useMemo } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image, ActivityIndicator, Alert, Modal, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, Calendar, Leaf, Droplets, MapPin, Layers, AlertTriangle, Eye, EyeOff, Sprout, Wind, Thermometer, CloudRain, Download, MessageCircle, CheckCircle } from 'lucide-react-native';
@@ -21,8 +21,8 @@ const HistoryScreen = ({ navigation }) => {
     const [data, setData] = useState({ soil: [], yield: [], fertilizer: [], disease: [], expert: [] });
     const { showToast } = useToast();
     const { downloadReport } = usePdf();
-    const historyT = translations?.history || {};
-    const commonT = translations?.common || {};
+    const historyT = useMemo(() => translations?.history || {}, [translations]);
+    const commonT = useMemo(() => translations?.common || {}, [translations]);
 
     const fetchHistory = useCallback(async () => {
         setLoading(true);
@@ -79,7 +79,7 @@ const HistoryScreen = ({ navigation }) => {
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [commonT.error, showToast]);
 
     useEffect(() => {
         fetchHistory();
@@ -159,7 +159,7 @@ const HistoryScreen = ({ navigation }) => {
                 showsVerticalScrollIndicator={false}
             />
         );
-    }, [activeTab, colors, data, loading, renderCard]);
+    }, [activeTab, colors, data, loading, renderCard, historyT.noRecords]);
 
     return (
         <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
@@ -176,7 +176,7 @@ const HistoryCard = React.memo(({ item, type, colors, isDark, downloadReport, hi
         case 'yield': return <YieldCard item={item} colors={colors} isDark={isDark} downloadReport={downloadReport} historyT={historyT} language={language} />;
         case 'fertilizer': return <FertilizerCard item={item} colors={colors} isDark={isDark} downloadReport={downloadReport} historyT={historyT} language={language} />;
         case 'disease': return <DiseaseCard item={item} colors={colors} isDark={isDark} downloadReport={downloadReport} historyT={historyT} language={language} />;
-        case 'expert': return <ExpertCard item={item} colors={colors} isDark={isDark} />;
+        case 'expert': return <ExpertCard item={item} colors={colors} isDark={isDark} historyT={historyT} />;
         default: return null;
     }
 });
@@ -360,7 +360,6 @@ const DiseaseCard = React.memo(({ item, colors, isDark, downloadReport, historyT
                 <TouchableOpacity
                     style={[styles.miniBtn, { backgroundColor: isDark ? '#450a0a' : '#FEF2F2', marginTop: 16 }]}
                     onPress={() => {
-                        const baseUrl = API_URL.replace(/\/api\/?$/, '').replace(/\/api\/.+$/, '');
                         const fullImageUrl = item.imagePath ? `${baseUrl}/${item.imagePath.replace(/\\/g, '/')}` : null;
 
                         downloadReport({
@@ -391,7 +390,7 @@ const GridItem = React.memo(({ label, value, fullWidth, colors }) => (
     </View>
 ));
 
-const ExpertCard = React.memo(({ item, colors, isDark }) => (
+const ExpertCard = React.memo(({ item, colors, isDark, historyT }) => (
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <View style={[styles.cardHeader, { backgroundColor: isDark ? '#1E293B' : '#F1F5F9' }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>

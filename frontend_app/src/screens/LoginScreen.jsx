@@ -1,4 +1,4 @@
-import React, { useState, useContext, useCallback } from 'react';
+import React, { useState, useContext, useCallback, useMemo } from 'react';
 import { View, Text, TouchableOpacity, Modal } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
@@ -20,7 +20,7 @@ const LoginScreen = ({ navigation }) => {
     const { colors, isDark } = useTheme();
     const { showToast } = useToast();
     const { translations, language } = useLanguage();
-    const ta = translations?.auth || {};
+    const ta = useMemo(() => translations?.auth || {}, [translations]);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [roleSelection, setRoleSelection] = useState(null);
 
@@ -47,7 +47,7 @@ const LoginScreen = ({ navigation }) => {
         } else {
             showToast(res.error, "error");
         }
-    }, [email, password, login, navigation, showToast]);
+    }, [email, password, login, navigation, showToast, ta.fillFields, ta.loginSuccess]);
 
     const handleRoleSelect = useCallback(async (role) => {
         setIsSubmitting(true);
@@ -70,7 +70,7 @@ const LoginScreen = ({ navigation }) => {
         } else {
             showToast(res.error || ta.selectRoleFailed || "Failed to select role", "error");
         }
-    }, [email, password, login, loginWithGoogle, googleIdToken, navigation]);
+    }, [email, password, login, loginWithGoogle, googleIdToken, navigation, showToast, ta.loginSuccess, ta.selectRoleFailed]);
 
     const handleGoogleLogin = async () => {
         try {
