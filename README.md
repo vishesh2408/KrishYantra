@@ -9,6 +9,7 @@
 The system is architected as a **Decoupled Microservice Topology** consisting of four primary specialized tiers:
 
 1.  **🌿 AI Intelligence Service (`/ai_service`):**
+    *   **Repository:** [vishesh2408/Crop-Recommendation-for-Farmer-and-Yield-Optimization](https://github.com/vishesh2408/Crop-Recommendation-for-Farmer-and-Yield-Optimization)
     *   **Tech:** Python, Flask, TensorFlow, Scikit-Learn.
     *   **Role:** Hosts the Random Forest and CNN models for all biological inferencing.
     *   *Port: 7860 (Optimized for Hugging Face)*
