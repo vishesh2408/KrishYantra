@@ -7,8 +7,9 @@ import { createClient } from 'redis';
 // API Key
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 
-const PRIMARY_URL = `https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
-const FALLBACK_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${GEMINI_API_KEY}`;
+// Optimized URLs for Performance (to prevent Render 30s timeout)
+const PRIMARY_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${GEMINI_API_KEY}`;
+const FALLBACK_URL = `https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
 
 // Redis Client Setup
 let redisClient;
