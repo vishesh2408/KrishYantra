@@ -1,0 +1,60 @@
+# KrishYantra Backend Rate Limits & Application Constraints
+
+This document lists all active rate limits and application-level constraints for the KrishYantra backend to facilitate easy management.
+
+---
+
+## 1. Global API Rate Limiter (Network Layer)
+- **File:** `backend/server.js`
+- **Scope:** All routes starting with `/api`
+- **Current Limit:** 2,000 requests per 10 minutes (per IP address)
+- **Window:** 10 Minutes (600,000 ms)
+- **Message:** "Too many requests from this IP, please try again after 10 minutes"
+- **Status:** ACTIVE (Increased for development/heavy app usage)
+
+---
+
+## 2. AI Chatbot Daily Usage Limit (Account Layer)
+- **File:** `backend/controllers/chatbotController.js`
+- **Scope:** New AI-generated responses (Gemini API calls)
+- **Current Limit:** 2 chats per 24 hours
+- **Reset Logic:** Automatically resets if the last interaction was > 24 hours ago.
+- **Bypass Logic:** 
+    - **Verified Queries:** Exact matches against `VerifiedQuery` collection are UNLIMITED.
+    - **Redis Caching:** Verified answers are cached in Redis to bypass AI costs and limits.
+- **System Setting:** `SystemSetting.chatLimitPer24h` (Editable via Admin Dashboard)
+
+---
+
+## 3. Redis Cache Duration (Performance Layer)
+- **File:** `backend/controllers/chatbotController.js`
+- **Scope:** Verified Chatbot Answers
+- **Current Duration:** 60 Days (2 Months)
+- **TTL Calculation:** 3600 * 24 * 60 seconds
+- **Status:** ACTIVE (Optimized for performance)
+
+---
+
+## 4. Farmer Expert Query Limit (Account Layer)
+- **File:** `backend/controllers/farmerQueryController.js`
+- **Scope:** Direct questions asked to human experts/agronomists
+- **Current Limit:** 5 questions per account total
+- **Note:** "Query limit reached. You can only ask 5 questions per account. Premium features coming soon!"
+
+---
+
+## 5. Payload & Data Limits (Middleware Layer)
+- **File:** `backend/server.js`
+- **JSON Payload Limit:** 10mb
+- **URL Encoded Limit:** 10mb
+
+---
+
+## 6. Market Data Fetch Limit (Service Layer)
+- **File:** `backend/services/marketService.js`
+- **Scope:** Mandi Price API synchronization
+- **Current Limit:** 50 records per sync/fetch
+
+---
+
+*Last Updated: 2026-04-26 (Antigravity AI Assistant)*
