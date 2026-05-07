@@ -151,8 +151,16 @@ export const chat = async (req, res, next) => {
             });
 
         } catch (apiError) {
-            console.error("Gemini API Error (Both Primary & Fallback Failed):", apiError.response?.data || apiError.message);
-            res.status(502).json({ success: false, error: 'AI Service currently unavailable.' });
+            const status = apiError.response?.status || 500;
+            const errorMsg = apiError.response?.data?.error?.message || apiError.message;
+            console.error(`Gemini API Error (Both Primary & Fallback Failed) [Status ${status}]:`, errorMsg);
+            
+            // Return 503 (Service Unavailable) instead of 502 (Bad Gateway)
+            res.status(503).json({ 
+                success: false, 
+                error: 'AI Service currently unavailable.',
+                details: process.env.NODE_ENV === 'development' ? errorMsg : undefined
+            });
         }
 
     } catch (err) {
