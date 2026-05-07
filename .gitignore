@@ -38,7 +38,7 @@ ai_service/
 # OS specific files
 test/
 brain/
-"Detail of Project/"
+Detail of Project/
 extract_supported_crops.py
 yield_crops.txt
 
