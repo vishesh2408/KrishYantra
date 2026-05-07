@@ -118,23 +118,15 @@ export const chat = async (req, res, next) => {
 
         const systemPrompt = rolePrompts[user.role] || rolePrompts['user'];
 
-        // 6. Call API
+        // 6. Call AI Service (Acting as a Proxy to bypass Render Region restrictions)
         try {
-            let response;
-            try {
-                // Try Primary (v1 gemini-2.5-flash)
-                response = await axios.post(PRIMARY_URL, {
-                    contents: [{ parts: [{ text: systemPrompt }] }]
-                });
-            } catch (primaryErr) {
-                console.warn("Primary Gemini API Failed, attempting fallback...");
-                // Try Fallback (v1beta gemini-flash-latest)
-                response = await axios.post(FALLBACK_URL, {
-                    contents: [{ parts: [{ text: systemPrompt }] }]
-                });
-            }
+            const aiServiceUrl = process.env.AI_SERVICE_URL || 'http://localhost:5001';
+            const response = await axios.post(`${aiServiceUrl}/chat`, {
+                message: message,
+                system_prompt: systemPrompt
+            });
 
-            const reply = response.data?.candidates?.[0]?.content?.parts?.[0]?.text || "I'm sorry, I couldn't process that request right now.";
+            const reply = response.data?.reply || "I'm sorry, I couldn't process that request right now.";
 
             // 6. Increment Usage
             user.chatUsage.count += 1;
