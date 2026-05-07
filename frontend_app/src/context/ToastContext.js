@@ -1,4 +1,4 @@
-import React, { createContext, useState, useContext, useEffect, useRef } from 'react';
+import React, { createContext, useState, useContext, useEffect, useRef, useCallback } from 'react';
 import { View, Text, Animated, StyleSheet, Dimensions, Platform } from 'react-native';
 import { CheckCircle, AlertCircle, Info, X } from 'lucide-react-native';
 
@@ -12,7 +12,22 @@ export const ToastProvider = ({ children }) => {
     const translateY = useRef(new Animated.Value(-100)).current;
     const progressWidth = useRef(new Animated.Value(0)).current;
 
-    const showToast = (message, type = 'info', duration = 4000) => {
+    const hideToast = useCallback(() => {
+        Animated.parallel([
+            Animated.timing(opacity, {
+                toValue: 0,
+                duration: 300,
+                useNativeDriver: true,
+            }),
+            Animated.timing(translateY, {
+                toValue: -20,
+                duration: 300,
+                useNativeDriver: true,
+            })
+        ]).start(() => setToast(null));
+    }, [opacity, translateY]);
+
+    const showToast = useCallback((message, type = 'info', duration = 4000) => {
         setToast({ message, type });
         
         // Reset animations
@@ -45,22 +60,7 @@ export const ToastProvider = ({ children }) => {
         setTimeout(() => {
             hideToast();
         }, duration);
-    };
-
-    const hideToast = () => {
-        Animated.parallel([
-            Animated.timing(opacity, {
-                toValue: 0,
-                duration: 300,
-                useNativeDriver: true,
-            }),
-            Animated.timing(translateY, {
-                toValue: -20,
-                duration: 300,
-                useNativeDriver: true,
-            })
-        ]).start(() => setToast(null));
-    };
+    }, [opacity, translateY, progressWidth, hideToast]);
 
     const getIcon = (type) => {
         switch (type) {

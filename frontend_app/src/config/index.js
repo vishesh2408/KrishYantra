@@ -13,4 +13,5 @@ export const ENV = {
 };
 
 export const API_URL = ENV.BACKEND_URI;
+console.log('Using API_URL:', API_URL);
 export default ENV;
