@@ -934,6 +934,13 @@ const AdminDashboardScreen = ({ navigation, route }) => {
                                 <Text style={[styles.menuItemText, { color: colors.text }]}>My Profile</Text>
                             </TouchableOpacity>
 
+                            <TouchableOpacity style={styles.menuItem} onPress={() => { setIsMenuOpen(false); setActiveTab('alerts'); }}>
+                                <View style={[styles.menuIconBox, { backgroundColor: isDark ? colors.background : '#FEF2F2' }]}>
+                                    <Bell size={20} color="#EF4444" />
+                                </View>
+                                <Text style={[styles.menuItemText, { color: colors.text }]}>Alerts Manager</Text>
+                            </TouchableOpacity>
+
                             <TouchableOpacity style={styles.menuItem} onPress={() => { setIsMenuOpen(false); setActiveTab('faq'); }}>
                                 <View style={[styles.menuIconBox, { backgroundColor: isDark ? colors.background : '#F1F5F9' }]}>
                                     <HelpCircle size={20} color={colors.primary} />
@@ -1945,16 +1952,9 @@ const AdminDashboardScreen = ({ navigation, route }) => {
                 </TouchableWithoutFeedback>
             </Modal>
             {/* Bottom Navigation Bar */}
-            <View style={[tw`border-t`, { backgroundColor: colors.surface, borderTopColor: colors.border, paddingBottom: Platform.OS === 'ios' ? 10 : 2, paddingTop: 6 }]}>
-                <ScrollView 
-                    horizontal 
-                    showsHorizontalScrollIndicator={false} 
-                    contentContainerStyle={tw`px-2 gap-1`}
-                >
+            <View style={[{ backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border, paddingBottom: Platform.OS === 'ios' ? 10 : 2, paddingTop: 6, flexDirection: 'row' }]}>
                     {[
                         { id: 'stats', label: 'Stats', icon: <Activity size={22} /> },
-                        { id: 'alerts', label: 'Alerts', icon: <Bell size={22} /> },
-                        { id: 'faq', label: 'FAQ', icon: <HelpCircle size={22} /> },
                         { id: 'verified', label: 'Q&A', icon: <Database size={22} /> },
                         { id: 'requests', label: 'Requests', icon: <UserPlus size={22} /> },
                         { id: 'legal', label: 'Legal', icon: <Shield size={22} /> },
@@ -1979,26 +1979,29 @@ const AdminDashboardScreen = ({ navigation, route }) => {
                                     }
                                     setActiveTab(tab.id);
                                 }}
-                                style={[
-                                    tw`items-center justify-center px-2 py-1 min-w-[60px]`,
-                                ]}
+                                style={{
+                                    flex: 1,
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    paddingVertical: 4,
+                                }}
                             >
-                                <View style={tw`mb-1`}>
+                                <View style={{ marginBottom: 3 }}>
                                     {React.cloneElement(tab.icon, { 
                                         color: isActive ? colors.primary : colors.textSecondary,
                                         size: 22
                                     })}
                                 </View>
-                                <Text style={[
-                                    tw`text-[10px] font-bold`, 
-                                    { color: isActive ? colors.primary : colors.textSecondary }
-                                ]}>
+                                <Text style={{
+                                    fontSize: 10,
+                                    fontWeight: '700',
+                                    color: isActive ? colors.primary : colors.textSecondary,
+                                }}>
                                     {tab.label}
                                 </Text>
                             </TouchableOpacity>
                         );
                     })}
-                </ScrollView>
             </View>
         </SafeAreaView>
     );
