@@ -45,18 +45,45 @@ const YieldPredictionForm = () => {
         if (plotId) {
             const plot = plots.find(p => p._id === plotId);
             if (plot) {
+                // Helper: case-insensitive match against an array of option strings
+                const findMatch = (value, list) => {
+                    if (!value || !list || list.length === 0) return '';
+                    const lower = value.toLowerCase().trim();
+                    return list.find(item => item.toLowerCase().trim() === lower) || '';
+                };
+
+                // Match state against available location keys
+                const stateKeys = options?.locations ? Object.keys(options.locations) : [];
+                const plotState = plot.yield?.state || '';
+                const matchedState = findMatch(plotState, stateKeys);
+
+                // Match district against the districts of the matched state
+                const stateDistricts = matchedState && options.locations?.[matchedState] ? options.locations[matchedState] : [];
+                const plotDistrict = plot.yield?.district || '';
+                const matchedDistrict = findMatch(plotDistrict, stateDistricts);
+
+                // Match crop against available crops
+                const availableCrops = options?.crops ? [...new Set(options.crops)] : [];
+                const plotCrop = plot.yield?.crop || plot.primaryCrop || '';
+                const matchedCrop = findMatch(plotCrop, availableCrops);
+
+                // Match season against available seasons
+                const availableSeasons = options?.seasons ? [...new Set(options.seasons)] : [];
+                const plotSeason = plot.yield?.season || '';
+                const matchedSeason = findMatch(plotSeason, availableSeasons);
+
                 setFormData(prev => ({
                     ...prev,
-                    State_Name: plot.yield?.state || prev.State_Name,
-                    District_Name: plot.yield?.district || prev.District_Name,
+                    State_Name: matchedState || plotState || prev.State_Name,
+                    District_Name: matchedDistrict || plotDistrict || prev.District_Name,
                     Area: plot.yield?.area || plot.area || prev.Area,
-                    Crop: plot.yield?.crop || plot.primaryCrop || prev.Crop,
-                    Season: plot.yield?.season || prev.Season,
+                    Crop: matchedCrop || plotCrop || prev.Crop,
+                    Season: matchedSeason || plotSeason || prev.Season,
                     Crop_Year: plot.yield?.year || prev.Crop_Year
                 }));
             }
         }
-    }, [plots]);
+    }, [plots, options]);
 
     useEffect(() => {
         const fetchOptions = async () => {
@@ -159,6 +186,9 @@ const YieldPredictionForm = () => {
                         required
                     >
                         <option value="">{common?.select} {t?.state}</option>
+                        {formData.State_Name && !(options?.locations && Object.keys(options.locations).some(s => s.toLowerCase() === formData.State_Name.toLowerCase())) && (
+                            <option value={formData.State_Name}>{formData.State_Name}</option>
+                        )}
                         {options?.locations && Object.keys(options.locations).sort().map(state => (
                             <option key={state} value={state}>{state}</option>
                         ))}
@@ -176,9 +206,12 @@ const YieldPredictionForm = () => {
                         onChange={handleChange}
                         className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all text-sm font-bold text-slate-700"
                         required
-                        disabled={districts.length === 0}
+                        disabled={districts.length === 0 && !formData.District_Name}
                     >
                         <option value="">{common?.select} {t?.district}</option>
+                        {formData.District_Name && !districts.some(d => d.toLowerCase() === formData.District_Name.toLowerCase()) && (
+                            <option value={formData.District_Name}>{formData.District_Name}</option>
+                        )}
                         {districts.map((dist, index) => (
                             <option key={`${dist}-${index}`} value={dist}>{dist}</option>
                         ))}
@@ -196,6 +229,9 @@ const YieldPredictionForm = () => {
                         required
                     >
                         <option value="">{common?.select} {t?.crop}</option>
+                        {formData.Crop && !crops.some(c => c.toLowerCase() === formData.Crop.toLowerCase()) && (
+                            <option value={formData.Crop}>{formData.Crop}</option>
+                        )}
                         {crops.map((crop, index) => (
                             <option key={`${crop}-${index}`} value={crop}>{crop}</option>
                         ))}
@@ -213,6 +249,9 @@ const YieldPredictionForm = () => {
                         required
                     >
                         <option value="">{common?.select} {t?.season}</option>
+                        {formData.Season && !seasons.some(s => s.toLowerCase() === formData.Season.toLowerCase()) && (
+                            <option value={formData.Season}>{formData.Season}</option>
+                        )}
                         {seasons.map((season, index) => (
                             <option key={`${season}-${index}`} value={season}>{season}</option>
                         ))}

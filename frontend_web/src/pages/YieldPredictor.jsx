@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { TrendingUp, Scale, CloudRain, Thermometer, Bug, Sprout, CheckCircle2, MapPin, Calendar, Sun, Download } from 'lucide-react';
 import { usePdf } from '../context/PdfContext';
@@ -54,6 +54,14 @@ const YieldPredictor = () => {
 
     // Update Districts when State changes
     useEffect(() => {
+        if (skipDistrictResetRef.current) {
+            // Plot selection just set state + district together, skip the reset
+            skipDistrictResetRef.current = false;
+            if (formData.state && options.districtsMap[formData.state]) {
+                setDistricts(options.districtsMap[formData.state]);
+            }
+            return;
+        }
         if (formData.state && options.districtsMap[formData.state]) {
             setDistricts(options.districtsMap[formData.state]);
             setFormData(prev => ({ ...prev, district: '' })); // Reset district
@@ -101,17 +109,58 @@ const YieldPredictor = () => {
         }
     }, [formData, selectedPlotId, showToast]);
 
+    // Flag to skip district reset when plot selection sets state + district together
+    const skipDistrictResetRef = useRef(false);
+
     const handlePlotSelect = useCallback((plotId) => {
         if (!plotId) return;
         const plot = plots.find(p => p._id === plotId);
         if (plot) {
+            // Helper: case-insensitive match against an array of option strings
+            const findMatch = (value, list) => {
+                if (!value || !list || list.length === 0) return '';
+                const lower = value.toLowerCase().trim();
+                return list.find(item => item.toLowerCase().trim() === lower) || '';
+            };
+
+            // Match state
+            const plotState = plot.yield?.state || '';
+            const matchedState = findMatch(plotState, options.states);
+
+            // Match district against the matched state's districts
+            const stateDistricts = matchedState && options.districtsMap[matchedState] ? options.districtsMap[matchedState] : [];
+            const plotDistrict = plot.yield?.district || '';
+            const matchedDistrict = findMatch(plotDistrict, stateDistricts);
+
+            // Match crop
+            const plotCrop = plot.yield?.crop || plot.primaryCrop || '';
+            const matchedCrop = findMatch(plotCrop, options.crops);
+
+            // Match season
+            const plotSeason = plot.yield?.season || '';
+            const matchedSeason = findMatch(plotSeason, options.seasons);
+
+            // Set the flag so the state-change useEffect doesn't reset district
+            if (matchedState || plotState) {
+                skipDistrictResetRef.current = true;
+            }
+
             setFormData(prev => ({
                 ...prev,
-                area: plot.area.toString(),
-                crop: plot.primaryCrop || prev.crop
+                state: matchedState || plotState || prev.state,
+                district: matchedDistrict || plotDistrict || prev.district,
+                area: (plot.yield?.area || plot.area || prev.area).toString(),
+                crop: matchedCrop || plotCrop || prev.crop,
+                season: matchedSeason || plotSeason || prev.season,
+                year: (plot.yield?.year || prev.year).toString()
             }));
+
+            // Update districts list for the matched state
+            if (matchedState && options.districtsMap[matchedState]) {
+                setDistricts(options.districtsMap[matchedState]);
+            }
         }
-    }, [plots]);
+    }, [plots, options]);
 
     // Reusable Select Style
     const selectStyle = "block w-full p-4 text-slate-900 border border-slate-200 rounded-xl bg-slate-50 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all outline-none appearance-none cursor-pointer";
